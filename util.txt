@@ -1,0 +1,1 @@
+New-Item -ItemType SymbolicLink -Path ".\node_modules" -Target "..\shared-modules\node_modules"
