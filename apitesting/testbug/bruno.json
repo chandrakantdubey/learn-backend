@@ -1,9 +1,0 @@
-{
-  "version": "1",
-  "name": "testbug",
-  "type": "collection",
-  "ignore": [
-    "node_modules",
-    ".git"
-  ]
-}

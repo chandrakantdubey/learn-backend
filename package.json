@@ -12,7 +12,11 @@
   "author": "chandrakantdubey",
   "license": "ISC",
   "dependencies": {
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
     "express": "^4.21.0",
-    "joi": "^17.13.3"
+    "express-session": "^1.18.0",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2"
   }
 }
