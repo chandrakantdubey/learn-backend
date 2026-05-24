@@ -3,4 +3,4 @@ import { getAllPlanets } from "../controllers/planets.conrtoller.js";
 
 export const planetsRouter = e.Router();
 
-planetsRouter.get("/", getAllPlanets);
+planetsRouter.get("/planets", getAllPlanets);

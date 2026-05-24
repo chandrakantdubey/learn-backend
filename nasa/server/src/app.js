@@ -1,10 +1,11 @@
 import e from "express";
-import { planetsRouter } from "./routes/planets.routes.js";
 import cors from "cors";
 import path from "node:path";
 import { __dirname } from "./utils/paths.js";
 import morgan from "morgan";
 import { createStream } from "rotating-file-stream";
+import { planetsRouter } from "./routes/planets.router.js";
+import { launchesRouter } from "./routes/launches.router.js";
 
 const app = e();
 
@@ -25,14 +26,11 @@ app.use(e.json());
 app.use(e.static(path.join(__dirname, "..", "..", "public")));
 
 // API routes
-app.use("/planets", planetsRouter);
-
-app.get("/health", (req, res) => {
-  return res.json("Healthy!");
-});
+app.use(planetsRouter);
+app.use(launchesRouter);
 
 // React SPA fallback
-app.get((req, res) => {
+app.use((req, res) => {
   return res.sendFile(path.join(__dirname, "..", "..", "public", "index.html"));
 });
 
