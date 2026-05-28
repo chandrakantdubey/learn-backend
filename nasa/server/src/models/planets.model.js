@@ -30,7 +30,6 @@ export function loadPlanets() {
         }
       })
       .on("end", () => {
-        console.log("Planets data loaded successfully.");
         resolve();
       })
       .on("error", (error) => reject(error));

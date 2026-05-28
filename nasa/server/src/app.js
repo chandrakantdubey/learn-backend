@@ -19,7 +19,7 @@ app.use(
   }),
 );
 
-app.use(cors({ origin: "http://localhost:3000" }));
+app.use(cors({ origin: "http://localhost:3001" }));
 app.use(e.json());
 
 // serve React build
