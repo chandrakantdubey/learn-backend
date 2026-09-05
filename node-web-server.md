@@ -1,136 +1,252 @@
-# Node.js Web Server
+# Node.js Web Server — Complete Production Guide
 
-> A production-oriented guide to Node.js as a web-server runtime, from the process model to HTTP, networking, streaming, security, and operations.
+> A detailed guide to building web servers directly with Node.js: runtime internals, asynchronous execution, networking, HTTP, streams, cancellation, resource management, security, testing, performance, and production operations.
 
-## 1. What Node.js Actually Is
+This guide focuses on Node.js as a server runtime and on the low-level primitives used to build HTTP services. The objective is to understand what the server is actually doing rather than treating a web framework as magic.
 
-Node.js is a JavaScript runtime built around Google's V8 JavaScript engine with native platform capabilities and an asynchronous I/O architecture.
+> **Depth standard:** understand the mechanism → implement it → observe it → understand failure modes → secure it → measure it → operate it under load.
 
-For web servers, the important mental model is:
+## 1. What Node.js Is
+
+Node.js is a JavaScript runtime built around V8 with native APIs for operating-system and networking capabilities.
+
+For web servers, think about four layers:
 
 ```text
-JavaScript application
-        ↓
-      Node.js
-   ┌────┴────┐
-  V8       libuv/native APIs
-   │          │
-JS execution  I/O + OS integration
-   └────┬─────┘
-        ↓
- networking / files / processes / timers
+Your JavaScript application
+          ↓
+       Node.js
+   ┌──────┴──────┐
+   V8           Node APIs
+   │              │
+JS execution   fs/http/net/timers/etc.
+                  ↓
+            OS + network
 ```
 
-Node is not a web framework. It provides runtime primitives and a standard library, including HTTP and networking APIs.
+Node is a runtime, not a web framework.
 
-## 2. Node Runtime Mental Model
+It gives you primitives for:
 
-A Node server normally runs JavaScript on a main thread while delegating many I/O operations to the operating system or libuv-managed resources.
+- HTTP
+- TCP networking
+- filesystem access
+- processes
+- streams
+- timers
+- cryptography
+- DNS
+- worker threads
+- environment/process lifecycle
 
-This makes Node particularly effective for workloads with:
+A server framework can be built on these primitives.
 
-- many concurrent connections
-- substantial network I/O
-- database/API calls
-- streaming
-- event-driven workflows
+## 2. Why Node Works Well for Web Servers
 
-It does not make CPU-heavy JavaScript automatically parallel. CPU-intensive work can block the event loop and must be designed separately.
+Web servers spend significant time waiting:
+
+```text
+client request
+→ database
+→ external API
+→ filesystem
+→ queue
+→ response
+```
+
+Node's event-driven model allows the JavaScript thread to continue handling other work while asynchronous I/O is in progress.
+
+This is excellent for I/O-heavy applications.
+
+It does **not** mean Node is automatically good at CPU-heavy JavaScript.
+
+For example:
+
+```js
+app.get('/report', (req, res) => {
+  const result = calculateHugeReport();
+  res.end(JSON.stringify(result));
+});
+```
+
+If `calculateHugeReport()` consumes the CPU for two seconds, the JavaScript thread cannot process other callbacks during that time.
 
 ## 3. V8
 
-V8 executes JavaScript and performs tasks such as:
+V8 is the JavaScript engine that executes JavaScript.
+
+It performs:
 
 - parsing
-- bytecode generation/execution
+- bytecode generation
+- interpretation/execution
 - JIT optimization
+- deoptimization
 - garbage collection
 - object allocation
 
-V8 memory is separate from external resources such as sockets, file descriptors, and native buffers.
-
-A Node performance investigation should therefore distinguish:
+A useful performance distinction is:
 
 ```text
-JavaScript CPU
 V8 heap
-external/native memory
-OS resources
-I/O latency
+    ≠
+all process memory
 ```
+
+Node processes also contain:
+
+- native allocations
+- buffers
+- shared libraries
+- thread stacks
+- OS/kernel resources
+
+Therefore an application can have memory problems without simply having a JavaScript object leak visible in the heap.
 
 ## 4. libuv
 
-libuv supplies the cross-platform asynchronous infrastructure used by Node for much of its event-driven behavior.
+Node uses libuv as a major part of its cross-platform asynchronous infrastructure.
 
-Conceptually it coordinates:
+It coordinates event polling and supports asynchronous operations across platforms.
 
-- event polling
+A simplified picture:
+
+```text
+JavaScript
+    ↓
+Node API
+    ↓
+libuv / operating system
+    ↓
+I/O completion/readiness
+    ↓
+event loop
+    ↓
+JavaScript callback/continuation
+```
+
+Do not use the inaccurate mental model that "all async work goes to one thread pool." Network I/O commonly uses OS readiness mechanisms, while some operations such as filesystem work use libuv's worker pool.
+
+## 5. Process Model
+
+A Node application normally begins as one OS process.
+
+That process has:
+
+- its own address space
+- V8 heap
+- file descriptors
+- sockets
+- environment
 - timers
-- filesystem operations
-- networking integration
-- process-related operations
-- worker-pool-backed operations
+- event loop
 
-Do not reduce Node's architecture to "everything runs in the thread pool." Network readiness and filesystem behavior involve different OS/runtime mechanisms.
+If you start three Node processes:
 
-## 5. The Event Loop
+```text
+process A memory
+process B memory
+process C memory
+```
 
-The event loop allows Node to process asynchronous work without blocking the JavaScript thread while waiting for I/O.
+these are not one shared JavaScript heap.
+
+This matters for:
+
+- caches
+- sessions
+- rate limits
+- in-memory queues
+- locks
+- feature state
+
+Shared state generally belongs in an external system when multiple instances must observe the same state.
+
+## 6. Event Loop Mental Model
+
+The event loop allows JavaScript to coordinate asynchronous work.
 
 Conceptually:
 
 ```text
-run JavaScript
-   ↓
+execute synchronous JavaScript
+        ↓
 start async operation
-   ↓
-continue other work
-   ↓
-I/O becomes ready/completes
-   ↓
-callback/promise continuation becomes runnable
-   ↓
-run JavaScript again
+        ↓
+continue executing
+        ↓
+I/O/timer becomes ready
+        ↓
+callback/continuation becomes runnable
+        ↓
+execute JavaScript
 ```
 
-The exact scheduling rules matter when debugging latency and ordering.
+The event loop is not magic concurrency. There is still a finite amount of JavaScript execution capacity.
 
-## 6. Call Stack
+The key operational question is:
 
-Synchronous JavaScript executes on the call stack.
+> How much work are we putting on the JavaScript thread per unit of time?
+
+## 7. Call Stack
+
+Synchronous function calls use the JavaScript call stack:
 
 ```js
-function a() {
-  b();
+function one() {
+  two();
 }
 
-function b() {
+function two() {
   console.log('hello');
 }
 
-a();
+one();
 ```
 
-Long synchronous work keeps the stack occupied and prevents the event loop from processing other JavaScript callbacks.
+Execution is:
 
-## 7. Microtasks
+```text
+one()
+ ↓
+two()
+ ↓
+console.log()
+ ↓
+return
+ ↓
+return
+```
 
-Promise continuations and other microtask mechanisms can run between larger event-loop operations.
+A long synchronous operation keeps the stack busy and prevents other JavaScript work from running.
 
-A server can therefore suffer latency even when no obvious blocking I/O exists if application code creates excessive synchronous work or microtask churn.
+## 8. Microtasks
 
-Understand microtasks when reasoning about ordering between:
+Promises schedule continuation work through the microtask mechanism.
 
-- synchronous code
-- Promise callbacks
-- timers
-- I/O callbacks
-- `setImmediate`
+Example:
 
-## 8. Timers
+```js
+console.log('A');
 
-Node timers schedule callbacks after a threshold; the threshold is not a guarantee that the callback executes at that exact moment.
+Promise.resolve().then(() => console.log('B'));
+
+console.log('C');
+```
+
+The observable order is:
+
+```text
+A
+C
+B
+```
+
+Microtasks are important because excessive microtask work can delay timers and I/O-related processing.
+
+Do not build huge recursive Promise chains or unbounded microtask workloads in latency-sensitive paths.
+
+## 9. Timers
 
 ```js
 setTimeout(() => {
@@ -138,392 +254,685 @@ setTimeout(() => {
 }, 100);
 ```
 
-Timer execution can be delayed by:
+The `100` is a minimum delay threshold, not a promise that the callback executes exactly 100ms later.
 
-- CPU-heavy JavaScript
-- other queued callbacks
-- system scheduling
-- event-loop pressure
+If the event loop is busy:
 
-Timers are therefore not precise real-time scheduling primitives.
-
-## 9. Event-Loop Phases
-
-Node's event loop includes phases for timers, pending callbacks, polling for I/O, checking `setImmediate()` callbacks, and closing handles.
-
-You do not need to memorize every implementation detail to build servers, but you should understand enough to answer:
-
-- why a timer was delayed
-- why `setImmediate` and `setTimeout` can have different ordering
-- why I/O callbacks compete with application work
-- why event-loop blocking affects unrelated requests
-
-## 10. Blocking vs Non-Blocking
-
-Blocking code prevents the JavaScript thread from doing other work.
-
-Avoid patterns such as large synchronous filesystem operations or expensive CPU computation inside request handlers.
-
-```js
-// Dangerous for request paths at scale:
-const data = fs.readFileSync(file);
+```text
+CPU-heavy callback
+      ↓
+100ms timer becomes eligible
+      ↓
+callback cannot execute yet
 ```
 
-Prefer asynchronous APIs for I/O, and move genuinely CPU-heavy work to an appropriate worker/process architecture.
+This is why event-loop delay is a useful production metric.
 
-## 11. Asynchronous Programming
+## 10. `setImmediate` and Scheduling
 
-Node applications use several asynchronous models:
-
-- callbacks
-- Promises
-- `async`/`await`
-- EventEmitters
-- streams
-
-A production codebase should choose consistent conventions and ensure every asynchronous operation has an error path.
-
-## 12. Promises
-
-Promises represent eventual completion or failure.
+Node provides scheduling primitives such as:
 
 ```js
-const result = await client.fetchData();
+setTimeout(fn, 0);
+setImmediate(fn);
+queueMicrotask(fn);
+Promise.resolve().then(fn);
 ```
 
-Understand:
+They do not all mean "run immediately."
 
-- fulfillment
-- rejection
-- chaining
-- concurrency
-- cancellation patterns
-- error propagation
+Their ordering depends on the current execution context and event-loop state.
 
-Do not confuse Promise concurrency with CPU parallelism.
+When exact ordering matters, write a small reproducible program and verify it rather than relying on intuition.
 
-## 13. async/await
+## 11. Event-Loop Phases
 
-`async`/`await` provides readable Promise composition.
+The event loop has phases associated with timers, pending callbacks, polling for I/O, checking immediate callbacks, and close callbacks.
 
-Sequential work:
+You should understand the phases well enough to reason about:
+
+- delayed timers
+- I/O callback ordering
+- `setImmediate`
+- socket lifecycle callbacks
+- event-loop starvation
+
+Do not memorize implementation trivia without understanding the operational consequence.
+
+## 12. Blocking Code
+
+This blocks the JavaScript thread:
+
+```js
+const start = Date.now();
+
+while (Date.now() - start < 5000) {
+  // CPU busy for ~5 seconds
+}
+```
+
+During that period, unrelated request handlers cannot execute on that thread.
+
+Synchronous filesystem calls can have the same issue:
+
+```js
+fs.readFileSync('/very-large-file');
+```
+
+Use asynchronous I/O and move CPU-heavy work to workers or separate processes when necessary.
+
+## 13. Async Functions and Promises
+
+```js
+async function getUser(id) {
+  const response = await fetch(`https://api.example.com/users/${id}`);
+  return response.json();
+}
+```
+
+`await` pauses the current async function's continuation; it does not block the entire Node process waiting for network I/O.
+
+That distinction is fundamental.
+
+Bad mental model:
+
+```text
+await = freeze Node
+```
+
+Better mental model:
+
+```text
+await
+ ↓
+async function yields
+ ↓
+other work can execute
+ ↓
+Promise settles
+ ↓
+function continuation resumes
+```
+
+## 14. Sequential vs Concurrent Async Work
+
+Sequential:
 
 ```js
 const user = await getUser(id);
-const account = await getAccount(user.accountId);
+const permissions = await getPermissions(id);
 ```
 
-Independent work can often be concurrent:
+If the operations are independent, concurrency may be better:
 
 ```js
-const [user, account] = await Promise.all([
+const [user, permissions] = await Promise.all([
   getUser(id),
-  getAccount(accountId),
+  getPermissions(id),
 ]);
 ```
 
-Concurrency should be bounded when fan-out can become large.
-
-## 14. EventEmitter
-
-EventEmitters provide an event-based interface.
+But unbounded concurrency is dangerous:
 
 ```js
-emitter.on('data', handler);
-emitter.emit('data', value);
+await Promise.all(
+  millionItems.map(item => process(item)),
+);
 ```
 
-They are useful for process-local events and many Node APIs.
+That can create enormous memory usage and downstream pressure.
 
-Be careful with:
+Use bounded concurrency for large fan-out.
 
-- listener leaks
+## 15. Error Propagation
+
+Always define the rejection path.
+
+```js
+try {
+  const result = await operation();
+  return result;
+} catch (err) {
+  logger.error({ err }, 'operation failed');
+  throw err;
+}
+```
+
+Do not silently swallow errors:
+
+```js
+try {
+  await operation();
+} catch {
+  // nothing
+}
+```
+
+If failure is intentionally ignored, document why and measure the effect where relevant.
+
+## 16. EventEmitter
+
+Node uses EventEmitters for many APIs.
+
+```js
+import { EventEmitter } from 'node:events';
+
+const emitter = new EventEmitter();
+
+emitter.on('user.created', user => {
+  console.log(user.id);
+});
+
+emitter.emit('user.created', { id: '123' });
+```
+
+This is process-local communication.
+
+It is not equivalent to Kafka, SQS, or another durable messaging system.
+
+Important concerns:
+
+- listener lifecycle
+- memory leaks
 - error events
-- ordering assumptions
+- ordering
+- synchronous listener execution
 - hidden coupling
-- unbounded listener work
 
-EventEmitter is not a durable messaging system.
+## 17. Worker Threads
 
-## 15. Processes
+Worker threads are useful when CPU-heavy JavaScript would otherwise block the main event loop.
 
-A Node process has its own memory space and operating-system resources.
-
-Multiple processes provide isolation and can use multiple CPU cores, but introduce distributed-process concerns:
-
-- independent memory
-- coordination
-- lifecycle management
-- load balancing
-- signal handling
-- shared external state
-
-Never assume in-memory application state is globally shared across processes.
-
-## 16. Worker Threads
-
-Worker threads allow JavaScript execution on separate threads within a Node process.
-
-They are useful for CPU-intensive JavaScript work that would otherwise block the event loop.
-
-Use them selectively. Moving every operation to workers adds complexity and does not improve I/O-bound workloads automatically.
-
-## 17. Child Processes
-
-Child processes run separate OS processes.
-
-They are useful for:
-
-- invoking system tools
-- isolating workloads
-- running non-JavaScript programs
-- stronger resource/process isolation
-
-Treat command construction and arguments as security boundaries. Never interpolate untrusted input into shell commands.
-
-## 18. Cluster and Multi-Process Serving
-
-Multiple Node processes can be used to scale across CPU cores or isolate failures.
-
-Modern deployments often achieve this with an external process supervisor/container orchestrator rather than relying on application-level clustering alone.
-
-The important principle is that horizontal process scaling requires externalized shared state and coordinated lifecycle behavior.
-
-## 19. Node Memory
-
-Memory categories include:
-
-- V8 heap
-- external memory
-- native allocations
-- buffers
-- OS resources
-
-Memory leaks are often retained object graphs rather than simply "too many variables."
-
-Investigate:
-
-- heap growth
-- retained references
-- caches
-- event listeners
-- timers
-- request-scoped objects accidentally retained
-- buffers
-- unconsumed streams
-
-## 20. Garbage Collection
-
-V8 automatically reclaims unreachable JavaScript objects.
-
-Garbage collection has CPU and latency implications, particularly with high allocation rates or large heaps.
-
-Production diagnosis should measure heap behavior rather than simply increasing the heap limit.
-
-## 21. Buffers
-
-`Buffer` represents binary data efficiently in Node.
-
-Use buffers for:
-
-- network bytes
-- files
-- cryptographic data
-- binary protocols
-
-Do not treat arbitrary bytes as UTF-8 strings without understanding encoding.
-
-Large buffers can create significant memory pressure. Prefer streaming for data that does not need to be held entirely in memory.
-
-## 22. Streams
-
-Streams process data incrementally.
-
-Important types:
-
-- Readable
-- Writable
-- Duplex
-- Transform
-
-A typical pipeline is:
+Conceptual architecture:
 
 ```text
-source → transform → destination
+HTTP event loop
+      ↓
+submit CPU task
+      ↓
+worker thread
+      ↓
+result
+      ↓
+HTTP response
 ```
 
-Streams are fundamental for large files, HTTP bodies, compression, and network protocols.
+Example:
 
-## 23. Backpressure
+```js
+// worker.js
+import { parentPort } from 'node:worker_threads';
 
-Backpressure occurs when a producer can generate data faster than a consumer can process it.
+parentPort.on('message', ({ value }) => {
+  const result = expensiveCalculation(value);
+  parentPort.postMessage(result);
+});
+```
 
-A robust pipeline must prevent unbounded buffering.
+Do not create one worker per request without a bounded strategy. Worker creation, memory, scheduling, and communication all have costs.
+
+## 18. Child Processes
+
+Child processes are useful for running other programs:
+
+```js
+import { spawn } from 'node:child_process';
+
+const child = spawn('ffmpeg', [
+  '-i', inputPath,
+  outputPath,
+], { shell: false });
+```
+
+Prefer argument arrays and `shell: false` when possible.
+
+Never do this with untrusted input:
+
+```js
+exec(`ffmpeg ${req.body.filename}`);
+```
+
+That can become command injection.
+
+## 19. Multi-Process Scaling
+
+A single Node process is limited by the JavaScript execution capacity of its event loop.
+
+To use multiple CPU cores, run multiple processes/containers:
+
+```text
+           load balancer
+          /      |      \
+       Node    Node    Node
+```
+
+This improves aggregate capacity but requires:
+
+- externalized shared state
+- centralized observability
+- graceful draining
+- health checks
+- coordinated deployment
+
+## 20. Memory Model
+
+Memory pressure can come from:
+
+```text
+V8 heap
+Buffers
+native allocations
+large response bodies
+large request bodies
+caches
+streams
+worker threads
+child processes
+```
+
+A common leak pattern is accidental retention:
+
+```js
+const cache = new Map();
+
+app.get('/data/:id', async (req, res) => {
+  const value = await load(req.params.id);
+  cache.set(req.params.id, value);
+  res.json(value);
+});
+```
+
+Without eviction, this cache grows forever.
+
+## 21. Garbage Collection
+
+Garbage collection reclaims unreachable JavaScript objects.
+
+It does not fix application design problems such as:
+
+- unbounded caches
+- global arrays
+- retained closures
+- listener leaks
+- request data stored forever
+
+Monitor heap growth over time.
+
+A heap that repeatedly grows after traffic returns to normal is a strong signal to investigate retention.
+
+## 22. Buffers
+
+Buffers represent binary data.
+
+```js
+const buffer = Buffer.from('hello', 'utf8');
+console.log(buffer);
+```
+
+Convert carefully:
+
+```js
+buffer.toString('utf8');
+```
+
+Do not assume arbitrary network bytes are valid UTF-8.
+
+Buffers are useful for:
+
+- file I/O
+- network protocols
+- cryptographic material
+- binary formats
+
+For very large payloads, use streams rather than building huge buffers.
+
+## 23. Streams
+
+Node streams model incremental data processing.
+
+Four major categories:
+
+```text
+Readable
+Writable
+Duplex
+Transform
+```
+
+Example:
+
+```js
+import fs from 'node:fs';
+
+const input = fs.createReadStream('large.log');
+const output = fs.createWriteStream('copy.log');
+
+input.pipe(output);
+```
+
+The file does not need to be loaded entirely into memory.
+
+## 24. Transform Streams
+
+Transform streams read one representation and produce another.
 
 Conceptually:
 
 ```text
-fast producer
-     ↓
- bounded buffer
-     ↓
-slower consumer
+Readable
+   ↓
+Transform
+   ↓
+Writable
 ```
 
-Backpressure is a correctness and availability concern, not merely an optimization.
+Examples:
 
-## 24. Filesystem
+- compression
+- encryption pipelines
+- CSV transformation
+- log processing
 
-Node provides asynchronous filesystem APIs for reading, writing, metadata, directories, and file handles.
+Keep transformations bounded and handle stream errors.
 
-Production concerns include:
+## 25. Backpressure
 
-- permissions
-- path traversal
-- symlinks
-- file descriptor exhaustion
-- atomic writes
-- durability
-- concurrent access
-- temporary files
-
-Never construct filesystem paths directly from untrusted user input without strict normalization and authorization controls.
-
-## 25. TCP
-
-TCP provides a reliable ordered byte stream between endpoints.
-
-A web server ultimately relies on network connections carrying bytes; HTTP defines how those bytes represent requests and responses.
-
-Important TCP concepts include:
-
-- connection establishment
-- sequence numbers
-- retransmission
-- flow control
-- congestion control
-- connection teardown
-
-TCP does not preserve application message boundaries.
-
-## 26. Sockets
-
-Node's networking APIs expose sockets for TCP and other network operations.
-
-A socket has a lifecycle involving:
+Suppose:
 
 ```text
-connect
-→ read/write
-→ half-close or close
-→ cleanup
+producer = 1 GB/sec
+consumer = 10 MB/sec
 ```
 
-Production services must handle disconnects, timeouts, partial writes, errors, and resource cleanup.
+If the producer continuously generates data without respecting the consumer, memory usage eventually explodes.
 
-## 27. DNS
+Streams provide mechanisms for backpressure.
 
-DNS maps names to network addresses through a distributed naming system.
+Prefer pipeline-oriented APIs:
 
-Server behavior can be affected by:
+```js
+import { pipeline } from 'node:stream/promises';
 
-- DNS lookup latency
-- caching
-- TTLs
-- multiple returned addresses
-- IPv4/IPv6 behavior
-- resolver failures
+await pipeline(
+  source,
+  transform,
+  destination,
+);
+```
 
-Do not assume a hostname always maps to one stable IP address.
+A production stream pipeline must define what happens on errors and cancellation.
 
-## 28. HTTP Fundamentals
+## 26. Filesystem and File Descriptors
 
-HTTP is an application protocol layered over a transport connection.
+Node exposes filesystem APIs:
 
-A request contains:
+```js
+import { readFile, writeFile } from 'node:fs/promises';
+
+const data = await readFile('config.json', 'utf8');
+await writeFile('output.txt', data);
+```
+
+For high-volume operations, understand file descriptors and resource limits.
+
+A process can run out of file descriptors because of:
+
+- sockets
+- open files
+- pipes
+- database connections
+- leaked resources
+
+Always close resources or use APIs that manage lifecycle safely.
+
+## 27. Safe Filesystem Paths
+
+This is unsafe:
+
+```js
+const file = `/uploads/${req.params.name}`;
+```
+
+An attacker may attempt path traversal.
+
+Use controlled directories and verify resolved paths:
 
 ```text
-method
-request target
-headers
-body
+untrusted name
+→ normalize/resolve
+→ verify inside allowed root
+→ open
 ```
 
-A response contains:
+Also consider symlinks, permissions, race conditions, and private/public file boundaries.
+
+## 28. TCP
+
+TCP provides a reliable ordered byte stream.
+
+It does not provide message boundaries.
+
+If an application sends:
 
 ```text
-status
-headers
-body
+HELLO
+WORLD
 ```
 
-HTTP semantics matter more than framework syntax.
+one read is not guaranteed to return exactly one logical message.
 
-## 29. node:http
+Protocols built over TCP therefore need framing:
 
-Node's `node:http` module is a low-level HTTP API.
+```text
+length prefix
+or delimiter
+or fixed-size frames
+```
 
-It exposes primitives such as:
+HTTP is one example of a higher-level protocol with its own message structure.
+
+## 29. Node TCP Server
+
+Node's `net` module can create a TCP server:
+
+```js
+import net from 'node:net';
+
+const server = net.createServer(socket => {
+  socket.on('data', chunk => {
+    console.log('received', chunk);
+    socket.write('ACK');
+  });
+
+  socket.on('error', console.error);
+});
+
+server.listen(4000);
+```
+
+Production TCP services need:
+
+- framing
+- connection limits
+- idle timeouts
+- backpressure
+- error handling
+- graceful shutdown
+
+## 30. DNS
+
+DNS resolves names to network addresses.
+
+```js
+import dns from 'node:dns/promises';
+
+const result = await dns.lookup('example.com');
+console.log(result.address);
+```
+
+DNS can fail independently from HTTP and TCP.
+
+Production implications include:
+
+- lookup latency
+- resolver availability
+- TTL/caching
+- multiple addresses
+- IPv4/IPv6
+- changing service endpoints
+
+Do not assume one hostname permanently maps to one IP.
+
+## 31. HTTP Mental Model
+
+HTTP messages have:
+
+```text
+request
+├── method
+├── target
+├── headers
+└── body
+
+response
+├── status
+├── headers
+└── body
+```
+
+HTTP is an application protocol. TCP/TLS/networking provide lower layers.
+
+A useful request lifecycle is:
+
+```text
+DNS
+→ TCP
+→ TLS
+→ HTTP
+→ application
+→ response
+```
+
+## 32. `node:http`
+
+The `node:http` module provides low-level HTTP server/client primitives.
+
+It exposes:
 
 - `http.createServer()`
 - `IncomingMessage`
 - `ServerResponse`
-- client request APIs
+- request/client APIs
 
-The API is stream-oriented. Node does not require an entire HTTP request or response body to be buffered before application code can process it.
+The request and response bodies are stream-oriented.
 
-## 30. Creating an HTTP Server
+That means Node can process large payloads incrementally instead of requiring the entire body in memory.
 
-A minimal server:
+## 33. Creating an HTTP Server
 
 ```js
 import http from 'node:http';
 
 const server = http.createServer((req, res) => {
-  res.statusCode = 200;
-  res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify({ status: 'ok' }));
+  if (req.method === 'GET' && req.url === '/health') {
+    res.writeHead(200, {
+      'content-type': 'application/json',
+    });
+
+    res.end(JSON.stringify({ status: 'ok' }));
+    return;
+  }
+
+  res.writeHead(404, {
+    'content-type': 'application/json',
+  });
+
+  res.end(JSON.stringify({ error: 'not_found' }));
 });
 
-server.listen(3000);
+server.listen(3000, '0.0.0.0');
 ```
 
-This is intentionally low-level: the application must decide routing, validation, middleware-like composition, error handling, observability, and other concerns.
+This is the foundation on which higher-level HTTP frameworks build routing and middleware abstractions.
 
-## 31. IncomingMessage
+## 34. `IncomingMessage`
 
-`IncomingMessage` represents the incoming HTTP message.
+The request object contains information such as:
 
-Useful properties include:
+```js
+req.method
+req.url
+req.headers
+req.httpVersion
+req.socket
+```
 
-- method
-- URL
-- headers
-- HTTP version
-- socket
+The request body is a readable stream.
 
-The request body arrives as a readable stream.
+Read it incrementally:
 
-Therefore large bodies should not automatically be concatenated into one giant string or buffer.
+```js
+let body = '';
 
-## 32. ServerResponse
+for await (const chunk of req) {
+  body += chunk;
+}
 
-`ServerResponse` represents the outgoing response.
+const data = JSON.parse(body);
+```
 
-Typical operations are:
+This example is educational; production code must enforce a maximum body size before accumulating untrusted data.
+
+## 35. Request Body Limits
+
+Never blindly buffer arbitrary HTTP bodies.
+
+A safer pattern is:
+
+```js
+const MAX_BODY = 1_000_000;
+let size = 0;
+const chunks = [];
+
+for await (const chunk of req) {
+  size += chunk.length;
+
+  if (size > MAX_BODY) {
+    req.destroy();
+    throw new Error('request body too large');
+  }
+
+  chunks.push(chunk);
+}
+
+const body = Buffer.concat(chunks).toString('utf8');
+```
+
+For very large data, stream directly to the destination instead of buffering.
+
+## 36. `ServerResponse`
+
+A response can be built incrementally:
 
 ```js
 res.statusCode = 200;
-res.setHeader('Content-Type', 'text/plain');
-res.write('hello');
-res.end('world');
+res.setHeader('content-type', 'text/plain');
+res.write('hello ');
+res.write('world');
+res.end();
 ```
 
-Headers must be established before they are sent. After the response is committed, many response properties can no longer be changed.
+Or use:
 
-## 33. HTTP Methods
+```js
+res.end('hello world');
+```
 
-Understand the semantics of:
+Once response headers/body have been committed, changing headers is no longer generally possible.
+
+## 37. HTTP Methods
+
+Understand:
 
 - GET
 - POST
@@ -533,755 +942,1394 @@ Understand the semantics of:
 - HEAD
 - OPTIONS
 
-Important concepts include safety, idempotency, caching, conditional requests, and appropriate status codes.
+Also understand:
 
-Do not choose methods merely because they are convenient. The method communicates intended semantics to clients, intermediaries, and operators.
-
-## 34. URLs
-
-Parse request targets carefully.
-
-A URL contains components such as:
-
-- scheme
-- host
-- port
-- path
-- query
-- fragment
-
-The fragment is normally client-side and is not sent in an HTTP request.
-
-Never treat a raw URL as a trusted authorization decision or blindly fetch user-provided URLs.
-
-## 35. HTTP Headers
-
-Headers carry metadata and control behavior.
-
-Important categories include:
-
-- content metadata
-- caching
-- authentication
-- cookies
-- forwarding/proxy information
+- safe methods
+- idempotent methods
+- cacheability
 - conditional requests
-- connection behavior
 
-Header names are case-insensitive, but application-level handling should remain consistent.
+For example, `PUT` is defined around replacement semantics and is idempotent by HTTP semantics, while `POST` is commonly used for commands/resource creation and is not inherently idempotent.
 
-## 36. Status Codes
+Application-level idempotency can still be designed for POST operations.
 
-Status codes communicate the result class:
+## 38. URL Parsing
 
-- `2xx` success
-- `3xx` redirection
-- `4xx` client/request problem
-- `5xx` server/dependency problem
+Do not manually split URL strings.
 
-Use stable semantics. A client should be able to distinguish validation failure, authentication failure, authorization failure, conflict, throttling, and internal failure without parsing arbitrary prose.
+Use the standard URL parser:
 
-## 37. Request Bodies
+```js
+const url = new URL(
+  req.url ?? '/',
+  `http://${req.headers.host}`,
+);
 
-Request bodies can contain:
+console.log(url.pathname);
+console.log(url.searchParams.get('limit'));
+```
 
-- JSON
-- forms
-- multipart data
-- text
-- binary content
+In production, be careful with untrusted `Host` headers when constructing absolute URLs. Prefer a known external origin from configuration when generating security-sensitive URLs.
 
-The server must consider:
+## 39. Headers
 
-- content type
-- size
-- parsing cost
-- validation
-- encoding
-- timeouts
+Set headers deliberately:
+
+```js
+res.setHeader('content-type', 'application/json');
+res.setHeader('cache-control', 'no-store');
+```
+
+Common categories:
+
+```text
+Content-Type
+Content-Length
+Cache-Control
+Authorization
+Cookie
+Set-Cookie
+ETag
+If-None-Match
+Location
+Accept
+```
+
+Headers influence caches, browsers, proxies, authentication, and representation semantics.
+
+## 40. Status Codes
+
+Use status codes consistently:
+
+```text
+200 OK
+201 Created
+202 Accepted
+204 No Content
+400 Bad Request
+401 Unauthorized
+403 Forbidden
+404 Not Found
+409 Conflict
+413 Content Too Large
+429 Too Many Requests
+500 Internal Server Error
+502 Bad Gateway
+503 Service Unavailable
+504 Gateway Timeout
+```
+
+The exact code should represent the operation's semantics rather than being chosen randomly.
+
+## 41. Parsing JSON Safely
+
+A low-level server might do:
+
+```js
+async function readJson(req, maxBytes = 1_000_000) {
+  const chunks = [];
+  let total = 0;
+
+  for await (const chunk of req) {
+    total += chunk.length;
+
+    if (total > maxBytes) {
+      throw Object.assign(new Error('payload too large'), {
+        statusCode: 413,
+      });
+    }
+
+    chunks.push(chunk);
+  }
+
+  const text = Buffer.concat(chunks).toString('utf8');
+  return JSON.parse(text);
+}
+```
+
+This solves parsing, not validation.
+
+After parsing:
+
+```text
+JSON
+→ schema validation
+→ application DTO
+```
+
+## 42. Streaming Requests
+
+For uploads, process the request as a stream:
+
+```js
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+
+await pipeline(
+  req,
+  createWriteStream('/safe/upload/path/file.bin'),
+);
+```
+
+A production implementation must add:
+
 - authentication
+- authorization
+- size limits
+- filename/path controls
+- content validation
+- cancellation
+- storage cleanup
 
-Parsing is not validation.
+## 43. Streaming Responses
 
-## 38. Streaming Requests
+Example:
 
-Because incoming HTTP requests are streams, applications can process large request bodies incrementally.
+```js
+import { createReadStream } from 'node:fs';
 
-Useful cases include:
+const stream = createReadStream('/safe/path/report.csv');
 
-- file uploads
-- ingestion APIs
-- streaming protocols
+stream.on('error', err => {
+  if (!res.headersSent) {
+    res.writeHead(500);
+    res.end('internal error');
+  } else {
+    res.destroy(err);
+  }
+});
 
-A production implementation must enforce size limits and stop consuming data when the request is rejected.
+stream.pipe(res);
+```
 
-## 39. Streaming Responses
+This avoids loading the entire file into memory.
 
-Responses can also be written incrementally.
+## 44. Chunked Transfer
 
-Useful cases include:
+HTTP/1.1 supports chunked transfer encoding when the final body length is not known ahead of time.
 
-- large files
-- generated exports
-- server-sent events
-- incremental AI output
+Application code generally should not manually construct chunk framing. Use Node's HTTP/stream APIs and let the HTTP implementation manage framing.
 
-Streaming improves memory behavior but introduces lifecycle and disconnect handling requirements.
+The useful application-level concept is simply:
 
-## 40. Chunked Transfer
+```text
+produce response incrementally
+→ HTTP layer sends chunks
+→ client consumes stream
+```
 
-HTTP/1.1 can send a response using chunked transfer encoding when the final body length is not known in advance.
+## 45. Keep-Alive
 
-Application code should generally think in terms of HTTP semantics and streams rather than manually constructing transfer-encoding frames.
+Persistent HTTP connections reduce repeated TCP/TLS setup.
 
-## 41. Keep-Alive
+But every open connection consumes resources.
 
-Persistent connections allow multiple HTTP requests/responses to reuse a connection under HTTP/1.1.
+A production server therefore needs sensible limits for:
 
-Benefits include reduced connection setup overhead.
+- idle connections
+- headers
+- request processing
+- socket lifetime
 
-Costs and risks include:
+Slow clients can consume resources for long periods if connection policies are too permissive.
 
-- idle connection resource consumption
-- connection pool pressure
-- slow clients
-- timeout configuration
+## 46. Connection Lifecycle
 
-Correct keep-alive and timeout settings are important under load.
-
-## 42. Connection Lifecycle
-
-A production server must reason about:
+A connection can experience:
 
 ```text
 accept
-→ parse
-→ process
-→ respond
-→ keep alive or close
+→ request
+→ response
+→ keep alive
+→ another request
+→ close
 ```
 
-Unexpected disconnects are normal. Application operations must handle clients disappearing before the response is complete.
+Or:
 
-## 43. Timeouts
+```text
+accept
+→ partial request
+→ client disconnect
+```
+
+Or:
+
+```text
+accept
+→ request
+→ server timeout
+→ connection close
+```
+
+Production code must treat disconnects and timeouts as normal outcomes, not extraordinary events.
+
+## 47. Timeouts
 
 Timeouts protect finite resources.
 
-Consider separate limits for:
+Different timeout classes solve different problems:
 
-- headers
-- request body
-- connection inactivity
-- application processing
-- upstream requests
-- shutdown/draining
+```text
+header timeout
+request timeout
+idle socket timeout
+upstream timeout
+database timeout
+shutdown timeout
+```
 
-A single global timeout rarely expresses every required policy.
+A single 30-second number does not necessarily solve all of these.
 
-## 44. AbortController
+Set timeouts according to the operation and overall request deadline.
 
-`AbortController` provides a standard cancellation signal for supported asynchronous operations.
+## 48. AbortController
+
+Node supports `AbortController` for cancellation-aware APIs.
 
 ```js
 const controller = new AbortController();
 
-setTimeout(() => controller.abort(), 5000);
+const timeout = setTimeout(() => {
+  controller.abort();
+}, 3000);
 
-await fetch(url, { signal: controller.signal });
+try {
+  const response = await fetch(url, {
+    signal: controller.signal,
+  });
+
+  return response;
+} finally {
+  clearTimeout(timeout);
+}
 ```
 
-Cancellation is most useful when it propagates through the entire operation graph.
+Cancellation prevents work from continuing after its result is no longer useful.
 
-## 45. Cancellation
+## 49. Client Disconnects
 
-A client disconnect should not necessarily leave expensive downstream work running indefinitely.
+A browser can close a connection while the server is still processing.
 
-A mature server connects cancellation to:
+For long-running work, connect request lifecycle to cancellation when possible.
+
+Conceptually:
 
 ```text
-HTTP connection
-→ request context
-→ database/query
-→ upstream HTTP call
-→ stream
-→ worker/task where appropriate
+client disconnect
+      ↓
+request cancellation
+      ↓
+abort upstream HTTP
+      ↓
+stop stream
+      ↓
+release resources
 ```
 
-Not every operation can be cancelled, but the architecture should know which ones can.
+Not every operation is cancellable, but ignoring cancellation everywhere wastes capacity.
 
-## 46. HTTP/1.1
+## 50. HTTP/1.1
 
-HTTP/1.1 uses textual request/response semantics over persistent connections.
+HTTP/1.1 provides request/response semantics over persistent connections.
 
-Important characteristics include:
+Important concepts:
 
-- persistent connections
-- request/response ordering on a connection
-- chunked transfer encoding
-- header-based metadata
-- intermediaries/proxies
+- headers
+- content length
+- chunked transfer
+- keep-alive
+- caching
+- conditional requests
+- proxies
 
-Understand HTTP/1.1 before treating higher-level HTTP frameworks as magic.
+Understanding HTTP/1.1 makes debugging web servers substantially easier.
 
-## 47. HTTP/2
+## 51. HTTP/2
 
-HTTP/2 changes wire-level transport behavior while retaining HTTP semantics.
+HTTP/2 introduces binary framing and multiplexed streams while retaining HTTP semantics.
 
-Important features include:
-
-- binary framing
-- multiplexed streams
-- header compression
-- stream prioritization concepts
-
-HTTP/2 can improve connection efficiency, but application-level latency, dependency latency, and server resource limits still matter.
-
-## 48. TLS and HTTPS
-
-TLS provides confidentiality, integrity, and server authentication when correctly configured.
-
-A production Node server must consider:
-
-- certificate lifecycle
-- supported protocol versions
-- cipher configuration where appropriate
-- private-key protection
-- certificate validation
-- TLS termination topology
-
-Never disable certificate verification as a casual workaround for connection failures.
-
-## 49. Reverse Proxies
-
-A Node web server commonly sits behind a reverse proxy or ingress layer.
-
-The proxy may handle:
-
-- TLS termination
-- routing
-- compression
-- connection management
-- request limits
-- static assets
-- load balancing
-
-The Node application must know which forwarded headers it can trust based on the actual network topology.
-
-## 50. Load Balancers
-
-A load balancer distributes requests across server instances.
-
-Horizontal scaling requires applications to minimize reliance on local mutable state.
-
-Design explicitly for:
-
-- health checks
-- readiness
-- connection draining
-- sticky sessions only when justified
-- externalized sessions/state
-- idempotent retries
-
-## 51. WebSockets
-
-WebSockets establish persistent bidirectional communication over a long-lived connection.
-
-Production servers need:
-
-- authentication
-- authorization
-- message validation
-- heartbeat/liveness
-- connection limits
-- backpressure
-- reconnect behavior
-- graceful draining
-- horizontal scaling strategy
-
-A WebSocket server has different operational characteristics from ordinary request/response HTTP.
-
-## 52. Server-Sent Events
-
-SSE provides a one-way event stream from server to browser over HTTP.
-
-Typical use cases include:
-
-- notifications
-- progress events
-- live dashboards
-- incremental AI output
-
-Design for:
-
-- heartbeats
-- reconnects
-- event IDs
-- authentication
-- connection limits
-- proxy buffering/timeouts
-- cleanup after disconnect
-
-## 53. File Serving
-
-Serving files requires safe path resolution, access control, caching strategy, and streaming.
-
-For public static assets, a CDN or object-storage layer can often remove work from the application servers.
-
-Private downloads should verify authorization before issuing the file stream or signed access mechanism.
-
-## 54. Large Uploads and Downloads
-
-Never assume that a large HTTP payload should fit in memory.
-
-Prefer:
+Important ideas include:
 
 ```text
-network stream
-→ validation/transform
-→ storage stream
+one connection
+→ multiple concurrent streams
 ```
 
-rather than:
+This can reduce connection overhead, but does not eliminate application bottlenecks such as:
 
-```text
-network
-→ entire buffer
-→ application memory
-→ storage
-```
-
-Set explicit limits and handle disconnects.
-
-## 55. Backpressure Across HTTP
-
-Backpressure can appear between:
-
-- client and server
-- request parser and application
-- application and database
-- file reader and HTTP response
-- AI provider and browser
-
-A server that ignores backpressure can accumulate memory and connections until the process becomes unavailable.
-
-## 56. Graceful Shutdown
-
-Production processes receive termination signals during deploys, scaling, or node replacement.
-
-A safe shutdown sequence is:
-
-```text
-receive SIGTERM
-→ stop accepting new connections
-→ mark service unready
-→ drain active requests
-→ stop background consumers
-→ close DB/Redis/network resources
-→ flush telemetry
-→ exit
-```
-
-Always use a bounded shutdown deadline.
-
-## 57. Signals
-
-Common signals include:
-
-- `SIGTERM` for graceful termination requests
-- `SIGINT` for interruption
-- `SIGKILL` for immediate termination that cannot be handled
-
-Do not assume cleanup code always runs. The system must tolerate abrupt process termination as well.
-
-## 58. Health Checks
-
-A health endpoint should answer a specific operational question.
-
-For example:
-
-```http
-GET /health/live
-GET /health/ready
-```
-
-Liveness should normally be cheap and local. Readiness can include dependencies that are necessary for useful service.
-
-## 59. Readiness
-
-Readiness determines whether traffic should be routed to an instance.
-
-During startup:
-
-```text
-process alive
-→ dependencies initialized
-→ server ready
-→ receive traffic
-```
-
-During shutdown:
-
-```text
-stop readiness
-→ drain
-→ close resources
-```
-
-This prevents new work from arriving while an instance is terminating.
-
-## 60. Resource Limits
-
-Every server has finite:
-
-- memory
 - CPU
-- file descriptors
-- sockets
-- connection-pool slots
-- worker capacity
-- downstream quotas
+- database latency
+- connection limits
+- dependency failures
+- application serialization
 
-Production architecture should define admission limits rather than allowing arbitrary concurrency.
+## 52. TLS / HTTPS
 
-## 61. Production Server Architecture
+TLS provides encrypted transport and server authentication when correctly configured.
 
-A common topology is:
+A Node HTTPS server can be created with:
+
+```js
+import https from 'node:https';
+import fs from 'node:fs';
+
+const server = https.createServer({
+  key: fs.readFileSync('/run/secrets/tls.key'),
+  cert: fs.readFileSync('/run/secrets/tls.crt'),
+}, handler);
+```
+
+In many production deployments TLS terminates at a load balancer or ingress instead.
+
+Never disable certificate verification as a generic fix for TLS problems.
+
+## 53. Reverse Proxies
+
+Typical production topology:
 
 ```text
 Internet
    ↓
 CDN / Load Balancer / Ingress
    ↓
-Node.js server instances
-   ↓
-application services
-   ├── PostgreSQL
-   ├── Redis
-   ├── queues
-   └── external APIs
+Node servers
 ```
 
-The server process should remain stateless where possible. Durable state belongs in appropriate external systems.
+The proxy may handle:
 
-## 62. Observability
+- TLS
+- routing
+- compression
+- connection management
+- static assets
+- health checks
 
-A production Node server should expose enough telemetry to answer:
+The Node application must know which forwarded headers are trusted.
 
-- How much traffic is arriving?
-- How slow is it?
-- Where is time spent?
-- What is failing?
-- Are resources saturated?
+## 54. Load Balancing
+
+With multiple instances:
+
+```text
+              Load Balancer
+              /     |     \
+          Node A  Node B  Node C
+```
+
+Avoid relying on local mutable state for shared correctness.
+
+If sessions are stored in memory, request routing can break after a user moves to another instance.
+
+Prefer external session/state storage or an architecture where the application is truly stateless.
+
+## 55. WebSockets
+
+WebSockets maintain a persistent bidirectional connection.
+
+They require a different resource model from ordinary HTTP requests.
+
+A server must account for:
+
+- long-lived connections
+- authentication
+- authorization
+- message validation
+- heartbeat
+- connection limits
+- backpressure
+- reconnect behavior
+- draining
+
+A server with 100,000 WebSocket connections has a very different capacity profile from one handling 100,000 short HTTP requests.
+
+## 56. Server-Sent Events
+
+SSE keeps an HTTP response open and sends events incrementally.
+
+Example:
+
+```js
+server.on('request', (req, res) => {
+  if (req.url !== '/events') return;
+
+  res.writeHead(200, {
+    'content-type': 'text/event-stream',
+    'cache-control': 'no-cache',
+    connection: 'keep-alive',
+  });
+
+  const timer = setInterval(() => {
+    res.write(`event: ping\ndata: ${Date.now()}\n\n`);
+  }, 15000);
+
+  req.on('close', () => {
+    clearInterval(timer);
+  });
+});
+```
+
+Production SSE needs:
+
+- heartbeat
+- reconnect behavior
+- event IDs
+- authorization
+- connection limits
+- proxy compatibility
+- disconnect cleanup
+
+## 57. Large Downloads
+
+For a large file:
+
+```text
+filesystem
+   ↓ stream
+HTTP response
+   ↓
+client
+```
+
+Do not do:
+
+```js
+const file = await readFile(hugeFile);
+res.end(file);
+```
+
+unless the size is deliberately bounded and memory usage is acceptable.
+
+Streaming keeps memory usage much more predictable.
+
+## 58. Large Uploads
+
+For uploads:
+
+```text
+client
+ ↓
+HTTP request stream
+ ↓
+validation/transform
+ ↓
+object storage/filesystem
+```
+
+The server should reject payloads exceeding configured limits as early as practical.
+
+For very large uploads, direct browser-to-object-storage uploads can remove the application server from the data path.
+
+## 59. Backpressure Across the Whole System
+
+Backpressure is not only a stream concept.
+
+It exists at:
+
+```text
+client → server
+server → database
+server → external API
+producer → queue
+queue → worker
+AI provider → browser
+```
+
+If a downstream system can handle only 100 operations concurrently, allowing 10,000 active operations simply moves the bottleneck into memory and latency.
+
+Use:
+
+- queues
+- bounded concurrency
+- rate limits
+- connection pools
+- admission control
+- load shedding
+
+## 60. Connection Pooling
+
+Database and HTTP connections are finite resources.
+
+A pool can look like:
+
+```text
+requests
+   ↓
+connection pool
+ ┌─┬─┬─┬─┐
+ │ │ │ │ │
+ DB DB DB DB
+```
+
+If the pool has 20 connections and 1,000 requests need the database, the remaining requests wait.
+
+Monitor:
+
+- pool utilization
+- queue/wait time
+- timeout count
+- active/idle connections
+
+Do not set pool size arbitrarily. It must account for downstream capacity and number of server instances.
+
+## 61. External HTTP Clients
+
+Every outbound request should have a policy:
+
+```text
+URL
+→ timeout
+→ cancellation
+→ response-size limit
+→ parsing
+→ error classification
+→ retry policy
+→ telemetry
+```
+
+Example:
+
+```js
+const controller = new AbortController();
+const timeout = setTimeout(() => controller.abort(), 2000);
+
+try {
+  const response = await fetch(url, {
+    signal: controller.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`upstream returned ${response.status}`);
+  }
+
+  return await response.json();
+} finally {
+  clearTimeout(timeout);
+}
+```
+
+Do not let a dependency silently determine your server's maximum request duration.
+
+## 62. Retry Design
+
+Retries should be bounded.
+
+A useful conceptual policy:
+
+```text
+attempt 1
+  ↓ failure
+wait + jitter
+  ↓
+attempt 2
+  ↓ failure
+wait + jitter
+  ↓
+attempt 3
+  ↓
+give up
+```
+
+Retry only when:
+
+- failure is plausibly transient
+- operation is safe/idempotent
+- deadline remains
+- dependency is not being overloaded
+
+A retry storm can turn a partial outage into a total outage.
+
+## 63. Rate Limiting
+
+A Node server should protect expensive endpoints.
+
+Dimensions can include:
+
+```text
+IP
+user
+API key
+tenant
+route
+operation
+```
+
+Rate limiting controls arrival rate. Concurrency limits control active work.
+
+Both may be needed.
+
+## 64. Request Deadlines
+
+A distributed request has a finite useful lifetime.
+
+Example:
+
+```text
+client deadline = 5s
+      ↓
+Node service = 4s budget
+      ↓
+DB = 1.5s
+external API = 2s
+```
+
+Without a deadline model, downstream operations can continue long after the client has given up.
+
+Propagate cancellation and deadlines where supported.
+
+## 65. Graceful Shutdown
+
+Production Node servers must handle termination.
+
+```js
+const server = httpServer.listen(PORT);
+
+let shuttingDown = false;
+
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  console.log(`received ${signal}`);
+
+  server.close(async () => {
+    try {
+      await db.end();
+      await redis.quit();
+      await telemetry.shutdown();
+      process.exit(0);
+    } catch (err) {
+      console.error(err);
+      process.exit(1);
+    }
+  });
+
+  setTimeout(() => process.exit(1), 30_000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+```
+
+The important sequence is:
+
+```text
+stop admission
+→ drain work
+→ close resources
+→ exit
+```
+
+## 66. Signals
+
+Common signals:
+
+- `SIGTERM`: request to terminate
+- `SIGINT`: interrupt, often from a terminal
+- `SIGKILL`: immediate termination; cannot be handled
+
+Never assume cleanup always runs. The system should tolerate crashes and hard termination.
+
+## 67. Liveness and Readiness
+
+Separate:
+
+```text
+liveness = process is alive
+readiness = process should receive traffic
+```
+
+Example endpoints:
+
+```http
+GET /health/live
+GET /health/ready
+```
+
+Do not make liveness depend on every downstream dependency. A temporary database failure can otherwise create restart storms.
+
+Readiness can legitimately become false when the service cannot perform useful work.
+
+## 68. Resource Limits
+
+Finite resources include:
+
+- CPU
+- memory
+- sockets
+- file descriptors
+- DB connections
+- Redis connections
+- worker threads
+- downstream quotas
+
+A production service should define maximums rather than accepting unlimited work.
+
+This is especially important for:
+
+- uploads
+- WebSockets
+- SSE
+- concurrent jobs
+- request fan-out
+- large JSON bodies
+
+## 69. Observability
+
+A production Node service should answer:
+
+```text
+How many requests?
+How slow?
+How many errors?
+Where is the time spent?
+What resource is saturated?
+Which dependency is failing?
+```
 
 Use:
 
 - structured logs
 - metrics
-- traces
+- distributed traces
 - request IDs
+- event-loop measurements
 - dependency timing
-- event-loop measurements where useful
 
-## 63. Security
+## 70. Structured Logging
 
-A Node web server must address:
+Prefer:
+
+```js
+logger.info({
+  requestId,
+  method: req.method,
+  path: req.url,
+  statusCode: res.statusCode,
+  durationMs,
+}, 'request completed');
+```
+
+Avoid:
+
+```js
+console.log(`request ${token} ${userPassword}`);
+```
+
+Logs can become a security incident if they contain credentials or sensitive user data.
+
+## 71. Event-Loop Monitoring
+
+A useful Node production signal is event-loop delay.
+
+If the event loop is consistently delayed:
+
+```text
+CPU-heavy code
+or
+synchronous I/O
+or
+excessive callbacks/microtasks
+```
+
+may be consuming the JavaScript execution budget.
+
+The right response is to identify the blocking workload, not simply increase server count without understanding the bottleneck.
+
+## 72. Metrics
+
+Useful server metrics:
+
+```text
+request rate
+p50/p95/p99 latency
+error rate
+active connections
+request/response sizes
+event-loop delay
+CPU
+memory
+GC activity
+file descriptors
+DB pool utilization
+```
+
+Tail latency matters. A service with 50ms average latency can still have unacceptable p99 latency.
+
+## 73. Distributed Tracing
+
+A request might traverse:
+
+```text
+client
+→ load balancer
+→ Node
+→ PostgreSQL
+→ Redis
+→ external API
+→ queue
+```
+
+Tracing can represent this as:
+
+```text
+HTTP span
+├── DB span
+├── Redis span
+└── upstream HTTP span
+```
+
+Use trace IDs consistently and avoid recording sensitive payloads in trace attributes.
+
+## 74. Security Boundaries
+
+A Node web server should treat these as untrusted:
+
+```text
+URL
+headers
+query
+body
+cookies
+file uploads
+DNS-derived destinations
+webhook payloads
+external API responses
+```
+
+Security controls include:
 
 - TLS
 - authentication
 - authorization
 - input validation
-- request limits
-- SSRF
-- XSS where HTML is produced
-- CSRF where browser credentials make it relevant
-- SQL injection through downstream database access
-- path traversal
-- command injection
-- unsafe deserialization
-- dependency/supply-chain risk
+- size limits
+- SSRF defenses
+- path traversal defenses
+- command injection defenses
+- safe serialization
+- dependency scanning
 - secrets management
-- secure headers
 
-The runtime does not automatically secure application semantics.
+## 75. SSRF
 
-## 64. Performance
+A server-side fetch feature can become SSRF:
 
-Measure:
-
-- throughput
-- p50/p95/p99 latency
-- event-loop delay
-- CPU
-- memory
-- garbage collection
-- active connections
-- socket counts
-- dependency latency
-- database pool utilization
-
-Performance optimization should target measured bottlenecks.
-
-Common high-impact fixes include:
-
-- removing synchronous CPU/I/O from request paths
-- streaming large payloads
-- reducing unnecessary serialization
-- controlling concurrency
-- fixing slow database queries
-- adding appropriate indexes
-- caching expensive stable reads
-- reducing dependency fan-out
-
-## 65. Debugging
-
-Use a layer-by-layer model:
-
-```text
-DNS
-→ TCP/TLS
-→ proxy/load balancer
-→ Node HTTP
-→ application routing
-→ domain logic
-→ database/cache/queue/external API
+```http
+POST /preview
+{
+  "url": "http://127.0.0.1:8080/admin"
+}
 ```
 
-For latency issues, decompose total request time instead of blaming Node immediately.
+Defenses need to consider:
 
-For crashes, inspect:
+- allowed schemes
+- hostname policy
+- DNS resolution
+- private IP ranges
+- redirects
+- IPv4/IPv6
+- egress filtering
+- response limits
+- timeouts
 
-- uncaught exceptions
-- unhandled rejections
-- out-of-memory behavior
-- native/runtime errors
-- OS/container termination
-- dependency failures
+Checking only the URL prefix is not enough.
 
-## 66. Testing
+## 76. Command Injection
 
-Test the server at multiple levels.
+Never interpolate user data into shell commands.
+
+Bad:
+
+```js
+exec(`convert ${req.query.file}`);
+```
+
+Prefer:
+
+```js
+spawn('convert', [safeInput, safeOutput], {
+  shell: false,
+});
+```
+
+Then still validate the paths and authorization.
+
+## 77. Prototype Pollution and Unsafe Object Handling
+
+Untrusted JSON can contain unexpected keys and structures.
+
+Do not blindly merge request objects into sensitive configuration/state:
+
+```js
+Object.assign(user, req.body);
+```
+
+Prefer explicit field selection:
+
+```js
+const update = {
+  displayName: body.displayName,
+  timezone: body.timezone,
+};
+```
+
+This also prevents clients from modifying fields they were never meant to control.
+
+## 78. Serialization and Encoding
+
+Be explicit about:
+
+- UTF-8
+- binary bytes
+- JSON
+- base64
+- URL encoding
+- multipart/form-data
+
+Do not use base64 as encryption. It is an encoding.
+
+Do not assume JSON can represent every application type without loss. Dates, large integers, binary data, and undefined values require deliberate representation choices.
+
+## 79. HTTP Error Handling
+
+A low-level Node server needs a centralized strategy.
+
+```js
+const server = http.createServer(async (req, res) => {
+  try {
+    await handleRequest(req, res);
+  } catch (err) {
+    console.error(err);
+
+    if (!res.headersSent) {
+      res.writeHead(500, {
+        'content-type': 'application/json',
+      });
+      res.end(JSON.stringify({ error: 'internal_error' }));
+    } else {
+      res.destroy(err);
+    }
+  }
+});
+```
+
+Do not expose internal exception messages to clients by default.
+
+## 80. Handling Client Disconnects
+
+When a client disconnects, the server may receive a close/abort event depending on the API and lifecycle.
+
+For long operations:
+
+```text
+client closes connection
+       ↓
+request no longer useful
+       ↓
+cancel downstream work
+       ↓
+release resources
+```
+
+Ignoring disconnects can waste database queries, worker capacity, network bandwidth, and external API quota.
+
+## 81. Testing
+
+Test at several levels.
 
 ### Unit
 
-Test pure business and protocol-independent logic.
+Pure functions and domain logic.
 
 ### HTTP integration
 
-Exercise actual HTTP requests and responses.
+Start the actual Node HTTP server and send real requests.
 
 ### Contract
 
-Verify schemas and compatibility with consumers.
+Verify expected status codes, headers, schemas, and compatibility.
 
-### Load
+### Load testing
 
-Measure behavior under expected and peak concurrency.
+Measure behavior at realistic concurrency.
 
 ### Failure testing
 
-Test:
+Simulate:
 
-- slow clients
-- disconnected clients
-- dependency timeouts
+- slow dependencies
 - DNS failures
-- connection exhaustion
-- large payloads
+- connection resets
+- oversized payloads
+- client disconnects
 - process termination
-- overloaded downstream systems
+- database exhaustion
+- external API timeouts
 
-## 67. Building a Production Node Server Without a Framework
+## 82. HTTP Integration Test Example
 
-A small server can implement routing manually:
+A server can bind to an ephemeral port during tests:
 
 ```js
-import http from 'node:http';
+const server = createServer(handler);
+await new Promise(resolve => server.listen(0, resolve));
 
-const server = http.createServer(async (req, res) => {
-  try {
-    if (req.method === 'GET' && req.url === '/health') {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ status: 'ok' }));
-      return;
-    }
+const { port } = server.address();
 
-    res.writeHead(404, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ error: 'not_found' }));
-  } catch (error) {
-    res.writeHead(500, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ error: 'internal_error' }));
-  }
-});
+const response = await fetch(`http://127.0.0.1:${port}/health`);
 
-server.listen(3000);
+expect(response.status).toBe(200);
+
+server.close();
 ```
 
-This is useful for understanding the primitives. A production application may choose a framework to avoid rebuilding routing, middleware composition, validation integration, observability conventions, and other infrastructure.
+The key is lifecycle cleanup. Tests that leave sockets open become flaky and can hang CI.
 
-## 68. HTTP Server Design Principles
+## 83. Load Testing
 
-A production Node server should make these policies explicit:
+A server that works for one request can fail under concurrency.
+
+Measure:
 
 ```text
-routing
-validation
-authentication
-authorization
-business logic
-persistence
+10 users
+100 users
+1,000 users
+10,000 connections
+```
+
+depending on the system's expected scale.
+
+Observe:
+
+- latency percentiles
+- throughput
+- errors
+- CPU
+- memory
+- event-loop delay
+- DB pool saturation
+
+## 84. Debugging High Latency
+
+Break the request into stages:
+
+```text
+DNS/TCP/TLS
+→ proxy
+→ Node parsing
+→ application logic
+→ DB
+→ Redis
+→ external API
+→ serialization
+→ network
+```
+
+Do not conclude "Node is slow" from one high-level measurement.
+
+Use traces and timing data to find the actual bottleneck.
+
+## 85. Debugging Memory Growth
+
+Ask:
+
+```text
+Is heap growing?
+Are buffers growing?
+Is cache unbounded?
+Are listeners retained?
+Are requests retained?
+Are streams closed?
+Are workers accumulating?
+```
+
+Compare memory after load returns to baseline.
+
+A healthy system should generally release request-scoped memory after requests complete.
+
+## 86. Debugging Connection Exhaustion
+
+Symptoms:
+
+```text
+requests waiting
+DB pool exhausted
+socket counts rising
+timeouts increasing
+```
+
+Possible causes:
+
+- leaked connections
+- slow queries
+- long transactions
+- too much concurrency
+- downstream outage
+- missing timeouts
+
+Increasing the pool blindly can make the database itself collapse.
+
+## 87. Building a Small Router
+
+Understanding routing at the low level is useful.
+
+```js
+const routes = new Map([
+  ['GET /health', healthHandler],
+  ['GET /users', listUsers],
+]);
+
+function routeKey(req) {
+  return `${req.method} ${new URL(
+    req.url ?? '/',
+    'http://localhost',
+  ).pathname}`;
+}
+
+const handler = routes.get(routeKey(req));
+```
+
+Real routers need parameter matching, method handling, precedence, decoding rules, middleware composition, and better performance characteristics.
+
+The point of this exercise is to understand what a framework is abstracting.
+
+## 88. Building a Minimal Middleware Pipeline
+
+A middleware abstraction can be modeled as functions around a request:
+
+```js
+const middleware = [
+  requestId,
+  authenticate,
+  handler,
+];
+```
+
+A dispatcher conceptually performs:
+
+```text
+middleware 1
+  ↓ next
+middleware 2
+  ↓ next
+handler
+```
+
+Error handling complicates the model because failures need a separate path.
+
+Understanding this makes middleware frameworks much easier to reason about.
+
+## 89. Production Server Architecture
+
+A typical service:
+
+```text
+                  Internet
+                     ↓
+                Load Balancer
+                     ↓
+          ┌──────────┼──────────┐
+          ↓          ↓          ↓
+       Node A     Node B     Node C
+          │          │          │
+          └──────┬───┴──────┬───┘
+                 ↓          ↓
+             PostgreSQL   Redis
+                 ↓
+                Queue
+                 ↓
+              Workers
+```
+
+The Node process should ideally be stateless with respect to durable business state.
+
+## 90. Capacity Planning
+
+Capacity is not simply requests per second.
+
+Consider:
+
+```text
+RPS
+concurrent connections
+request CPU cost
+request memory
+DB queries/request
+external calls/request
+response size
+connection pool size
+```
+
+Example:
+
+```text
+500 RPS
+× 5 DB queries/request
+= 2,500 DB operations/sec
+```
+
+If the database cannot support that workload, adding Node instances makes the problem worse.
+
+## 91. Graceful Deployment
+
+During a rolling deployment:
+
+```text
+old instance
+   ↓
+mark unready
+   ↓
+stop new traffic
+   ↓
+drain active requests
+   ↓
+close resources
+   ↓
+terminate
+```
+
+A deployment that simply kills processes can produce:
+
+- failed requests
+- duplicate client retries
+- partial writes
+- broken streams
+
+## 92. Failure Isolation
+
+Do not allow one dependency to consume all server capacity.
+
+For example:
+
+```text
+slow payment API
+       ↓
+2-second timeout
+       ↓
+bounded concurrency
+       ↓
+limited retries
+       ↓
+fallback/error
+```
+
+Without controls:
+
+```text
+slow dependency
+→ requests pile up
+→ sockets remain open
+→ memory rises
+→ event loop has more work
+→ service fails
+```
+
+## 93. Node Server Security Checklist
+
+- [ ] TLS topology is understood
+- [ ] Forwarded headers are trusted only from known proxies
+- [ ] Request sizes are limited
+- [ ] Timeouts are configured
+- [ ] Input is validated
+- [ ] Filesystem paths are constrained
+- [ ] Shell commands are not built from user input
+- [ ] SSRF is addressed for server-side fetch features
+- [ ] Secrets are outside source control
+- [ ] Logs do not contain credentials
+- [ ] Dependencies are scanned
+- [ ] Authentication and authorization are explicit
+
+## 94. Node Server Reliability Checklist
+
+- [ ] Every external request has a timeout
+- [ ] Cancellation exists where useful
+- [ ] Retry policies are bounded
+- [ ] Concurrency is bounded
+- [ ] Backpressure is respected
+- [ ] Database pools are sized intentionally
+- [ ] Large payloads are streamed
+- [ ] Graceful shutdown exists
+- [ ] Liveness/readiness are defined
+- [ ] Dependency failures are tested
+
+## 95. Node Server Performance Checklist
+
+- [ ] Event-loop delay is measured
+- [ ] CPU-heavy work is isolated
+- [ ] Memory growth is monitored
+- [ ] Large bodies are not unnecessarily buffered
+- [ ] Database queries are measured
+- [ ] Connection pools are monitored
+- [ ] External dependency latency is measured
+- [ ] Tail latency is monitored
+- [ ] Load testing is performed
+
+## 96. Final Mental Model
+
+A Node web server is not simply:
+
+```text
+request → handler → response
+```
+
+At production scale it is:
+
+```text
+DNS
+ ↓
+TCP/TLS
+ ↓
+proxy/load balancer
+ ↓
+HTTP connection
+ ↓
+request stream
+ ↓
+Node event loop
+ ↓
+application code
+ ↓
+bounded concurrency
+ ↓
+database/cache/queue/external APIs
+ ↓
+response stream
+ ↓
+client
+```
+
+Around that path are:
+
+```text
+security
+observability
 timeouts
 cancellation
+backpressure
 resource limits
-observability
+retries
+health checks
 shutdown
+capacity planning
 ```
 
-Do not let these emerge accidentally from scattered request-handler code.
+That is the real Node.js web-server engineering problem.
 
-## 69. Request Concurrency
-
-Node can keep many operations in flight, but concurrency must be bounded where downstream resources are bounded.
-
-For example, accepting 10,000 HTTP requests does not mean a database pool should receive 10,000 concurrent queries.
-
-Use queues, semaphores, pools, rate limits, and admission control where appropriate.
-
-## 70. Failure Propagation
-
-A server is part of a dependency graph:
-
-```text
-client
-  ↓
-server
-  ↓
-service A
-  ↓
-DB / cache / queue / service B
-```
-
-Failures can propagate through retries and fan-out.
-
-Define:
-
-- deadlines
-- timeouts
-- cancellation
-- retry policies
-- circuit breaking where appropriate
-- concurrency limits
-- fallback behavior
-
-A retry without a budget can turn a dependency outage into a system-wide outage.
-
-## 71. Connection Pooling
-
-Database and upstream HTTP connections are finite resources.
-
-Pools improve reuse but can become bottlenecks or sources of queueing.
-
-Monitor:
-
-- pool size
-- active connections
-- idle connections
-- wait time
-- timeout rate
-
-Tune pools based on downstream capacity, not simply server CPU count.
-
-## 72. External HTTP Calls
-
-Every outbound request should have:
-
-- timeout/deadline
-- cancellation
-- bounded response size
-- safe parsing
-- error classification
-- observability
-- retry policy where safe
-
-Never let an external dependency determine your server's maximum request lifetime accidentally.
-
-## 73. Graceful Resource Lifecycle
-
-Startup and shutdown should own resource lifecycles explicitly.
-
-```text
-create resources
-→ verify readiness
-→ serve traffic
-→ stop admission
-→ drain work
-→ close resources
-```
-
-This applies to:
-
-- database pools
-- Redis clients
-- HTTP agents
-- queue consumers
-- file handles
-- telemetry exporters
-
-## 74. Production Checklist
-
-### Runtime
-
-- [ ] Event-loop blocking work identified
-- [ ] Memory behavior measured
-- [ ] Worker/process strategy defined for CPU-heavy work
-- [ ] Unhandled failure policy defined
-
-### HTTP
-
-- [ ] Request size limits
-- [ ] Timeouts
-- [ ] Keep-alive policy
-- [ ] Correct status semantics
-- [ ] Streaming for large payloads
-- [ ] Disconnect/cancellation handling
-
-### Security
-
-- [ ] TLS topology understood
-- [ ] Authentication and authorization defined
-- [ ] Input validation
-- [ ] SSRF/command/path traversal defenses where relevant
-- [ ] Secrets protected
-- [ ] Dependencies scanned
-
-### Reliability
-
-- [ ] Downstream timeouts
-- [ ] Retry budgets
-- [ ] Concurrency limits
-- [ ] Backpressure
-- [ ] Graceful shutdown
-- [ ] Liveness/readiness
-- [ ] Failure testing
-
-### Operations
-
-- [ ] Structured logs
-- [ ] Request/trace IDs
-- [ ] Metrics
-- [ ] Distributed traces
-- [ ] Load tests
-- [ ] Capacity model
-- [ ] Rollback strategy
-
-## 75. Official References
+## 97. Official References
 
 - Node.js documentation: https://nodejs.org/docs/latest/api/
-- Node HTTP API: https://nodejs.org/api/http.html
-- Node HTTP/2 API: https://nodejs.org/api/http2.html
-- Node HTTPS API: https://nodejs.org/api/https.html
-- Node Net API: https://nodejs.org/api/net.html
-- Node Streams API: https://nodejs.org/api/stream.html
-- Node Buffer API: https://nodejs.org/api/buffer.html
-- Node Worker Threads: https://nodejs.org/api/worker_threads.html
-- Node Child Processes: https://nodejs.org/api/child_process.html
-- Node Process API: https://nodejs.org/api/process.html
+- HTTP: https://nodejs.org/api/http.html
+- HTTPS: https://nodejs.org/api/https.html
+- HTTP/2: https://nodejs.org/api/http2.html
+- Net/TCP: https://nodejs.org/api/net.html
+- DNS: https://nodejs.org/api/dns.html
+- Streams: https://nodejs.org/api/stream.html
+- Buffer: https://nodejs.org/api/buffer.html
+- Worker Threads: https://nodejs.org/api/worker_threads.html
+- Child Processes: https://nodejs.org/api/child_process.html
+- Process: https://nodejs.org/api/process.html
+- Timers: https://nodejs.org/api/timers.html
