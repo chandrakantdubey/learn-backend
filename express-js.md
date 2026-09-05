@@ -1,1116 +1,2300 @@
-# Express.js
+# Express.js — Complete Production Guide
 
-> A production-oriented guide to building HTTP applications with Express.js.
+Express.js is a small HTTP application framework for Node.js. The goal of this guide is not to teach only `app.get()` and `app.listen()`. It is to build a complete mental model of Express application development: routing, middleware, request/response handling, validation, authentication, authorization, application architecture, persistence, security, testing, observability, performance, and production operations.
+
+> **Depth standard:** understand the concept → implement it → understand failure modes → secure it → test it → observe it → operate it in production.
 
 ## 1. What Express.js Is
 
-Express.js is a minimal web application framework for Node.js. Its core value is not replacing HTTP; it gives application developers a small set of primitives for routing, middleware, request/response handling, and composing web applications.
+Express provides a programming model around HTTP applications. It gives you routing and middleware composition while staying relatively close to the underlying HTTP server.
 
-The important mental model is:
+Think of an Express application as a pipeline:
 
 ```text
 HTTP request
     ↓
-Express application
+application middleware
     ↓
-middleware chain
+router middleware
     ↓
 route matching
     ↓
+route middleware
+    ↓
 handler
     ↓
-application/domain code
+application/service/domain logic
     ↓
 HTTP response
 ```
 
-Express deliberately stays close to Node's HTTP model. A good Express engineer therefore understands HTTP semantics, request lifecycles, asynchronous execution, streams, security boundaries, and resource management rather than treating Express as a black box.
+The framework does not decide your database model, authentication architecture, business rules, API contracts, observability strategy, or deployment topology. Those remain engineering decisions.
 
-Express 5 is the current major line and requires Node.js 18 or newer. Always verify version-specific behavior against the official documentation when upgrading.
+Express 5 requires Node.js 18 or newer. Version-specific behavior should always be checked against the official Express documentation when upgrading.
 
-## 2. Express Mental Model
+## 2. First Application
 
-An Express application is fundamentally a function pipeline.
+Install Express in a Node project:
 
-Each middleware or route handler can:
-
-- inspect a request
-- modify request/response state
-- terminate the response
-- pass control onward
-- pass control to an error path
-
-The order in which middleware is registered is part of application behavior.
-
-A useful abstraction is:
-
-```text
-request
-  → middleware A
-  → middleware B
-  → router
-  → handler
-  → response
+```bash
+npm install express
 ```
 
-or, on failure:
-
-```text
-request
-  → middleware
-  → handler
-  → error
-  → error middleware
-  → response
-```
-
-Express does not automatically make an application well designed. Architecture, validation, authorization, database transactions, observability, and operational controls remain engineering responsibilities.
-
-## 3. Application Lifecycle
-
-A production Express application normally has these stages:
-
-1. Process starts.
-2. Configuration is loaded and validated.
-3. Dependencies are initialized.
-4. Express application is constructed.
-5. Middleware and routes are registered.
-6. The HTTP server starts listening.
-7. Requests enter the middleware/router pipeline.
-8. Dependencies serve requests.
-9. Health/readiness state is exposed.
-10. Shutdown stops accepting new work and drains active work.
-
-Keep application construction separate from process startup where practical. This makes testing, dependency injection, and graceful shutdown easier.
-
-## 4. Creating an Application
-
-Typical setup:
+Minimal server:
 
 ```js
 import express from 'express';
 
 const app = express();
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+app.get('/', (req, res) => {
+  res.send('Hello, world');
 });
 
-app.listen(3000);
+app.listen(3000, () => {
+  console.log('HTTP server listening on :3000');
+});
 ```
 
-For production systems, do not stop at `app.listen()`. The process needs configuration validation, logging, error handling, security controls, health/readiness behavior, termination handling, and resource lifecycle management.
+Test it:
 
-## 5. Routing
-
-Express routing maps an HTTP method and path to one or more handlers.
-
-```js
-app.get('/users', listUsers);
-app.post('/users', createUser);
-app.get('/users/:id', getUser);
-app.patch('/users/:id', updateUser);
-app.delete('/users/:id', deleteUser);
+```bash
+curl -i http://localhost:3000/
 ```
 
-### Route parameters
-
-`/users/:id` creates a route parameter available through `req.params.id`.
-
-Treat route parameters as untrusted input. Validate shape, authorization, and existence before performing privileged operations.
-
-### Query parameters
-
-`/users?limit=20&cursor=abc` exposes query parameters through `req.query`.
-
-Query parameters should be parsed and validated explicitly. Never assume a value is a number, boolean, enum, date, or safe filter simply because the URL suggests it.
-
-### Route ordering
-
-More general routes can intercept requests before more specific routes if registration is poorly ordered. Treat registration order as part of the routing design.
-
-### Routers
-
-`express.Router()` allows related routes to be composed as modules:
+A production application should separate construction from startup:
 
 ```js
-const users = express.Router();
+// app.js
+import express from 'express';
 
-users.get('/', listUsers);
-users.post('/', createUser);
+export function createApp({ userService }) {
+  const app = express();
+  app.use(express.json());
 
-app.use('/users', users);
-```
-
-Routers are useful for separating bounded areas of an application, but a router should not become a substitute for domain architecture.
-
-## 6. Middleware
-
-Middleware has access to the request, response, and a `next` function.
-
-```js
-function requestTimer(req, res, next) {
-  const started = Date.now();
-  res.on('finish', () => {
-    console.log(Date.now() - started);
+  app.get('/health', (req, res) => {
+    res.json({ status: 'ok' });
   });
+
+  app.get('/users/:id', async (req, res) => {
+    const user = await userService.getById(req.params.id);
+    res.json({ data: user });
+  });
+
+  return app;
+}
+```
+
+Then startup can own process resources:
+
+```js
+// server.js
+import { createApp } from './app.js';
+
+const app = createApp({ userService });
+const server = app.listen(3000);
+```
+
+This separation makes HTTP tests easier because the test can create an application without binding a real port.
+
+## 3. Express Mental Model
+
+Express is a stack of functions.
+
+A normal middleware has this shape:
+
+```js
+function middleware(req, res, next) {
+  // do something
   next();
 }
 ```
 
-Middleware can:
+It can:
 
-- execute code
-- modify `req` or `res`
-- terminate the request
-- call `next()`
-- call `next(err)` to enter error handling
-
-### Middleware ordering
-
-Ordering is critical.
+1. inspect the request
+2. modify request state
+3. modify response state
+4. terminate the response
+5. pass control with `next()`
+6. pass an error with `next(error)`
 
 For example:
 
+```js
+app.use((req, res, next) => {
+  console.log(req.method, req.originalUrl);
+  next();
+});
+```
+
+If middleware does not call `next()` and does not finish the response, the request can hang.
+
+This is one of the most important Express debugging rules:
+
+> Every request path must either continue, terminate, or enter error handling.
+
+## 4. Middleware in Depth
+
+### Application middleware
+
+```js
+app.use(express.json());
+app.use(requestId);
+app.use(authenticate);
+```
+
+### Router middleware
+
+```js
+const adminRouter = express.Router();
+
+adminRouter.use(requireAdmin);
+adminRouter.get('/users', listUsers);
+
+app.use('/admin', adminRouter);
+```
+
+### Route middleware
+
+```js
+app.post(
+  '/users',
+  authenticate,
+  validateCreateUser,
+  createUser,
+);
+```
+
+### Conditional middleware
+
+```js
+function requireApiKey(req, res, next) {
+  const key = req.get('authorization');
+
+  if (!key) {
+    return res.status(401).json({ error: 'missing_api_key' });
+  }
+
+  next();
+}
+```
+
+The `return` matters because it prevents execution from falling through after the response is sent.
+
+### Middleware ordering
+
+Consider:
+
+```js
+app.use(express.json());
+app.use(requestId);
+app.use(authenticate);
+app.use('/api', apiRouter);
+app.use(notFound);
+app.use(errorHandler);
+```
+
+Changing the order can change application behavior. For example, authentication registered after a protected route will not protect that route.
+
+### `next('route')`
+
+Route handlers can sometimes skip the remaining handlers for the current route and continue routing:
+
+```js
+app.get('/users/:id', (req, res, next) => {
+  if (req.params.id === 'special') return next('route');
+  next();
+}, normalHandler);
+
+app.get('/users/:id', specialHandler);
+```
+
+Use this sparingly. Explicit route composition is usually easier to understand.
+
+## 5. Routing
+
+Express supports common HTTP methods:
+
+```js
+app.get('/users', listUsers);
+app.post('/users', createUser);
+app.put('/users/:id', replaceUser);
+app.patch('/users/:id', patchUser);
+app.delete('/users/:id', deleteUser);
+```
+
+### Parameters
+
+```js
+app.get('/users/:id', (req, res) => {
+  console.log(req.params.id);
+});
+```
+
+For `/users/42`, `req.params.id` is `42`.
+
+Never assume it is valid merely because routing matched it.
+
+```js
+const id = Number(req.params.id);
+
+if (!Number.isInteger(id) || id <= 0) {
+  return res.status(400).json({ error: 'invalid_user_id' });
+}
+```
+
+### Query strings
+
+For:
+
 ```text
-request ID
-→ security headers
-→ CORS policy
-→ body parsing
-→ authentication
-→ request logging
-→ routes
-→ 404 handling
-→ error handling
+/users?limit=20&role=admin&active=true
 ```
 
-The exact order depends on application requirements. Authentication must occur before authorization, and authorization must occur before privileged domain operations.
-
-### Short-circuiting
-
-Middleware may terminate a request:
+read:
 
 ```js
-if (!authorized) {
-  return res.status(403).json({ error: 'forbidden' });
-}
-
-next();
+req.query.limit;
+req.query.role;
+req.query.active;
 ```
 
-A common production bug is sending a response and then continuing the chain.
+Convert and validate deliberately. HTTP query parameters are strings or structured query values, not trusted JavaScript types.
 
-### Error middleware
-
-Error-handling middleware has four parameters:
+### Router composition
 
 ```js
-function errorHandler(err, req, res, next) {
-  // translate error into a safe HTTP response
-}
+const usersRouter = express.Router();
+const ordersRouter = express.Router();
+
+usersRouter.get('/', listUsers);
+usersRouter.get('/:id', getUser);
+ordersRouter.get('/', listOrders);
+
+app.use('/users', usersRouter);
+app.use('/orders', ordersRouter);
 ```
 
-It must be registered after normal routes and middleware.
+A good router usually answers one bounded HTTP concern. It should not become a 2,000-line file containing every business rule.
 
-## 7. Request Object
+## 6. Request Object
 
-`req` exposes HTTP request information and application-added state.
-
-Important areas include:
-
-- `req.method`
-- `req.originalUrl`
-- `req.path`
-- `req.params`
-- `req.query`
-- `req.headers`
-- `req.body`
-- `req.cookies` when cookie middleware is installed
-- authenticated-user context when authentication middleware adds it
-
-Treat all externally supplied request data as untrusted.
-
-Do not casually mutate request objects throughout a large codebase. If request context is extended, establish clear conventions and types.
-
-## 8. Response Object
-
-Express's `res` provides convenient methods over HTTP response operations.
-
-Common methods include:
+Common request properties:
 
 ```js
+req.method
+req.url
+req.originalUrl
+req.path
+req.params
+req.query
+req.headers
+req.body
+req.ip
+req.protocol
+req.hostname
+```
+
+Treat all client-controlled values as untrusted:
+
+```text
+params
+query
+body
+headers
+cookies
+uploaded files
+URLs supplied by clients
+```
+
+### Headers
+
+Use:
+
+```js
+const contentType = req.get('content-type');
+const auth = req.get('authorization');
+```
+
+Do not use raw headers as an authorization decision without understanding proxy topology and normalization.
+
+### Request context
+
+Applications often attach authenticated context:
+
+```js
+req.user = {
+  id: claims.sub,
+  tenantId: claims.tenant_id,
+};
+```
+
+If you do this, establish a single convention and type it in TypeScript. Avoid dozens of unrelated properties appearing on `req` throughout the codebase.
+
+## 7. Response Object
+
+Common operations:
+
+```js
+res.status(200).json(data);
 res.status(201).json(data);
-res.send(body);
+res.send('hello');
 res.end();
 res.redirect('/login');
-res.sendFile(path);
+res.set('Cache-Control', 'no-store');
 ```
 
-A response should be sent exactly once.
+### Status before body
 
-Understand the distinction between:
+```js
+res.status(201).json({ id: '123' });
+```
 
-- setting headers
-- setting status
-- writing body data
-- ending the response
+### Headers
 
-Once headers or body data have been committed, changing the response may no longer be possible.
+```js
+res.set('Content-Type', 'application/json');
+res.set('Cache-Control', 'private, max-age=60');
+```
 
-## 9. Body Parsing
+### One response
 
-JSON request bodies require body parsing middleware:
+Bad:
+
+```js
+if (!user) {
+  res.status(404).json({ error: 'not_found' });
+}
+
+res.json(user);
+```
+
+Correct:
+
+```js
+if (!user) {
+  return res.status(404).json({ error: 'not_found' });
+}
+
+return res.json(user);
+```
+
+Sending twice can produce `ERR_HTTP_HEADERS_SENT` or equivalent response-state failures.
+
+## 8. Body Parsing
+
+JSON:
 
 ```js
 app.use(express.json({ limit: '1mb' }));
 ```
 
-Do not choose an unlimited body size by default. Request-size limits are part of availability and security.
-
-For URL-encoded forms:
+URL encoded forms:
 
 ```js
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 ```
 
-Parsing is not validation. A successfully parsed JSON object can still have the wrong structure, unexpected fields, dangerous values, or insufficient authorization context.
+The body parser solves one problem: converting bytes into a JavaScript representation.
 
-## 10. Static Files
+It does **not** prove the object is valid.
 
-Express can serve static assets:
+This is not sufficient:
 
 ```js
-app.use('/assets', express.static('public'));
+app.post('/users', (req, res) => {
+  createUser(req.body);
+});
 ```
 
-Production considerations include:
-
-- cache headers
-- immutable asset naming
-- path traversal protection
-- content types
-- compression strategy
-- CDN usage
-- private versus public assets
-
-Large public asset delivery is often better handled by object storage/CDN infrastructure rather than the application process itself.
-
-## 11. Content Negotiation
-
-HTTP clients can communicate preferred representations through headers such as `Accept`.
-
-An API should have a deliberate representation strategy instead of returning arbitrary formats based on incidental client behavior.
-
-Also understand:
-
-- `Content-Type`
-- `Accept`
-- `Content-Encoding`
-- `Content-Length`
-- transfer encoding
-
-These are HTTP concerns and should be designed deliberately at API boundaries.
-
-## 12. Error Handling
-
-A production API needs a consistent error model.
-
-Separate:
+A safer boundary is:
 
 ```text
-internal failure
-        ↓
-application error
-        ↓
-HTTP translation
-        ↓
-safe client response
+raw HTTP body
+→ parser
+→ runtime schema validation
+→ typed DTO
+→ application logic
 ```
 
-Do not expose stack traces, SQL errors, internal paths, credentials, provider responses, or infrastructure details to clients.
+Also set size limits. An attacker should not be able to make a server allocate hundreds of megabytes simply by sending a request.
 
-### 404 versus 500
+## 9. Runtime Validation
 
-A request that does not match a route is different from a matched route whose execution fails.
+TypeScript interfaces disappear at runtime. Express receives real bytes from an untrusted client.
 
-A typical structure is:
+Example with Zod:
 
-```js
-app.use((req, res) => {
-  res.status(404).json({ error: 'not_found' });
+```ts
+import { z } from 'zod';
+
+const createUserSchema = z.object({
+  email: z.string().email(),
+  name: z.string().min(1).max(100),
 });
 
-app.use((err, req, res, next) => {
-  req.log?.error?.(err);
-  res.status(500).json({ error: 'internal_error' });
+app.post('/users', (req, res) => {
+  const result = createUserSchema.safeParse(req.body);
+
+  if (!result.success) {
+    return res.status(400).json({
+      error: 'validation_error',
+      details: result.error.flatten(),
+    });
+  }
+
+  const input = result.data;
+  // input is now validated runtime data
+  return res.status(201).json({ data: input });
 });
 ```
 
-### Async errors
+Validation should cover:
 
-Express 5 automatically forwards rejected promises returned by route handlers and middleware to error handling. This reduces the need for wrapper utilities used in many Express 4 codebases.
+- type
+- required fields
+- ranges
+- enums
+- string lengths
+- formats
+- cross-field rules
+- unknown-field policy
 
-Still establish one consistent error-handling convention across the application.
+Do not confuse validation with authorization. A valid `userId` does not mean the caller can access that user.
 
-### Headers already sent
+## 10. API Response Contracts
 
-If a response has started, an error handler cannot safely replace it with a new response. The handler may need to delegate to the default Express error handler or terminate the connection appropriately.
+A production API should have stable response semantics.
 
-## 13. API Design with Express
-
-Express does not define a REST architecture for you. Design APIs around resources, commands, invariants, and client needs.
-
-A production API should define:
-
-- resource naming
-- HTTP methods
-- status semantics
-- request schemas
-- response schemas
-- pagination
-- filtering and sorting
-- validation errors
-- authentication errors
-- authorization errors
-- conflict semantics
-- idempotency behavior
-- versioning/evolution strategy
-- observability fields
-
-Example response envelope:
+For example:
 
 ```json
 {
   "data": {
-    "id": "123",
-    "status": "active"
+    "id": "usr_123",
+    "email": "alice@example.com"
   }
 }
 ```
 
-Do not introduce envelopes merely for convention. The API contract should serve actual compatibility and evolution needs.
+Validation failure:
 
-## 14. Express + TypeScript
-
-TypeScript should make application boundaries explicit.
-
-Useful types include:
-
-- request DTOs
-- response DTOs
-- domain types
-- authenticated principal types
-- error types
-- configuration types
-
-Do not confuse TypeScript types with runtime validation. HTTP input is runtime data and must be validated at runtime.
-
-A practical boundary is:
-
-```text
-HTTP input
-→ runtime schema validation
-→ typed DTO
-→ domain operation
-→ typed result
-→ response serialization
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Request validation failed",
+    "fields": {
+      "email": "Invalid email address"
+    }
+  }
+}
 ```
 
-Use one canonical validation approach for the application rather than scattering ad-hoc checks throughout handlers.
+The client should not have to parse English text to determine what went wrong.
 
-## 15. Application Architecture
+Useful error properties:
 
-Avoid putting all business logic inside route handlers.
+- stable machine-readable code
+- safe message
+- field-level details where useful
+- request/correlation ID
 
-A maintainable structure might be:
+Do not expose internal stack traces or database error strings.
 
-```text
-src/
-  app.ts
-  server.ts
-  routes/
-  controllers/
-  services/
-  domain/
-  repositories/
-  middleware/
-  schemas/
-  errors/
-  config/
-  observability/
+## 11. Error Handling
+
+Error handling should be centralized.
+
+Define application errors:
+
+```js
+class NotFoundError extends Error {
+  constructor(resource) {
+    super(`${resource} not found`);
+    this.code = 'not_found';
+    this.statusCode = 404;
+  }
+}
+
+class ConflictError extends Error {
+  constructor(message) {
+    super(message);
+    this.code = 'conflict';
+    this.statusCode = 409;
+  }
+}
 ```
 
-The exact folder names are less important than dependency direction.
+Then translate them at the HTTP boundary:
+
+```js
+function errorHandler(err, req, res, next) {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  const status = Number.isInteger(err.statusCode)
+    ? err.statusCode
+    : 500;
+
+  const code = err.code ?? 'internal_error';
+
+  if (status >= 500) {
+    req.log?.error?.({ err }, 'request failed');
+  }
+
+  return res.status(status).json({
+    error: {
+      code,
+      message: status >= 500 ? 'Internal server error' : err.message,
+    },
+  });
+}
+```
+
+Register it last:
+
+```js
+app.use(notFound);
+app.use(errorHandler);
+```
+
+### Express 5 async errors
+
+Express 5 forwards rejected Promises from route handlers and middleware into error handling.
+
+```js
+app.get('/users/:id', async (req, res) => {
+  const user = await userService.get(req.params.id);
+  res.json({ data: user });
+});
+```
+
+If `get()` rejects, Express 5 can route that rejection into error handling.
+
+Still avoid inconsistent patterns where some handlers return errors and others manually catch everything.
+
+## 12. 404 Handling
+
+A 404 is different from a 500.
+
+If no route handled the request:
+
+```js
+app.use((req, res) => {
+  res.status(404).json({
+    error: { code: 'not_found', message: 'Route not found' },
+  });
+});
+```
+
+This should appear after your application routes.
+
+## 13. Routers and Layered Architecture
+
+A scalable Express application can separate:
+
+```text
+route
+  ↓
+controller/HTTP adapter
+  ↓
+application service
+  ↓
+domain
+  ↓
+repository/infrastructure
+```
+
+Example:
+
+```js
+router.post('/users', validateCreateUser, async (req, res, next) => {
+  try {
+    const user = await userService.create(req.body);
+    return res.status(201).json({ data: user });
+  } catch (err) {
+    return next(err);
+  }
+});
+```
+
+The service should own business decisions, not HTTP syntax:
+
+```js
+async function createUser(input) {
+  const existing = await userRepository.findByEmail(input.email);
+
+  if (existing) {
+    throw new ConflictError('Email already registered');
+  }
+
+  return userRepository.create(input);
+}
+```
+
+This makes the same business operation usable from another interface later.
+
+## 14. Dependency Injection
+
+Avoid making every service import global database/client singletons directly.
 
 Prefer:
-
-```text
-HTTP adapter → application/domain → infrastructure
-```
-
-rather than:
-
-```text
-HTTP handler → random database calls → random Redis calls → random business logic
-```
-
-## 16. Dependency Injection
-
-Explicit dependencies improve testing and lifecycle management.
 
 ```js
 function createUserService({ userRepository, mailer }) {
   return {
     async create(input) {
-      const user = await userRepository.insert(input);
-      await mailer.sendWelcome(user);
+      const user = await userRepository.create(input);
+      await mailer.sendWelcomeEmail(user.email);
       return user;
-    }
+    },
   };
 }
 ```
 
-Prefer explicit dependency graphs over global mutable singletons.
+Composition root:
 
-Dependency injection becomes especially valuable for:
+```js
+const userService = createUserService({
+  userRepository,
+  mailer,
+});
+```
 
-- databases
-- caches
-- queues
-- external APIs
-- clocks
-- randomness
-- feature flags
-- telemetry
+Benefits:
 
-## 17. Authentication
+- deterministic tests
+- explicit dependencies
+- easier lifecycle management
+- easier replacement of infrastructure
+- less hidden global state
 
-Authentication answers:
+## 15. Express + TypeScript
 
-> Who is this principal?
+Install TypeScript tooling appropriate for your project and type Express boundaries.
 
-Express can host authentication middleware, but authentication is a system concern.
+Example handler:
 
-Typical flow:
+```ts
+type CreateUserBody = {
+  email: string;
+  name: string;
+};
+
+app.post('/users', async (req, res) => {
+  const body = req.body as CreateUserBody;
+  // Runtime validation must happen before trusting body.
+  const user = await userService.create(body);
+  res.status(201).json({ data: user });
+});
+```
+
+The cast above is only a compile-time assertion. It does not validate the request. In production, runtime validation should precede the typed application boundary.
+
+Use declaration merging or explicit request-context abstractions when adding authenticated-user information.
+
+## 16. Authentication
+
+Authentication establishes identity.
+
+Common mechanisms include:
+
+- server-side sessions
+- signed tokens
+- OAuth/OIDC identity-provider integration
+- API keys for machine-to-machine access
+
+A clean authentication middleware might do:
 
 ```text
-request
-→ credential extraction
-→ credential verification
-→ principal construction
-→ request context
-→ authorization
+credential extraction
+→ cryptographic/provider verification
+→ principal creation
+→ req.user
+→ next()
 ```
 
-Never use authentication alone as authorization.
+Example conceptual middleware:
 
-## 18. Authorization
+```js
+async function authenticate(req, res, next) {
+  try {
+    const token = extractBearerToken(req);
 
-Authorization answers:
+    if (!token) {
+      return res.status(401).json({ error: 'unauthenticated' });
+    }
 
-> Is this principal allowed to perform this operation on this resource?
-
-Common models include:
-
-- role-based access control
-- attribute-based access control
-- relationship/resource ownership checks
-- policy engines
-
-Always authorize against the actual resource and tenant context where relevant.
-
-Beware IDOR/BOLA vulnerabilities:
-
-```http
-GET /accounts/other-user-id
+    const principal = await identityService.verify(token);
+    req.user = principal;
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
 ```
 
-The fact that the route is authenticated does not make access valid.
+Do not log credentials or raw authorization headers.
 
-## 19. Sessions
+## 17. Authorization
 
-Cookie-backed sessions are useful when the server maintains session state.
+Authentication asks **who are you?**
 
-Production concerns include:
+Authorization asks **what are you allowed to do?**
 
-- secure cookies
-- `HttpOnly`
-- `SameSite`
-- expiration
-- session rotation
+Example:
+
+```js
+function requireRole(role) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'unauthenticated' });
+    }
+
+    if (!req.user.roles.includes(role)) {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+
+    return next();
+  };
+}
+```
+
+Resource-level authorization must still happen:
+
+```js
+const order = await orderService.get(req.params.id);
+
+if (order.tenantId !== req.user.tenantId) {
+  throw new ForbiddenError();
+}
+```
+
+Do not rely solely on a route-level role check for multi-tenant data.
+
+## 18. Sessions
+
+A session-based architecture commonly looks like:
+
+```text
+browser
+→ secure session cookie
+→ Express
+→ session store
+→ authenticated principal
+```
+
+Cookie flags matter:
+
+```text
+Secure
+HttpOnly
+SameSite
+Path
+Max-Age/Expires
+```
+
+For production, consider:
+
+- session expiration
+- rotation after authentication
 - revocation
+- concurrent sessions
+- logout semantics
 - CSRF protection
-- session-store availability
-- horizontal scaling
+- distributed session storage
 
-Do not store sensitive session state only in process memory when multiple instances or restarts are possible.
+Never depend on process memory for durable sessions in a horizontally scaled service.
 
-## 20. JWT
+## 19. JWT
 
-JWTs are signed tokens, not encrypted containers by default.
+A JWT commonly contains claims such as:
 
-Understand:
+```json
+{
+  "sub": "user_123",
+  "iss": "https://issuer.example",
+  "aud": "api",
+  "exp": 1780000000
+}
+```
 
-- signing versus encryption
-- issuer
-- audience
-- expiration
-- not-before
-- key rotation
-- algorithm selection
-- revocation limitations
-- token size
-- browser storage risks
+A server must validate the expected issuer, audience, signature, expiration, and relevant claims.
 
-JWT is not automatically better than sessions. Choose based on the trust and lifecycle requirements of the system.
+JWT is not encryption. A signed JWT can normally be decoded by whoever possesses it.
 
-## 21. OAuth and OpenID Connect
+Important tradeoff:
 
-OAuth primarily addresses delegated authorization. OpenID Connect adds an identity layer.
+```text
+JWT
++ easy stateless verification
+- revocation is harder
+- payload travels with every request
+- key management is required
+```
 
-An Express application integrating an identity provider must validate:
+Do not put secrets in JWT payloads.
 
-- issuer
-- audience/client binding
-- signature
-- expiration
-- nonce/state where applicable
-- redirect URI constraints
+## 20. OAuth 2.0 and OpenID Connect
 
-Do not implement OAuth/OIDC cryptography yourself. Use established libraries and provider guidance.
+OAuth handles delegated authorization. OpenID Connect adds identity semantics.
 
-## 22. Webhooks
+For an authorization-code flow, the conceptual sequence is:
 
-Webhook endpoints receive requests from external systems.
+```text
+browser
+→ authorization endpoint
+→ identity provider
+→ redirect with authorization code
+→ backend exchanges code
+→ tokens/identity claims
+→ application session
+```
 
-A production webhook handler should:
+Protect the flow with appropriate `state`, PKCE, redirect URI validation, issuer validation, and nonce handling where applicable.
 
-1. authenticate/signature-verify the request
-2. validate payload shape
-3. identify event type/version
-4. enforce replay protections where supported
-5. persist or enqueue durable work
-6. return a timely response
-7. process asynchronously when appropriate
-8. deduplicate repeated deliveries
+Do not implement protocol cryptography yourself.
 
-Do not perform large amounts of synchronous work before acknowledging a provider whose retry behavior can amplify load.
+## 21. Cookies and Browser Security
 
-## 23. File Uploads
+Cookie-based authentication changes the threat model because browsers automatically attach eligible cookies.
 
-File uploads are untrusted input.
+Consider:
 
-Validate:
+- CSRF
+- SameSite behavior
+- secure transport
+- session fixation
+- XSS stealing application data
+- cross-origin requests
 
-- size
-- content type
-- extension where relevant
-- actual file signature when needed
-- filename handling
+CORS does not replace CSRF protection and does not authenticate users.
+
+## 22. CORS
+
+CORS controls whether browsers allow scripts from one origin to read responses from another origin.
+
+A restrictive example:
+
+```js
+import cors from 'cors';
+
+app.use(cors({
+  origin: ['https://app.example.com'],
+  credentials: true,
+}));
+```
+
+Avoid:
+
+```js
+origin: '*'
+```
+
+when credentials are involved or when the API should be restricted.
+
+Remember that non-browser clients do not enforce CORS themselves.
+
+## 23. Webhooks
+
+Webhook requests are external input.
+
+A robust webhook endpoint should:
+
+```text
+receive
+→ verify signature
+→ validate payload
+→ identify event/version
+→ persist/enqueue
+→ acknowledge
+→ process asynchronously
+```
+
+Example conceptual signature check:
+
+```js
+const rawBody = req.bodyRaw;
+const signature = req.get('x-provider-signature');
+
+if (!webhookVerifier.verify(rawBody, signature)) {
+  return res.status(401).json({ error: 'invalid_signature' });
+}
+```
+
+Some providers require the exact raw request bytes for signature verification. Configure body parsing accordingly rather than verifying a re-serialized JSON object.
+
+Also design for duplicate delivery:
+
+```text
+provider event ID
+        ↓
+unique database constraint
+        ↓
+process once / safely deduplicate
+```
+
+## 24. File Uploads
+
+Never trust:
+
+- filename
+- extension
+- MIME type supplied by the client
+- file size
+- file contents
+
+A safer architecture for large files is:
+
+```text
+browser
+  ↓
+object storage upload
+  ↓
+application receives metadata/event
+  ↓
+worker scans/processes file
+```
+
+If Express must receive the upload, stream it and enforce size limits.
+
+Avoid:
+
+```js
+const chunks = [];
+req.on('data', chunk => chunks.push(chunk));
+```
+
+for arbitrarily large files because this accumulates the entire payload in memory.
+
+## 25. Static Files
+
+```js
+app.use('/assets', express.static('public'));
+```
+
+Consider:
+
+- cache-control
+- content types
+- immutable versioned filenames
+- CDN usage
+- access control for private files
+- path safety
+
+For a large production system, static assets often belong behind a CDN or object-storage service rather than consuming application-server resources.
+
+## 26. Streaming Responses
+
+Streaming is useful when data is large or naturally incremental.
+
+Example:
+
+```js
+import fs from 'node:fs';
+
+app.get('/download/:name', (req, res, next) => {
+  const stream = fs.createReadStream(resolveSafePath(req.params.name));
+
+  stream.on('error', next);
+  stream.pipe(res);
+});
+```
+
+The important property is that the file does not need to be fully loaded into JavaScript memory first.
+
+Always handle:
+
+- stream errors
+- client disconnects
 - authorization
-- storage destination
+- path safety
+- backpressure
 
-For large uploads, prefer streaming or direct-to-object-storage flows instead of buffering entire files in application memory.
+## 27. Server-Sent Events
 
-## 24. Streaming
+SSE keeps an HTTP response open and sends events over time.
 
-Express can work with Node streams.
+Basic example:
 
-Use streaming when the data is naturally incremental or too large to buffer safely.
+```js
+app.get('/events', (req, res) => {
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  });
 
-Examples:
+  res.flushHeaders?.();
 
-- large file downloads
-- generated exports
-- AI token streams
-- server-sent events
+  const interval = setInterval(() => {
+    res.write(`event: ping\ndata: ${Date.now()}\n\n`);
+  }, 15000);
 
-Always consider client disconnects and backpressure.
+  req.on('close', () => {
+    clearInterval(interval);
+  });
+});
+```
 
-## 25. WebSockets
+Production concerns:
 
-WebSockets are not Express routes in the ordinary request/response sense. They establish a persistent bidirectional connection and usually require a WebSocket implementation integrated with the HTTP server.
-
-Production design must cover:
-
-- authentication
+- disconnect cleanup
+- heartbeats
+- reconnect behavior
+- event IDs
+- proxy buffering
 - connection limits
-- heartbeat/liveness
+- authentication
+- authorization
+
+## 28. WebSockets
+
+WebSockets provide bidirectional persistent connections. They are not ordinary Express route responses.
+
+Typical architecture:
+
+```text
+HTTP server
+├── normal Express requests
+└── WebSocket upgrade
+      ↓
+persistent connection
+```
+
+A production WebSocket system needs:
+
+- authentication at connection time
+- authorization for resources/actions
 - message validation
-- authorization per message/resource
+- heartbeat/ping strategy
+- maximum message size
+- connection limits
 - backpressure
 - reconnect behavior
-- horizontal scaling
-- connection draining
+- graceful draining
+- multi-instance coordination
 
-## 26. Background Jobs
+## 29. Database Integration
 
-Do not use an HTTP request as a substitute for a durable job system.
+The HTTP layer should not own every database detail.
 
-For long-running work:
+Prefer:
 
-```text
-HTTP request
-→ validate
-→ persist command/job
-→ enqueue
-→ return accepted result
-
-worker
-→ consume
-→ process
-→ persist outcome
-→ emit telemetry
+```js
+app.post('/orders', async (req, res) => {
+  const order = await orderService.create(req.user, req.body);
+  return res.status(201).json({ data: order });
+});
 ```
 
-Design jobs for retries, idempotency, visibility, timeouts, and dead-letter handling.
+rather than:
 
-## 27. Database Integration
+```js
+app.post('/orders', async (req, res) => {
+  // validate
+  // SQL
+  // authorization
+  // business rules
+  // Redis
+  // email
+  // response
+});
+```
 
-Route handlers should normally call application services or repositories rather than embedding SQL everywhere.
-
-A database integration must manage:
+Database infrastructure should manage:
 
 - connection pools
 - query timeouts
-- transactions
 - parameterization
+- transactions
 - migrations
 - retries where safe
-- connection exhaustion
 - shutdown
 
-Never construct SQL by concatenating untrusted request data.
+## 30. SQL Injection
 
-## 28. Transactions
+Never build SQL from untrusted strings:
 
-A transaction should represent a business consistency boundary, not simply a convenient wrapper around arbitrary code.
-
-```text
-begin
-→ validate invariants
-→ write related state
-→ commit
+```js
+// WRONG
+const sql = `SELECT * FROM users WHERE email = '${req.body.email}'`;
 ```
 
-Keep transaction duration short. Do not hold database transactions open while waiting on slow external HTTP calls unless the architecture explicitly requires that behavior and can tolerate the consequences.
+Use parameterized queries:
 
-For reliable database-to-message workflows, understand the transaction/outbox pattern.
+```js
+const result = await db.query(
+  'SELECT * FROM users WHERE email = $1',
+  [req.body.email],
+);
+```
 
-## 29. Redis Integration
+An ORM does not remove the need to understand query safety.
 
-Redis can support:
+## 31. Transactions
+
+Suppose creating an order requires:
+
+1. inserting an order
+2. inserting order items
+3. decrementing inventory
+
+These state changes may need one transaction:
+
+```text
+BEGIN
+  insert order
+  insert items
+  update inventory
+COMMIT
+```
+
+Do not keep the transaction open while waiting for an unrelated external API unless absolutely necessary.
+
+For database + queue consistency, understand the transactional outbox pattern:
+
+```text
+transaction
+ ├── business state
+ └── outbox event
+       ↓
+committed
+       ↓
+outbox publisher
+       ↓
+queue/event system
+```
+
+## 32. Redis
+
+Redis is commonly used for:
 
 - caching
 - sessions
 - rate limiting
-- distributed coordination
-- short-lived state
-- queues depending on architecture
+- short-lived coordination
+- queues in some architectures
 
-Every Redis use should have explicit durability and failure expectations. Redis being fast does not make it a safe source of truth for every workload.
+Example cache-aside flow:
 
-## 30. Caching
+```js
+const cached = await redis.get(key);
 
-Caching requires an invalidation strategy.
+if (cached) {
+  return JSON.parse(cached);
+}
 
-Common approaches:
-
-- cache-aside
-- write-through
-- write-behind
-- TTL-based caching
-
-Ask:
-
-```text
-What is cached?
-Who owns freshness?
-What happens on stale data?
-What happens if Redis is unavailable?
-Can two tenants see each other's data?
+const value = await repository.get(id);
+await redis.set(key, JSON.stringify(value), { EX: 60 });
+return value;
 ```
 
-Never allow cache keys to omit authorization or tenant boundaries when those boundaries affect the result.
+Every cache needs a failure policy. Ask what happens when Redis is unavailable.
 
-## 31. Rate Limiting
+A cache outage should not automatically take down every request unless the cache is truly required for correctness.
 
-Rate limiting protects resources and controls abuse.
+## 33. Caching
 
-Possible dimensions:
+Common strategies:
 
-- IP
-- authenticated principal
-- tenant
-- API key
-- endpoint
-- expensive operation
-
-Distributed deployments require shared or coordinated state when global limits are required.
-
-Also distinguish rate limiting from concurrency limits and admission control.
-
-## 32. Security
-
-An Express production application should explicitly consider:
-
-- input validation
-- output encoding
-- SQL injection
-- XSS
-- CSRF
-- SSRF
-- prototype pollution
-- request smuggling
-- path traversal
-- unsafe redirects
-- insecure file uploads
-- credential leakage
-- CORS configuration
-- security headers
-- dependency vulnerabilities
-- secrets management
-- authentication and authorization
-- audit logging
-
-### CORS
-
-CORS is a browser security mechanism, not an authentication mechanism. A permissive CORS policy does not make an API secure.
-
-### CSRF
-
-Cookie-based authentication can make CSRF relevant because browsers automatically attach cookies to eligible requests. Use an appropriate CSRF defense when the threat model requires it.
-
-### SSRF
-
-Any feature that makes server-side requests to user-influenced URLs needs strict controls around schemes, destinations, redirects, DNS resolution, private address ranges, and network egress.
-
-### Security headers
-
-Configure headers deliberately according to application requirements. Do not assume a middleware package's defaults are automatically correct for every deployment.
-
-## 33. Reverse Proxy and Deployment
-
-Express applications commonly run behind a reverse proxy or load balancer.
-
-Production design should account for:
-
-- TLS termination
-- forwarded headers
-- client IP interpretation
-- proxy timeouts
-- request size limits
-- connection draining
-- health checks
-- load balancing
-
-Express's proxy-related settings must match the actual trusted network topology. Never blindly trust arbitrary forwarded headers.
-
-## 34. Graceful Shutdown
-
-A process should stop accepting new work before terminating resources.
-
-Typical lifecycle:
+### Cache-aside
 
 ```text
-SIGTERM
+read cache
+  ↓ miss
+read DB
   ↓
-stop accepting traffic
+write cache
   ↓
+return
+```
+
+### Write-through
+
+Application writes through the cache to the underlying store.
+
+### TTL
+
+A TTL bounds staleness but does not solve every invalidation problem.
+
+Cache keys must include the dimensions that affect authorization and results:
+
+```text
+tenant:user:resource:version
+```
+
+rather than:
+
+```text
+resource:id
+```
+
+if two tenants can have different data for the same logical ID.
+
+## 34. Rate Limiting
+
+Rate limiting protects expensive resources.
+
+A simple conceptual token-bucket policy:
+
+```text
+capacity = 100
+refill = 10 requests/sec
+```
+
+Possible limits:
+
+- per IP
+- per user
+- per API key
+- per tenant
+- per endpoint
+- per expensive operation
+
+Rate limiting is different from concurrency limiting:
+
+```text
+rate limit       = how fast work enters
+concurrency limit = how much work is active
+```
+
+Distributed applications need shared or coordinated state for global limits.
+
+## 35. Idempotency
+
+Retries happen. Clients disconnect. Load balancers retry. Workers retry.
+
+For an operation such as payment/order creation, support an idempotency key:
+
+```http
+POST /payments
+Idempotency-Key: 6f2c...
+```
+
+Persist:
+
+```text
+idempotency key
+request fingerprint
+result/status
+expiration
+```
+
+Then repeated requests can return the original result instead of performing the operation twice.
+
+Do not claim an operation is idempotent simply because the endpoint can be called twice without crashing.
+
+## 36. Timeouts
+
+Every external dependency should have a bounded timeout.
+
+Bad:
+
+```js
+await fetch('https://slow.example.com');
+```
+
+Better conceptually:
+
+```js
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 3000);
+
+try {
+  const response = await fetch(url, { signal: controller.signal });
+  return response;
+} finally {
+  clearTimeout(timer);
+}
+```
+
+Timeouts should reflect the service's deadline budget. A downstream call should not be allowed to consume the entire lifetime of an incoming request accidentally.
+
+## 37. Retries
+
+Retries can improve resilience but can also amplify outages.
+
+Retry only when:
+
+- the failure is plausibly transient
+- the operation is safe to retry or idempotent
+- the deadline permits another attempt
+- the dependency is not already overloaded
+
+Use bounded exponential backoff with jitter when appropriate.
+
+Do not retry validation failures or permanent authorization failures.
+
+## 38. Security Headers
+
+Security headers should be configured deliberately.
+
+Typical concerns include:
+
+- Content-Security-Policy
+- X-Content-Type-Options
+- Referrer-Policy
+- Strict-Transport-Security
+- framing protection
+
+Helmet is commonly used to establish baseline security headers, but understand what each header does instead of treating middleware as magic.
+
+## 39. XSS
+
+If Express returns HTML, untrusted content must be safely encoded and appropriate browser protections should be used.
+
+For JSON APIs, XSS risk is usually primarily at the consumer/rendering layer, but APIs can still become part of an XSS chain if they return attacker-controlled HTML or unsafe content.
+
+Never assume data is safe merely because it came from your database.
+
+## 40. CSRF
+
+CSRF is especially relevant when browsers automatically attach authentication cookies.
+
+A malicious site may attempt:
+
+```text
+victim browser
+→ authenticated request
+→ your application
+```
+
+Defenses depend on the architecture and include:
+
+- SameSite cookies
+- CSRF tokens
+- origin/referer checks where appropriate
+- avoiding unsafe cookie-authenticated state changes
+
+CORS is not a general CSRF defense.
+
+## 41. SSRF
+
+SSRF occurs when a server fetches a URL controlled by an attacker.
+
+Dangerous feature:
+
+```http
+POST /fetch
+{
+  "url": "http://internal-service/admin"
+}
+```
+
+Protection requires more than checking whether the string starts with `https://`.
+
+Consider:
+
+- allowed schemes
+- hostname validation
+- DNS rebinding
+- private/link-local addresses
+- redirects
+- IPv4/IPv6
+- egress controls
+- response-size limits
+- timeouts
+
+## 42. Path Traversal
+
+Never directly combine user input with filesystem paths:
+
+```js
+// dangerous
+const path = `/uploads/${req.params.name}`;
+```
+
+Use a controlled directory and verify the resolved path remains inside it.
+
+Conceptually:
+
+```text
+user input
+→ normalize
+→ resolve
+→ verify allowed root
+→ open
+```
+
+Also consider symlink behavior and file permissions.
+
+## 43. Command Injection
+
+Never create shell commands from untrusted input:
+
+```js
+// dangerous
+exec(`convert ${req.body.file}`);
+```
+
+Prefer direct process APIs with argument arrays where possible:
+
+```js
+spawn('convert', [safeInputPath, safeOutputPath], {
+  shell: false,
+});
+```
+
+Still validate paths and arguments. `spawn()` is not a substitute for authorization.
+
+## 44. Request Smuggling and Proxy Boundaries
+
+HTTP parsing differences between proxies and application servers can create request-smuggling vulnerabilities.
+
+Production architecture should keep proxy and Node HTTP parsing behavior aligned and use well-maintained infrastructure.
+
+Be especially careful with:
+
+- conflicting `Content-Length`
+- `Transfer-Encoding`
+- malformed headers
+- trusted forwarded headers
+- multiple proxy hops
+
+Do not invent custom HTTP parsing logic unless you have a strong reason.
+
+## 45. Reverse Proxy and `trust proxy`
+
+An Express application frequently runs behind a proxy:
+
+```text
+Internet
+  ↓
+Load balancer
+  ↓
+Ingress/reverse proxy
+  ↓
+Express
+```
+
+Headers such as `X-Forwarded-For` may describe the original client.
+
+Express's proxy trust configuration must match the real network topology.
+
+Never blindly trust every upstream address. Incorrect proxy trust configuration can affect client-IP detection, secure-cookie behavior, redirects, and rate limiting.
+
+## 46. Health and Readiness
+
+Use separate operational semantics.
+
+```http
+GET /health/live
+GET /health/ready
+```
+
+Liveness asks:
+
+> Is the process alive enough to continue?
+
+Readiness asks:
+
+> Should this instance receive traffic?
+
+During deployment:
+
+```text
+startup
+→ initialize dependencies
+→ become ready
+→ receive traffic
+```
+
+During shutdown:
+
+```text
 mark unready
-  ↓
-allow active requests to finish
-  ↓
-stop workers
-  ↓
-close DB/Redis connections
-  ↓
-flush telemetry/logs
-  ↓
-exit
+→ stop accepting new work
+→ drain
+→ close resources
 ```
 
-Always use bounded shutdown deadlines. Graceful shutdown without a deadline can become an infinite hang.
+## 47. Graceful Shutdown
 
-## 35. Health and Readiness
+A production server must handle termination.
 
-Health endpoints should have clear semantics.
+```js
+const server = app.listen(PORT);
 
-- Liveness: is the process alive enough to continue?
-- Readiness: should traffic be sent here?
+async function shutdown(signal) {
+  console.log(`received ${signal}`);
 
-Do not make liveness depend on every downstream dependency. A temporary database outage should not necessarily cause a process restart storm.
+  server.close(async () => {
+    try {
+      await db.end();
+      await redis.quit();
+      process.exit(0);
+    } catch (err) {
+      console.error(err);
+      process.exit(1);
+    }
+  });
 
-Readiness can legitimately account for dependency state when the service cannot serve useful traffic without that dependency.
+  setTimeout(() => {
+    process.exit(1);
+  }, 30_000).unref();
+}
 
-## 36. Request IDs and Observability
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+```
 
-Every production request should be traceable.
+A robust shutdown should stop admission first and close resources in dependency order.
 
-Useful fields include:
+Do not wait forever for a stuck request.
 
-- request ID
-- trace ID
-- route
-- method
-- status
-- duration
-- response size
-- principal/tenant identifier where safe
-- error classification
+## 48. Request IDs
 
-Use structured logs instead of concatenated strings.
+Assign a request/correlation ID at the edge:
 
-Avoid logging:
+```js
+import crypto from 'node:crypto';
 
-- passwords
-- tokens
-- session secrets
-- authorization headers
-- raw sensitive payloads
+app.use((req, res, next) => {
+  const incoming = req.get('x-request-id');
+  const requestId = incoming || crypto.randomUUID();
 
-## 37. Metrics and Tracing
+  req.requestId = requestId;
+  res.set('x-request-id', requestId);
 
-Useful service metrics include:
+  next();
+});
+```
 
-- request rate
-- latency distributions
-- error rate
-- saturation
-- active connections
-- queue depth
+In production, define whether incoming IDs are trusted, regenerated, or sanitized.
+
+The same correlation context should ideally flow into:
+
+```text
+HTTP
+→ application logs
+→ database operations
+→ queue messages
+→ downstream HTTP
+→ traces
+```
+
+## 49. Structured Logging
+
+Prefer structured logs:
+
+```js
+logger.info({
+  requestId: req.requestId,
+  method: req.method,
+  route: req.route?.path,
+  statusCode: res.statusCode,
+  durationMs,
+}, 'request completed');
+```
+
+Avoid logging secrets:
+
+```text
+Authorization headers
+passwords
+session tokens
+API keys
+credit-card data
+private user payloads
+```
+
+Logs are production data and must be treated as a security boundary.
+
+## 50. Metrics
+
+Useful HTTP metrics include:
+
+```text
+request count
+error count
+request duration histogram
+status-code distribution
+active requests
+request body size
+response size
+```
+
+Also measure dependencies:
+
+```text
+database latency
+Redis latency
+external API latency
+queue depth
+connection-pool utilization
+```
+
+A single average latency number hides tail behavior. Use percentiles such as p50, p95, and p99.
+
+## 51. Distributed Tracing
+
+A request can cross many systems:
+
+```text
+browser
+→ load balancer
+→ Express
+→ PostgreSQL
+→ Redis
+→ payment API
+→ queue
+```
+
+Tracing lets you see where time is actually spent.
+
+A useful span hierarchy is:
+
+```text
+HTTP request
+ ├── DB query
+ ├── Redis GET
+ └── external HTTP call
+```
+
+Do not put secrets or sensitive payloads into span attributes.
+
+## 52. Performance
+
+Express itself is rarely the only performance variable.
+
+Measure:
+
+- event-loop delay
+- CPU
+- memory
+- garbage collection
+- HTTP latency
+- database latency
+- serialization cost
 - dependency latency
-- database pool usage
+- connection pools
 
-Tracing should connect the HTTP request to downstream calls, database operations, queues, and AI/provider operations where possible.
+Common causes of poor performance:
 
-## 38. Performance
+```text
+synchronous CPU work
+large JSON bodies
+N+1 queries
+slow database queries
+unbounded concurrency
+excessive logging
+large in-memory buffers
+unbounded retries
+```
 
-Express performance problems are often application problems rather than framework problems.
+### Event-loop blocking
 
-Watch for:
+This is dangerous:
 
-- CPU-heavy synchronous work
-- accidental large memory allocations
-- unbounded JSON parsing
-- inefficient serialization
-- N+1 queries
-- missing database indexes
-- excessive logging
-- unnecessary network calls
-- poor cache behavior
-- slow external dependencies
-- connection-pool exhaustion
+```js
+app.get('/report', (req, res) => {
+  const result = expensiveCpuCalculation();
+  res.json(result);
+});
+```
 
-Measure before optimizing.
+If the calculation takes 2 seconds, unrelated requests can experience latency because the JavaScript thread is occupied.
 
-## 39. Testing
+Move CPU-heavy work to workers/processes or an asynchronous job architecture where appropriate.
 
-A mature Express test strategy has multiple layers.
+## 53. Concurrency Limits
+
+Suppose 1,000 requests arrive and every request launches 20 database calls.
+
+That can create 20,000 downstream operations even if the database can safely process only 100 concurrent queries.
+
+Use bounded concurrency:
+
+```js
+import pLimit from 'p-limit';
+
+const limit = pLimit(10);
+
+const results = await Promise.all(
+  items.map(item => limit(() => processItem(item))),
+);
+```
+
+Concurrency limits protect downstream systems and stabilize latency.
+
+## 54. Background Jobs
+
+HTTP requests are a poor place for long-running work.
+
+Instead:
+
+```text
+POST /reports
+    ↓
+validate
+    ↓
+create report job
+    ↓
+queue
+    ↓
+202 Accepted
+
+worker
+    ↓
+generate report
+    ↓
+store result
+    ↓
+mark complete
+```
+
+The HTTP response can return:
+
+```json
+{
+  "data": {
+    "jobId": "job_123",
+    "status": "queued"
+  }
+}
+```
+
+Workers need idempotency, retries, visibility, timeouts, dead-letter handling, and observability.
+
+## 55. Pagination
+
+Offset pagination:
+
+```http
+GET /users?limit=20&offset=40
+```
+
+is easy but can become inefficient or unstable for frequently changing large datasets.
+
+Cursor pagination:
+
+```http
+GET /users?limit=20&after=eyJpZCI6MTIzfQ
+```
+
+can provide better consistency for many workloads.
+
+Do not expose database implementation details directly as public cursor semantics unless deliberately designed.
+
+## 56. Filtering and Sorting
+
+Never turn arbitrary query strings into SQL expressions.
+
+Bad idea:
+
+```text
+?sort=${userProvidedValue}
+```
+
+Instead use an allowlist:
+
+```js
+const sortMap = {
+  createdAt: 'created_at',
+  name: 'name',
+};
+
+const column = sortMap[req.query.sort] ?? 'created_at';
+```
+
+Then parameterize values separately.
+
+## 57. Content Negotiation
+
+Understand:
+
+```text
+Content-Type = representation being sent
+Accept = representations client accepts
+Content-Encoding = compression/encoding
+```
+
+Example:
+
+```js
+res.type('json').send(JSON.stringify(payload));
+```
+
+APIs should define supported representations rather than accepting arbitrary content types accidentally.
+
+## 58. Compression
+
+Compression can reduce bandwidth but costs CPU.
+
+Consider:
+
+- payload size
+- content type
+- compression algorithm
+- CPU budget
+- proxy/CDN compression
+
+Do not blindly compress tiny responses where overhead exceeds the benefit.
+
+Be aware of compression-related side channels when secrets and attacker-controlled content appear together in responses.
+
+## 59. Memory and Large Responses
+
+This pattern is dangerous for very large results:
+
+```js
+const rows = await repository.getMillionsOfRows();
+res.json(rows);
+```
+
+Prefer:
+
+- pagination
+- streaming where appropriate
+- server-side aggregation
+- background exports
+- object-storage delivery
+
+The goal is bounded memory, not merely faster code.
+
+## 60. Testing Express Applications
 
 ### Unit tests
 
-Test domain/application logic without requiring the HTTP stack.
+Test services and domain logic without HTTP.
 
 ### Integration tests
 
-Test routes with real or containerized dependencies where useful.
+Test actual routes and dependencies.
 
 ### Contract tests
 
-Verify API schemas and compatibility.
+Verify request/response schemas.
 
 ### End-to-end tests
 
-Exercise realistic client-to-service flows.
+Exercise realistic flows.
 
-Also test negative cases:
+Example route test shape:
 
-- malformed input
-- unauthorized access
-- expired credentials
-- duplicate commands
-- downstream failures
-- timeouts
-- client disconnects
-- oversized requests
-- invalid webhook signatures
+```js
+const app = createApp({ userService });
 
-## 40. Debugging
+const response = await request(app)
+  .post('/users')
+  .send({
+    email: 'alice@example.com',
+    name: 'Alice',
+  });
 
-When debugging an Express issue, identify the layer first:
-
-```text
-proxy
-→ HTTP
-→ Express middleware
-→ route
-→ application service
-→ database/cache/queue
-→ external dependency
+expect(response.status).toBe(201);
+expect(response.body.data.email).toBe('alice@example.com');
 ```
 
-Useful evidence includes:
+Test failure paths just as seriously as success paths.
 
-- request ID
-- route
-- timing breakdown
-- logs
-- traces
-- dependency status
-- process metrics
-- database query metrics
+## 61. What to Test
 
-Do not debug from a single application log line when the system is distributed.
+At minimum test:
 
-## 41. Common Failure Modes
+```text
+valid request
+missing fields
+wrong types
+invalid IDs
+unauthenticated request
+unauthorized request
+cross-tenant access
+not found
+conflict
+rate limit
+malformed JSON
+oversized body
+downstream timeout
+database failure
+external API failure
+client disconnect
+duplicate idempotency key
+```
 
-### Middleware never calls `next()`
+Security tests should attempt to violate boundaries rather than merely confirm happy paths.
 
-The request hangs.
+## 62. Debugging Request Hangs
 
-### Middleware calls `next()` after sending a response
+If an Express request hangs, inspect the middleware chain.
 
-A second handler may attempt another response.
+Typical causes:
 
-### Async failure is not handled consistently
+```text
+middleware forgot next()
+response never ended
+Promise never settles
+DB connection pool exhausted
+external API has no timeout
+stream never closes
+waiting on an unavailable dependency
+```
 
-Errors become unhandled or bypass the intended error model in older patterns.
+Add timing instrumentation around major stages.
 
-### Unlimited request bodies
+A useful diagnostic log:
 
-Attackers can consume memory or bandwidth.
+```text
+request started
+validation completed +3ms
+auth completed +5ms
+database started +6ms
+database completed +120ms
+response started +122ms
+```
 
-### Trusting `req.ip` blindly
+## 63. Debugging `ERR_HTTP_HEADERS_SENT`
 
-Proxy topology and trust configuration matter.
+This usually means code attempted to modify/send a response after it was already committed.
+
+Common pattern:
+
+```js
+if (!user) {
+  res.status(404).json({ error: 'not_found' });
+}
+
+res.json(user);
+```
+
+Fix control flow:
+
+```js
+if (!user) {
+  return res.status(404).json({ error: 'not_found' });
+}
+
+return res.json(user);
+```
+
+Also look for multiple async branches racing to respond.
+
+## 64. Common Production Failures
+
+### No body limit
+
+Attackers can consume memory.
+
+### No timeout
+
+Connections remain occupied indefinitely.
+
+### No graceful shutdown
+
+Deployments terminate active requests abruptly.
+
+### In-process session/cache state
+
+Instances disagree after scaling.
 
 ### Authentication without authorization
 
-Any authenticated user may reach another user's resource.
+Users can access other users' resources.
 
-### In-process state in a multi-instance deployment
+### Retry storms
 
-Requests routed to different instances see different state.
+An outage becomes larger because every request retries aggressively.
 
-### Long work inside HTTP handlers
+### Unbounded Promise fan-out
 
-Timeouts, connection pressure, and retries can multiply expensive work.
+One request overwhelms downstream services.
 
-### Blocking the event loop
+### Blocking CPU work
 
-One CPU-heavy operation can degrade unrelated requests.
+The entire event loop experiences latency.
 
-## 42. Express 4 → 5
+### Logging secrets
 
-Express 5 includes behavioral and API changes that can break assumptions from Express 4 applications.
+Operational tooling becomes a breach source.
 
-Important areas to review during migration include:
+## 65. Production Application Structure
 
-- rejected promises in route handlers/middleware
-- route path matching behavior
-- removed/deprecated APIs
-- response method changes
-- request parameter behavior
-
-Use the official migration guide as the migration checklist rather than relying on memory.
-
-## 43. Express vs Other Node Frameworks
-
-Express is valuable when you want:
-
-- a small abstraction
-- a large ecosystem
-- flexible middleware composition
-- broad familiarity
-- direct control over architecture
-
-It is less attractive when you need a highly opinionated application architecture or want stronger framework-level conventions for validation, schemas, plugins, or performance characteristics.
-
-Framework selection should follow system requirements, team familiarity, operational needs, ecosystem constraints, and expected traffic rather than popularity alone.
-
-## 44. When Not to Use Express
-
-Consider another approach when:
-
-- a team needs strong built-in conventions across a large organization
-- a performance-sensitive service benefits from another HTTP framework's architecture
-- the workload is primarily serverless functions with no need for an application server
-- a specialized protocol/server architecture is a better fit
-
-Do not reject Express merely because a newer framework exists. The engineering cost of migration must be justified.
-
-## 45. Production Express Blueprint
-
-A robust service can look conceptually like:
+A practical structure:
 
 ```text
-                    Load Balancer
-                          │
-                       Express
-                          │
-       ┌──────────────────┼──────────────────┐
-       │                  │                  │
-  Auth/AuthZ          API routes        Observability
-       │                  │                  │
-       └──────────── Application ────────────┘
-                          │
-              ┌───────────┼───────────┐
-              │           │           │
-         PostgreSQL     Redis       Queue
-              │           │           │
-              └──────── Workers ──────┘
+src/
+├── app.ts
+├── server.ts
+├── config/
+├── routes/
+├── controllers/
+├── middleware/
+├── schemas/
+├── services/
+├── domain/
+├── repositories/
+├── db/
+├── cache/
+├── jobs/
+├── errors/
+├── observability/
+└── tests/
 ```
 
-The important part is not the folder layout. It is explicit boundaries, controlled resource lifecycles, consistent contracts, safe failure behavior, and observable operations.
+Possible dependency direction:
 
-## 46. Production Checklist
+```text
+routes/controllers
+      ↓
+application services
+      ↓
+domain
+      ↓
+repositories/infrastructure
+```
 
-### Application
+Avoid circular dependencies and avoid allowing infrastructure concerns to leak everywhere.
 
-- [ ] Configuration validated at startup
-- [ ] Routes have explicit schemas
-- [ ] Runtime input validation exists
-- [ ] Authorization is explicit
-- [ ] Errors map to safe stable responses
-- [ ] 404 handling is intentional
-- [ ] Request size limits exist
+## 66. Configuration
 
-### Reliability
+Configuration should be validated once at startup.
 
-- [ ] Timeouts are defined
-- [ ] External calls are bounded
-- [ ] Retries are selective and safe
-- [ ] Idempotency is defined for retryable commands
-- [ ] Graceful shutdown is implemented
-- [ ] Dependency failures are handled
+Bad:
+
+```js
+const port = process.env.PORT;
+```
+
+with no validation.
+
+Better conceptually:
+
+```js
+const config = configSchema.parse({
+  port: process.env.PORT,
+  databaseUrl: process.env.DATABASE_URL,
+  environment: process.env.NODE_ENV,
+});
+```
+
+Fail fast when required production configuration is missing.
+
+Do not silently fall back to insecure defaults such as development credentials.
+
+## 67. Secrets
+
+Never commit:
+
+```text
+API keys
+private keys
+JWT signing secrets
+DB passwords
+session secrets
+```
+
+Use a secret manager or deployment secret mechanism.
+
+Also prevent secrets from entering logs, error responses, traces, crash dumps, and client-visible configuration.
+
+## 68. Multi-Tenancy
+
+If one Express application serves multiple tenants, tenant context must flow through every data access path.
+
+```text
+authenticated principal
+→ tenant ID
+→ authorization policy
+→ repository query
+→ cache key
+→ audit event
+```
+
+A common serious bug is authorizing at the route but forgetting tenant isolation in a repository query or cache key.
+
+## 69. Audit Logging
+
+Security-sensitive operations may require durable audit events:
+
+```text
+who
+what
+when
+resource
+result
+request ID
+source/context
+```
+
+Examples:
+
+- permission changes
+- login events
+- API-key creation
+- billing changes
+- destructive operations
+
+Do not use ordinary debug logs as your only audit trail when durable auditability is required.
+
+## 70. Express 4 → 5 Migration
+
+Review the official Express 5 migration guide before upgrading.
+
+Important categories include:
+
+- Promise rejection behavior
+- route path matching
+- removed/deprecated APIs
+- response method behavior
+- request parameter handling
+
+Do not assume an application written for Express 4 is automatically behaviorally identical under Express 5.
+
+Migration should include:
+
+```text
+dependency update
+→ tests
+→ route tests
+→ error-path tests
+→ integration tests
+→ load tests where relevant
+→ production rollout/rollback plan
+```
+
+## 71. Express vs Other Frameworks
+
+Express is attractive when you want:
+
+- minimal abstraction
+- flexible composition
+- mature ecosystem
+- broad familiarity
+- control over architecture
+
+Another framework may be preferable when you need stronger conventions, built-in schema/plugin systems, or different performance/architecture characteristics.
+
+Do not select a framework from benchmark numbers alone. Consider:
+
+```text
+team skill
+architecture
+ecosystem
+operational model
+security requirements
+performance requirements
+migration cost
+maintenance cost
+```
+
+## 72. When Not to Use Express
+
+Consider another architecture when:
+
+- the workload is better represented as simple serverless functions
+- strong framework conventions are more valuable than flexibility
+- a specialized protocol server is required
+- the team already has a standardized platform with another framework
+
+Express remains a good choice when its simplicity reduces rather than increases engineering complexity.
+
+## 73. Complete Production Request Flow
+
+A production request might look like:
+
+```text
+client
+  ↓
+TLS / load balancer
+  ↓
+request ID
+  ↓
+security headers
+  ↓
+CORS policy
+  ↓
+body parsing + limits
+  ↓
+authentication
+  ↓
+authorization
+  ↓
+validation
+  ↓
+route handler
+  ↓
+application service
+  ↓
+transaction / repository
+  ↓
+cache / queue / external service
+  ↓
+response serialization
+  ↓
+metrics + logs + trace
+  ↓
+HTTP response
+```
+
+Every boundary has its own failure mode and security responsibility.
+
+## 74. Production Checklist
+
+### HTTP/API
+
+- [ ] HTTP methods have deliberate semantics
+- [ ] Request schemas are validated
+- [ ] Response contracts are stable
+- [ ] Request body limits exist
+- [ ] Pagination is bounded
+- [ ] Error responses are consistent
+- [ ] 404 handling exists
 
 ### Security
 
-- [ ] Secrets are not in source/logs
-- [ ] Authentication and authorization are separated
-- [ ] CORS is deliberate
+- [ ] Authentication is explicit
+- [ ] Authorization is resource/tenant aware
+- [ ] Cookies are configured securely
 - [ ] CSRF is addressed where relevant
-- [ ] SSRF protections exist where needed
-- [ ] File uploads are constrained
-- [ ] Dependencies are scanned
+- [ ] CORS is restrictive and intentional
+- [ ] SSRF defenses exist where needed
+- [ ] Uploads are constrained
+- [ ] SQL is parameterized
+- [ ] Secrets are protected
+- [ ] Security headers are configured
+
+### Reliability
+
+- [ ] External calls have timeouts
+- [ ] Cancellation is propagated where possible
+- [ ] Retries are bounded and safe
+- [ ] Idempotency is defined for retryable commands
+- [ ] Concurrency limits exist where needed
+- [ ] Background work uses durable jobs
+- [ ] Graceful shutdown exists
+- [ ] Readiness/liveness semantics are defined
 
 ### Operations
 
 - [ ] Structured logs
-- [ ] Request/trace IDs
+- [ ] Request IDs
 - [ ] Metrics
 - [ ] Distributed tracing
-- [ ] Liveness and readiness
-- [ ] Alerting/SLOs
-- [ ] Load testing
-- [ ] Backup/recovery plan for stateful dependencies
+- [ ] Dependency telemetry
+- [ ] Health/readiness endpoints
+- [ ] Load tests
+- [ ] Capacity model
+- [ ] Deployment rollback plan
 
-## 47. Official References
+### Code quality
+
+- [ ] Business logic is not buried in routes
+- [ ] Dependencies are explicit
+- [ ] Configuration is validated
+- [ ] Tests cover failure paths
+- [ ] No unbounded memory behavior
+- [ ] No accidental event-loop blocking
+
+## 75. Official References
 
 - Express documentation: https://expressjs.com/
-- Express middleware guide: https://expressjs.com/en/guide/using-middleware.html
-- Express routing guide: https://expressjs.com/en/guide/routing.html
-- Express error handling: https://expressjs.com/en/guide/error-handling.html
-- Express 5 migration guide: https://expressjs.com/en/guide/migrating-5.html
-- Express security best practices: https://expressjs.com/en/advanced/best-practice-security.html
+- Installing Express: https://expressjs.com/en/starter/installing.html
+- Using middleware: https://expressjs.com/en/guide/using-middleware.html
+- Routing: https://expressjs.com/en/guide/routing.html
+- Error handling: https://expressjs.com/en/guide/error-handling.html
+- Express 5 migration: https://expressjs.com/en/guide/migrating-5.html
+- Security best practices: https://expressjs.com/en/advanced/best-practice-security.html
