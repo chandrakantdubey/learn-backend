@@ -13,7 +13,7 @@ Use these primary references alongside the repository notes. Check the selected 
 - [MDN HTTP overview](https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview) — protocol concepts and request/response semantics.
 - [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html), [RFC 5789: PATCH](https://www.rfc-editor.org/rfc/rfc5789.html), and [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) — normative method, update and HTTP API error semantics.
 - [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) — machine-readable HTTP API contracts.
-- [PostgreSQL documentation](https://www.postgresql.org/docs/current/) — SQL, transactions, indexes, locking and operations.
+- [PostgreSQL documentation](https://www.postgresql.org/docs/current/) — SQL, transactions, indexes, locking and operations. For the capstone, see the specific references on [explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html) and [`UPDATE`](https://www.postgresql.org/docs/current/sql-update.html).
 - [OWASP API Security Project](https://owasp.org/projects/api-security-project) and [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) — API risks and practical application-security controls.
 - [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) — federated authentication protocol specification.
 - [RFC 9700: OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html) — current OAuth security guidance, including redirect-based flows, PKCE and deprecated grants.

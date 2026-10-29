@@ -38,7 +38,7 @@ Use the [backend guide index](../guides/README.md) as the concept map. The [offi
 
 ## Capstone: one workflow, end to end
 
-Use a domain with a real invariant, such as reserving limited inventory, scheduling appointments or managing team-owned documents. Keep the scope to one principal workflow and one primary database. Do not add real payments, personal data or public deployment just to make the exercise feel production-sized.
+Use the [Inventory Reservation API capstone](../projects/01-inventory-reservation-api.md) as a concrete path, or choose a domain with a comparable invariant such as scheduling appointments or managing team-owned documents. Keep the scope to one principal workflow and one primary database. Do not add real payments, personal data or public deployment just to make the exercise feel production-sized.
 
 The service should demonstrate:
 
