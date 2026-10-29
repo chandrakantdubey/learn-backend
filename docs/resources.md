@@ -10,8 +10,16 @@ Use these primary references alongside the repository notes. Check the selected 
 - [Docker Compose documentation](https://docs.docker.com/compose/) — local multi-service development and deployment fundamentals.
 - [Python tutorial](https://docs.python.org/3/tutorial/) — language and standard library.
 - [MDN HTTP overview](https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview) — protocol concepts and request/response semantics.
+- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html), [RFC 5789: PATCH](https://www.rfc-editor.org/rfc/rfc5789.html), and [RFC 9457: Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) — normative method, update and HTTP API error semantics.
 - [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) — machine-readable HTTP API contracts.
 - [PostgreSQL documentation](https://www.postgresql.org/docs/current/) — SQL, transactions, indexes, locking and operations.
-- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) — practical application-security controls.
+- [OWASP API Security Project](https://owasp.org/projects/api-security-project) and [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) — API risks and practical application-security controls.
+- [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) — federated authentication protocol specification.
+- [AWS transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) — database-to-message consistency and duplicate handling.
+- [RabbitMQ acknowledgements and publisher confirms](https://www.rabbitmq.com/docs/confirms) — concrete broker delivery and confirmation behavior.
 - [OpenTelemetry documentation](https://opentelemetry.io/docs/) — traces, metrics, logs and instrumentation.
+- [Google SRE monitoring](https://sre.google/sre-book/monitoring-distributed-systems/) and [SLO alerting workbook](https://sre.google/workbook/alerting-on-slos/) — operational signals and alert design.
+- [Kubernetes health probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/) — liveness, readiness and startup probe semantics.
 - [Redis documentation](https://redis.io/docs/latest/) — data structures, persistence and operational behavior.
+
+Use the focused [backend guides](../guides/README.md) to connect these references to labs and completion evidence.
