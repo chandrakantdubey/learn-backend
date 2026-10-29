@@ -1982,22 +1982,36 @@ Simulate:
 
 ## 82. HTTP Integration Test Example
 
-A server can bind to an ephemeral port during tests:
+A server can bind to an ephemeral loopback port during tests:
 
 ```js
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+
 const server = createServer(handler);
-await new Promise(resolve => server.listen(0, resolve));
+await new Promise((resolve, reject) => {
+  server.once('error', reject);
+  server.listen(0, '127.0.0.1', () => {
+    server.off('error', reject);
+    resolve();
+  });
+});
 
-const { port } = server.address();
+try {
+  const address = server.address();
+  if (!address || typeof address === 'string') {
+    throw new Error('expected a TCP address');
+  }
 
-const response = await fetch(`http://127.0.0.1:${port}/health`);
-
-expect(response.status).toBe(200);
-
-server.close();
+  const response = await fetch(`http://127.0.0.1:${address.port}/health`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: 'ok' });
+} finally {
+  await new Promise(resolve => server.close(resolve));
+}
 ```
 
-The key is lifecycle cleanup. Tests that leave sockets open become flaky and can hang CI.
+The response body is consumed and the listener is closed even when an assertion fails. Tests that leave sockets open become flaky and can hang CI.
 
 ## 83. Load Testing
 
