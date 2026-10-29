@@ -1306,11 +1306,16 @@ const timer = setTimeout(() => controller.abort(), 3000);
 
 try {
   const response = await fetch(url, { signal: controller.signal });
-  return response;
+  if (!response.ok) {
+    throw new Error(`upstream returned ${response.status}`);
+  }
+  return await response.json();
 } finally {
   clearTimeout(timer);
 }
 ```
+
+`fetch()` can fulfill when response headers arrive, before its body is consumed. Keep the timeout active through body consumption when that is part of the operation. This example buffers JSON, so production code should bound the response size or stream large bodies.
 
 Timeouts should reflect the service's deadline budget. A downstream call should not be allowed to consume the entire lifetime of an incoming request accidentally.
 

@@ -4,6 +4,7 @@ Use these primary references alongside the repository notes. Check the selected 
 
 - [Node.js Learn](https://nodejs.org/learn) and [Node.js API documentation](https://nodejs.org/docs/latest/api/) — runtime, async work, diagnostics, testing and security.
 - [Node.js test runner](https://nodejs.org/api/test.html) — built-in test, mock, and runner APIs for Node.js projects.
+- [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/) — request/response promises and body-stream behavior; consult it alongside Node.js's runtime documentation.
 - [Node.js release schedule](https://nodejs.org/en/about/previous-releases) — choose a supported LTS line instead of copying a stale runtime version.
 - [FastAPI tutorial](https://fastapi.tiangolo.com/tutorial/) — request handling, validation, dependencies and application structure.
 - [Express guide](https://expressjs.com/en/guide/), [Express version support](https://expressjs.com/en/support/), and [NestJS documentation](https://docs.nestjs.com/) — framework concepts and current compatibility.

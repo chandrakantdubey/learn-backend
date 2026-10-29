@@ -1205,13 +1205,17 @@ try {
     signal: controller.signal,
   });
 
-  return response;
+  if (!response.ok) {
+    throw new Error(`upstream returned ${response.status}`);
+  }
+
+  return await response.json();
 } finally {
   clearTimeout(timeout);
 }
 ```
 
-Cancellation prevents work from continuing after its result is no longer useful.
+`fetch()` can fulfill after response headers arrive, before the body has been consumed. Keep the timeout active through the body read when that read is part of the operation's deadline. This small example buffers JSON; production code should also bound the response size or stream large bodies. Cancellation prevents work from continuing after its result is no longer useful.
 
 ## 49. Client Disconnects
 
@@ -1513,6 +1517,8 @@ try {
   clearTimeout(timeout);
 }
 ```
+
+The timeout remains active while `response.json()` reads the body. Because this buffers the complete response, enforce a response-size limit or use a bounded stream for large or untrusted upstream payloads.
 
 Do not let a dependency silently determine your server's maximum request duration.
 
