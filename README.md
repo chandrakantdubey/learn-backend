@@ -2,6 +2,10 @@
 
 An implementation-first curriculum for building services that remain correct under malformed input, concurrent work, dependency failure and production load.
 
+## Audience and prerequisites
+
+This path is for developers who know basic programming and want to build reliable HTTP services. Command-line experience is expected; prior framework or production-operations experience is not. Choose Express/Node.js or FastAPI/Python for a project, then use the other stack to compare trade-offs.
+
 ## Learning path
 
 1. [Set up a local practice service](docs/environment-setup.md) with Express or FastAPI outside this Markdown-only course repository.
