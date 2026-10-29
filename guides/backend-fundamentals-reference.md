@@ -1190,7 +1190,7 @@ A database is an organized collection of data that can be easily stored, accesse
 - ACID compliant
 - Powerful performance
 - Extensible (PostGIS, pgvector, etc.)
-- Most widely used relational DB in 2026
+- A mature, widely used open-source relational database with a broad feature set
 
 ## Setup
 ```bash
