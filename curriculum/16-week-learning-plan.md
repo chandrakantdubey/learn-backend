@@ -1,12 +1,12 @@
 # Backend Engineering Learning Plan
 
-A 16-week example sequence for learning backend engineering through concepts, implementation and progressively larger projects. It assumes basic programming familiarity; adjust the pace to your starting point. The week labels are planning aids, not readiness guarantees.
+A flexible sequence for learning backend engineering through concepts, implementation and progressively larger projects. It assumes basic programming familiarity. The week labels are optional planning aids: spend more time where your evidence is weak, and skip material you can already demonstrate.
 
 ## How to use this curriculum
 
-- Choose Python or TypeScript as your primary implementation language, then use the second language for comparison where useful.
+- Choose Python or TypeScript as your primary implementation language for the projects. Treat the other language and alternative frameworks as comparison paths, not a requirement to rebuild every milestone twice.
 - Keep daily algorithms practice optional and sustainable; prioritize understanding, spaced review and project work over arbitrary quotas.
-- Build each milestone in a separate project and record the design, tests, failure behavior and operational evidence.
+- Keep one evolving service or a few small labs. For each milestone, record the design, tests, failure behavior and evidence that the learning outcome works.
 - Use official documentation as the primary reference. Use the official resource index in `docs/resources.md` for current references; choose additional courses only when they fill a specific gap.
 - Use framework documentation for current APIs. The curriculum is organized around capabilities, not a required tool version.
 
@@ -37,11 +37,11 @@ See [the repository README](../README.md) and [official backend resources](../do
 ---
 
 # 🧱 PHASE 0 — Language & Runtime Mastery
-**Weeks 1–2 · ~70–90 hrs**
+**Weeks 1–2 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Build a small program in your chosen language, explain its runtime and async behavior, and show how it handles invalid input and persistence failures.
 
 ## 🧠 Concepts to Master
 
@@ -49,33 +49,31 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 |-----------|----------|
 | Python Core | Variables, data types, control flow, functions, list/dict comprehensions, generators, decorators, context managers |
 | Python OOP | Classes, inheritance, dunder methods, `@property`, abstract classes, `dataclasses`, Pydantic models |
-| Python Async | `asyncio`, `async/await`, event loop, coroutines, `asyncio.gather`, `aiohttp` — essential for FastAPI |
+| Python Async | `asyncio`, `async/await`, event loop, coroutines, `asyncio.gather`, and async network clients such as `httpx` |
 | JavaScript Core | `var/let/const`, closures, scope chains, `this` keyword, `call/apply/bind`, prototypes, ES6+ |
 | JS Async | Callbacks → Promises → `async/await`, `Promise.all/race/allSettled`, microtask queue internals |
 | JS Event Loop | Call stack, Web APIs, callback queue, microtask queue, macrotasks — most asked JS interview topic |
-| Node.js Runtime | V8 engine, libuv, non-blocking I/O, single-threaded concurrency, global objects, module system |
+| Node.js Runtime | V8, event loop, libuv I/O and worker pool, JavaScript execution model, worker threads, module system |
 | Node.js Core Modules | `http`, `fs`, `path`, `crypto`, `stream`, `events`, `process`, `child_process`, `Buffer`, `os` |
-| C Fundamentals | Memory model, stack vs heap, pointers, compilation pipeline — CS50 weeks 1–2 only |
+| Systems concepts (optional) | Memory model, stack vs heap, pointers and compilation pipeline, using an introductory systems course if relevant |
 | Tooling | `nvm`, `pyenv`, `npm`, `pip`, `virtualenv`, VSCode, Git basics, `.env` files, `black`/`prettier` |
 
-## 🏆 Weeks 1–2 Capstone Project: Dual-Runtime Foundations
-- **Python**: CLI task manager with OOP — `Task` class, `TaskManager`, JSON persistence, `argparse`, type hints, `dataclasses`
-- **Python**: Add async file operations using `asyncio` — demonstrate async context manager and generators
-- **JavaScript**: Rebuild the same task manager in Node.js — ES6 classes, async file I/O (`fs/promises`), CLI with `process.argv`
-- **Node.js**: Build a custom `EventEmitter` from scratch — `on()`, `emit()`, `once()`, `removeListener()`
-- **Node.js**: Build a `Readable` stream that yields file lines lazily — understand backpressure handling
-- **Both**: Write comprehensive tests (pytest for Python, Jest for JS)
-- **README**: 500-word comparison of Python's `asyncio` vs Node.js event loop — explain the architectural differences
-- **DSA**: Complete 25 LeetCode Easy problems in Python AND 25 in JavaScript (arrays, hashmaps, two pointers)
-
+## 🏆 Weeks 1–2 Practice: Runtime Foundations
+- Build a small CLI in your chosen language with input validation, a few domain operations and file persistence.
+- Test normal use, malformed input and a missing or unwritable data file.
+- For Python, distinguish coroutine-based network I/O from blocking file I/O; use `asyncio.to_thread` or a library designed for async files if you need file work inside an async flow.
+- For Node.js, use `fs/promises` and inspect stream backpressure with a bounded local example.
+- If useful, port one small function or CLI command to the second language and compare error handling and async behavior.
+- Use the test runner recommended by the resource guide (for example, pytest in Python or Node's built-in `node:test` runner).
+- Keep a short note with a runnable example and a few precise observations; there is no required word count or problem quota.
 ---
 
 # ⚡ PHASE 1 — Data Structures, Algorithms & CS Foundations
-**Weeks 2–3 (continue 2 problems/day for all 16 weeks) · ~40–50 hrs initial**
+**Weeks 2–3 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Choose representative problems from the DSA path, implement them clearly, and explain their time and space costs and important edge cases.
 
 ## 🧠 Concepts to Master
 
@@ -92,22 +90,19 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Dynamic Programming | Memoization, tabulation, 1D/2D DP — knapsack, LCS, coin change patterns |
 | Sorting & Searching | Merge sort, quick sort, binary search variants — used in DB query optimization |
 
-## 🏆 Phase 1 DSA Milestone (Ongoing — Never Stop)
-- **NeetCode 150**: Aim to finish by Week 10. Do 3–4 problems per day minimum
-- **Pattern sequence**: Arrays + Two Pointers (Wk 1–2) → Hash Maps + Stacks (Wk 3–4) → Trees (Wk 5–6) → Graphs + Heaps (Wk 7+)
-- **Dual language**: Write BOTH Python and JS solutions for every problem — builds language fluency under pressure
-- **Template**: For every problem document: approach, time complexity, space complexity, pattern name, edge cases
-- **Mock interviews**: After Week 6, do one timed 45-min mock interview per week on [Pramp](https://www.pramp.com/) or [interviewing.io](https://interviewing.io/)
-- **Anti-pattern**: Never look at solutions before genuinely trying for 20–30 minutes. Tutorial hell kills DSA growth
-
+## 🏆 Phase 1 Practice: DSA
+- Follow the [DSA repository](https://github.com/chandrakantdubey/learn-dsa) for a structured topic path and linked practice set.
+- Choose a manageable set of representative problems. For each, state the approach and test cases, implement it, analyze complexity and revisit it later without notes.
+- Use a second language only when comparing language-specific trade-offs is useful.
+- If preparing for interviews, add timed practice after you can solve and explain the patterns untimed. Use hints or editorial material after making a genuine attempt, then re-solve independently.
 ---
 
 # 🌐 PHASE 2 — How the Internet Works: HTTP, Networking & Protocols
-**Week 3 · ~25–35 hrs**
+**Week 3 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Trace a request from DNS and transport through HTTP, then build or inspect a small local service and explain the protocol behavior you observed.
 
 ## 🧠 Concepts to Master
 
@@ -116,32 +111,27 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | The Internet | DNS resolution, IP addressing, TCP 3-way handshake, UDP vs TCP, ports, subnets |
 | HTTP/1.1 | Request-response cycle, headers, methods, idempotency, body parsing |
 | HTTP Status Codes | 2xx success, 3xx redirect, 4xx client error, 5xx server error — when to use each |
-| HTTP/2 & HTTP/3 | Multiplexing, server push, QUIC protocol, header compression — why it matters |
+| HTTP/2 & HTTP/3 | Multiplexing, QUIC, header compression and how transport behavior affects latency |
 | REST Constraints | Stateless, uniform interface, resource-based URLs, Richardson Maturity Model |
 | Request/Response | Body parsing (JSON/form/multipart), content negotiation, `ETag`, `Cache-Control` |
-| TLS & HTTPS | SSL/TLS 1.3 handshake, certificates, HSTS, why HTTPS is mandatory everywhere |
+| TLS & HTTPS | TLS negotiation, certificate validation, HSTS and secure transport for public web applications |
 | WebSockets & SSE | WS handshake, full-duplex, Server-Sent Events — when to use vs polling |
 | Raw Servers | HTTP servers without frameworks in Python (`socket`) and Node.js (`http` module) |
 | API Testing | `curl`, Postman, Hoppscotch — reading raw request/response headers |
 
-## 🏆 Week 3 Project: Raw HTTP Server + REST Explorer
-- **Python**: Multi-threaded HTTP server using ONLY `socket` module — handle GET/POST, headers, JSON, status codes
-- **Node.js**: Same server using ONLY built-in `http` module — no Express, no external packages
-- **Both**: Manual routing, JSON body parsing, proper `Content-Type` headers, working CORS headers
-- **Static server**: Serve HTML/CSS/JS from a `/public` directory in both implementations
-- **Test script**: `curl` commands that test every endpoint with different methods and headers
-- **Reflection**: README explaining what Express.js is abstracting — what did you just build from scratch?
-
----
-
+## 🏆 Week 3 Practice: Inspect HTTP
+- Use `curl -i` against a local service and record the method, path, status, headers and body for a success and an error response.
+- Build one small route with the standard library in your primary language, or inspect a framework request trace if raw networking is outside your current scope.
+- Try a malformed request body and an unsupported method; document what your server returns and what a production framework would normally handle.
+- Keep this lab bound to localhost. Do not treat a hand-written protocol parser as production-ready.
 ---
 
 # ⚙️ PHASE 3 — Backend Frameworks: FastAPI, Express & NestJS
-**Weeks 4–5 · ~55–70 hrs**
+**Weeks 4–5 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Build one small API in your chosen framework with validated input, documented responses, and consistent error behavior.
 
 ## 🧠 Concepts to Master
 
@@ -158,25 +148,20 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Project Structure | Feature-based vs layer-based architecture, clean architecture, dependency direction rules |
 | API Documentation | OpenAPI/Swagger auto-generation, versioning endpoints, documenting error responses |
 
-## 🏆 Weeks 4–5 Project: Dual-Framework Production Blog API
-- **Python/FastAPI**: Blog API — Users, Posts, Comments, Tags with PostgreSQL and proper Alembic migrations
-- **Node.js/Express**: Same API with feature parity — compare code structure, DX, and performance
-- **Validation**: Pydantic v2 (Python) + Zod (Node.js) — no unvalidated inputs ever reach your handlers
-- **Middleware**: Custom error handling, request logging (request ID, duration, method, path, status)
-- **Auth**: JWT middleware protecting write endpoints (preview of Phase 5)
-- **Docs**: Auto-generated Swagger at `/docs` — all request/response schemas documented
-- **NestJS**: Rebuild just the Posts CRUD in NestJS — experience the TypeScript + decorators DX difference
-- **Tests**: Integration tests for all endpoints. 80%+ coverage on both
-- **Deploy**: Both APIs on Render/Railway. Share live URLs in README
-
+## 🏆 Weeks 4–5 Project: Small Validated API
+- Choose FastAPI or Express as your primary framework and implement one resource with create, read, update and delete operations.
+- Validate inputs at the boundary, return stable error shapes, document the request and response contract, and add a request identifier to logs.
+- Write focused tests for a successful request, invalid input, missing records and an unexpected dependency failure.
+- Add a migration only if the project uses a database. Keep a local run path; deploy only if it serves your learning or portfolio goal.
+- Optional comparison: port one endpoint to another framework and describe the trade-offs without rebuilding the entire API.
 ---
 
 # 🗄️ PHASE 4 — Databases, Data Modeling & the Data Layer
-**Weeks 6–7 · ~55–70 hrs**
+**Weeks 6–7 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Model related data in PostgreSQL, enforce invariants in the database, and explain one query plan and transaction boundary.
 
 ## 🧠 Concepts to Master
 
@@ -194,26 +179,20 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Redis Patterns | Cache-aside, write-through, TTL management, cache stampede prevention, pub/sub |
 | Vector Databases | Embeddings, cosine similarity, `pgvector` extension, Pinecone namespaces — AI-ready backends |
 
-## 🏆 Weeks 6–7 Project: Multi-Database E-commerce Backend
-- **PostgreSQL**: Products, Users, Orders, OrderItems, Reviews — proper FK constraints, unique indexes, check constraints
-- **Complex SQL**: CTE for top-selling products per category, window function for order rankings, transaction for order creation
-- **MongoDB**: Same product catalog as documents — embed reviews, reference users. Write aggregation pipeline for analytics
-- **Redis**: Cache product listings (60s TTL), session storage, shopping cart as Hash, rate limiting with Sorted Sets
-- **SQLAlchemy async** (Python): Full async ORM with Alembic migrations, relationship loading strategies
-- **Prisma** (Node.js): Type-safe PostgreSQL access. Compare DX with SQLAlchemy side by side
-- **EXPLAIN ANALYZE**: Run on 3 queries. Add indexes. Document before/after query time
-- **pgvector**: Add product `embedding` column. Implement basic "similar products" semantic search endpoint
-
----
-
+## 🏆 Weeks 6–7 Project: Data Modeling Lab
+- Use PostgreSQL for a small order or booking domain. Add primary/foreign keys, uniqueness and check constraints that encode real invariants.
+- Write one multi-table query and inspect its plan with `EXPLAIN`; add an index only when you can explain the expected access pattern.
+- Implement a transaction for a multi-step operation and demonstrate what happens when a step fails.
+- Use one data-access library in your primary language and record how migrations are applied and reversed.
+- Optional extension: choose Redis for a cache or queue use case, or MongoDB for a document-shaped use case. Do not add a database without a requirement it serves.
 ---
 
 # 🔐 PHASE 5 — Authentication, Authorization & Security
-**Week 8 · ~35–45 hrs**
+**Week 8 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Explain your authentication and authorization boundaries, then exercise both allowed and denied access with a maintained library or identity provider.
 
 ## 🧠 Concepts to Master
 
@@ -230,24 +209,20 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | API Security | CORS policy, input sanitization, SQL injection prevention, `helmet`, rate limiting |
 | Secrets Management | `.env` files, AWS Secrets Manager, Vault basics, never committing secrets to git |
 
-## 🏆 Week 8 Project: Production Auth Microservice
-- **FastAPI**: Standalone auth service — `/register` (Argon2), `/login` (JWT pair), `/refresh`, `/logout`, `/me`
-- **Node.js**: Passport.js + JWT — same service in Node, understanding the strategy pattern
-- **OAuth2**: Google login flow using Authlib (Python) — full authorization code + PKCE
-- **RBAC**: 3 roles (admin, moderator, user) — route-level AND resource-level permission guards
-- **Redis**: Access token blacklist for logout, refresh token rotation with `TTL`
-- **Security audit**: Run OWASP ZAP against your API. Fix all HIGH and MEDIUM findings
-- **Rate limiting**: 5 login attempts/minute/IP using sliding window algorithm in Redis
-- **Secrets policy**: All secrets in `.env`, documented rotation procedure in README
-
+## 🏆 Week 8 Project: Authorization Review
+- Add a protected feature to your API using a maintained framework library or identity provider. Avoid implementing password storage or token protocols from scratch.
+- Write a short threat model: which users and resources exist, what actions are allowed, and which trust boundaries matter.
+- Test both permitted and denied actions, including an authenticated user attempting to access another user's resource.
+- Keep secrets out of source control and use the local secret/configuration guidance in the resources list.
+- If you run a scanner, use an intentionally local test environment and triage findings against the application's actual exposure; a clean scan is not proof of security.
 ---
 
 # 🧪 PHASE 6 — Testing, Logging & Production Engineering
-**Week 9 · ~35–45 hrs**
+**Week 9 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Test core success and failure paths, make logs useful for diagnosis, and demonstrate a repeatable local CI check.
 
 ## 🧠 Concepts to Master
 
@@ -256,34 +231,27 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Unit Testing | pytest fixtures, parametrize, mocking, assertions, factory pattern for test data |
 | Integration Testing | `httpx`/`TestClient` (FastAPI), `Supertest` (Express), testing against real DB, isolation |
 | Test Architecture | Test pyramid, AAA pattern, test doubles (mocks/stubs/fakes), factory patterns |
-| Coverage | `pytest-cov`, `c8`/Istanbul, what 80%+ coverage means, mutation testing basics |
+| Coverage | `pytest-cov`, `c8`/Istanbul, coverage as a diagnostic, mutation testing basics |
 | Structured Logging | Log levels (DEBUG/INFO/WARN/ERROR), JSON logging, request IDs, correlation IDs |
 | Python Logging | `loguru` library, context binding, file rotation, aggregation pipeline setup |
-| Node.js Logging | Pino (fastest), Winston patterns, Morgan HTTP logging, request/response logging |
+| Node.js Logging | Structured logging with a maintained library; avoid logging credentials or full sensitive request bodies |
 | Error Handling | HTTP error codes, global error handlers, custom error classes, async error propagation |
 | API Documentation | FastAPI auto-docs, Swagger customization, ReDoc, documenting error responses |
 | Code Quality | Type hints (Python), TypeScript strict mode, `ruff`/`ESLint`, `black`/`prettier` |
 
-## 🏆 Week 9 Project: Test-Driven Production API
-- Take your Phase 3 Blog API and add complete test suites — target 85%+ coverage
-- **Python**: pytest with DB fixtures (setup/teardown), `TestClient`, `factory_boy` for test data, async testing
-- **Node.js**: Jest + Supertest with `beforeAll/afterAll` DB setup, test factories, coverage report
-- **Both**: Keep unit tests deterministic with fakes where useful; use local emulators, containers, or provider sandboxes for important integration contracts, never production resources.
-- **Logging**: Structured JSON logging with request ID correlation — every request has a trace ID
-- **Error handling**: Global exception handler returning `{error, code, message, trace_id}` JSON always
-- **CI gate**: GitHub Actions runs tests on every push — merge blocked if coverage drops below 80%
-- **Swagger**: Enhance docs with descriptions, examples, and all error response schemas
-
----
-
+## 🏆 Week 9 Project: Failure-Oriented Test Pass
+- Add tests around the API's most important user-visible contract: one success path, invalid input, not-found behavior and a dependency failure.
+- Use deterministic fakes for unit tests and a disposable local database or service for integration behavior. Never point tests at production resources.
+- Add structured logs with a request or correlation identifier, while excluding credentials and sensitive personal data.
+- Run the repository's lint, type-check and test commands in CI. Treat coverage as a diagnostic signal; choose a merge threshold only when you can explain what it protects.
 ---
 
 # 🚀 PHASE 7 — Advanced Backend: Caching, Real-Time & Background Jobs
-**Week 10 · ~40–50 hrs**
+**Week 10 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Choose one caching, real-time or background-job problem and demonstrate its freshness, retry, cancellation or reconnect behavior.
 
 ## 🧠 Concepts to Master
 
@@ -300,24 +268,19 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Rate Limiting | Token bucket, leaky bucket, fixed/sliding window — Redis implementations |
 | API Versioning | URL versioning (`/v1/`), header versioning, deprecation strategy, backward compatibility |
 
-## 🏆 Week 10 Project: Real-Time Collaboration Platform
-- **Socket.IO + Redis adapter**: Multi-server WebSocket rooms — when server A sends, server B clients receive
-- **FastAPI WebSockets**: Same server in Python — compare latency and developer experience
-- **Caching**: Cache-aside pattern for expensive DB queries. Event-driven invalidation when data changes
-- **Background jobs**: Celery (Python) + BullMQ (Node.js) — email queue, thumbnail generation, report generation
-- **Rate limiting**: Redis sliding window — 100 req/min per user, 20 WS connections per server
-- **Pagination**: Cursor-based pagination on a feed with 100K+ items — measure vs offset with `EXPLAIN ANALYZE`
-- **API versioning**: `/v1/` and `/v2/` running simultaneously. `/v2/` has a breaking schema change
-- **Load test**: Use [k6](https://k6.io/) to send 1000 concurrent WebSocket connections. Document breaking points + fixes
-
+## 🏆 Week 10 Project: One Asynchronous Workload
+- Choose one feature: a background report job, a live update feed, or a cache for a measured expensive read.
+- Define the behavior when work is slow, retried, cancelled, stale or disconnected, as applicable to your choice.
+- Implement only the infrastructure needed for that behavior. For example, use one queue and show retry plus duplicate handling, or use one WebSocket endpoint and show reconnect behavior.
+- Measure with a small, repeatable workload and document the environment and observed limits; avoid arbitrary concurrency targets.
 ---
 
 # 📨 PHASE 8 — Event-Driven Architecture & Message Queues
-**Week 11 · ~35–45 hrs**
+**Week 11 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Trace one message through a broker-backed workflow and show how duplicate delivery and failed processing are handled.
 
 ## 🧠 Concepts to Master
 
@@ -334,24 +297,20 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Observability | Consumer lag monitoring, queue depth alerts, DLQ monitoring, Kafka UI |
 | When to Use What | Kafka vs RabbitMQ vs BullMQ vs Redis Streams — trade-offs for each workload |
 
-## 🏆 Week 11 Project: Event-Driven Order Processing System
-- **Kafka topics**: `order-created`, `order-paid`, `order-shipped`, `order-delivered` — full lifecycle as events
-- **Python consumer**: `inventory-service` consumes `order-created`, decrements stock, publishes `inventory-updated`
-- **Node.js consumer**: `notification-service` consumes all events, sends appropriate email/push notifications
-- **DLQ**: Failed events routed to `order-dlq`. Admin endpoint to inspect and replay DLQ messages
-- **Consumer groups**: Multiple notification consumers in same group — only one processes each event
-- **Schema**: Avro or JSON Schema for event contracts — prevents schema drift between producers
-- **RabbitMQ**: Rebuild notification service with RabbitMQ fanout exchange — compare DX and trade-offs
-- **Monitoring**: Kafka consumer lag dashboard. Alert if consumer group is >1000 messages behind
-
+## 🏆 Week 11 Project: Reliable Message Consumer
+- Choose one broker that you can run locally and send a small domain event through a producer and consumer.
+- Make the consumer idempotent so a repeated delivery does not repeat the business effect.
+- Demonstrate one failed message, a bounded retry policy and a dead-letter or manual recovery path supported by the chosen broker.
+- Version the event contract and document what happens when an older consumer receives a newer optional field.
+- Add a basic health or lag signal if your setup exposes one. A second broker is an optional comparison, not a parallel rebuild.
 ---
 
 # 🏗️ PHASE 9 — System Design, Architecture & Scalability
-**Weeks 12–13 · ~55–65 hrs**
+**Weeks 12–13 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Design one system from stated requirements, identify its important bottlenecks and failure modes, and prototype one high-risk assumption.
 
 ## 🧠 Concepts to Master
 
@@ -368,34 +327,23 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Interview Framework | Requirements, capacity estimation, API design, component design, deep dive |
 | Real Systems | URL shortener, Twitter feed, WhatsApp, YouTube, Uber, Rate Limiter, Notification System |
 
-## 🏆 Weeks 12–13 Project: Design & Prototype 5 Systems
+## 🏆 Weeks 12–13 Project: One System Design Case Study
+Choose one system from the list above, or use a problem relevant to your own work. State the users, core requirements and a plausible workload before selecting components.
 
-**Build these — don't just design them. Prototypes reveal what diagrams hide.**
-
-1. **URL Shortener** — Hash collision handling, analytics, custom domains, 100M URLs. Build fully
-2. **Rate Limiter Service** — 5 algorithms implemented in Python + Node.js. Redis-backed. Distributed
-3. **Twitter/X Feed** — Fan-out on write vs read design doc, Redis caching prototype, celebrity problem
-4. **Notification System** — Multi-channel (email/SMS/push), Kafka fan-out, template engine, delivery tracking
-5. **File Storage (S3-like)** — Chunked uploads design, deduplication, CDN integration — architecture doc only
-
-**Each system must have:**
-- Architecture diagram (use [Excalidraw](https://excalidraw.com/) or [draw.io](https://app.diagrams.net/))
-- API design
-- Database schema
-- Capacity estimates (QPS, storage, bandwidth)
-- 3 failure scenarios and how your design handles each one
-- Trade-off decisions documented in README
-
----
-
+Deliver:
+- A readable architecture sketch and one important API or event contract.
+- A rough capacity estimate with assumptions and units; precision matters less than explaining the estimate.
+- Two meaningful failure scenarios, the expected behavior and the trade-offs you accepted.
+- A small prototype of the riskiest part, such as key generation, feed fan-out or retry behavior.
+- A short decision record that distinguishes what you measured from what you assumed.
 ---
 
 # 🐳 PHASE 10 — DevOps, Cloud & Production Infrastructure
-**Week 14 · ~40–50 hrs**
+**Week 14 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Package and run the service reproducibly, explain its configuration and health checks, and document a safe rollback or recovery step.
 
 ## 🧠 Concepts to Master
 
@@ -412,24 +360,20 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 | Observability | Three pillars: logs, metrics, traces. OpenTelemetry distributed tracing basics |
 | Infrastructure as Code | Terraform basics — managing infrastructure reproducibly |
 
-## 🏆 Week 14 Project: Full Production Deployment Stack
-- **Dockerize**: Multi-stage Dockerfile for both FastAPI and Express apps. Final image under 200MB
-- **Docker Compose**: `compose.yaml` with app + postgres + redis + nginx. One command to start all
-- **GitHub Actions CI**: lint → test (80%+ coverage gate) → build Docker image → push to GHCR
-- **GitHub Actions CD**: Auto-deploy to Render/Railway on successful merge to `main`
-- **Nginx**: Reverse proxy to both Python and Node APIs. SSL termination. WebSocket proxy config
-- **Kubernetes**: Deploy same stack to local `minikube` — Deployment, Service, ConfigMap, Ingress, HPA
-- **Monitoring**: Prometheus scraping app metrics. Grafana dashboard with request rate, error rate, p99 latency
-- **Alerts**: Slack/Discord alert if error rate > 5% or p99 latency > 2s for 5 consecutive minutes
-
+## 🏆 Week 14 Project: Reproducible Deployment
+- Package your primary service in a multi-stage image and explain which build artifacts are needed at runtime.
+- Add a Compose setup for the service and only its required dependencies; document configuration, readiness and persistent data.
+- Add CI for linting, type checking, focused tests and an image build. Publish or deploy only if that is useful for your goal.
+- Treat Kubernetes as an optional orchestration extension after the Compose workflow is reproducible locally.
+- Define one useful service-level signal and an alert or recovery action based on an explicit user impact or service objective. Derive thresholds from the workload instead of copying arbitrary values.
 ---
 
 # 🤖 PHASE 11 — AI/LLM Backend Integration & AI Engineering
-**Week 15 · ~35–45 hrs**
+**Week 15 (suggested)**
 
 ## Learning outcome
 
-Implement the ideas in this phase, test normal and failure behavior, and explain the trade-offs before moving on.
+Build a bounded model-backed feature, evaluate its outputs against representative cases, and explain its privacy, cost and failure controls.
 
 ## 🧠 Concepts to Master
 
@@ -437,55 +381,39 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 |-----------|----------|
 | LLM Fundamentals | Tokens, context windows, temperature, system prompts, completion vs chat APIs, model selection |
 | API Integration | OpenAI, Anthropic, Google APIs — chat completions, function calling, streaming, embeddings |
-| LangChain | Chains, prompts, memory, agents, tools, LCEL (LangChain Expression Language), callbacks |
+| Application libraries (optional) | Learn an orchestration library only when it solves a real integration need; understand provider calls, state and failure behavior first |
 | RAG Pipeline | Document loading, text chunking strategies, embedding models, similarity search, reranking |
 | Vector Databases | `pgvector` (PostgreSQL), Pinecone, Chroma, FAISS — indexes, namespaces, metadata filtering |
-| AI Backend Patterns | Semantic caching, rate limiting LLM calls, cost tracking, async streaming with FastAPI SSE |
-| LangGraph | Stateful agents, conditional routing, human-in-the-loop, multi-agent orchestration |
-| Production AI | Prompt injection defense, output validation with Pydantic, LangSmith observability |
+| AI Backend Patterns | Rate limits, cost accounting, streaming, cancellation, and cache authorization/freshness boundaries |
+| Agent workflow libraries (optional) | State, conditional steps and human approval; add multi-agent orchestration only if requirements justify it |
+| Production AI | Prompt-injection risk reduction, output validation, privacy-aware tracing and explicit tool permissions |
 | AI Agents | Tool use, function calling, ReAct pattern, planning agents, MCP (Model Context Protocol) |
 | LLMOps | Evaluation frameworks, prompt versioning, A/B testing prompts, cost monitoring |
 
-## 🏆 Week 15 Project: Production AI Search & Assistant API
-- **RAG API**: FastAPI endpoint that indexes documents (PDF/text) into `pgvector`, answers questions with source citations
-- **Chunking comparison**: Implement 3 strategies — fixed-size, semantic, recursive character. Measure retrieval quality
-- **Streaming**: Async LLM responses via FastAPI `StreamingResponse` + SSE — users see tokens as they generate
-- **Semantic cache**: Redis cache for similar queries (cosine similarity threshold) — reduce API costs significantly
-- **Multi-model**: Support OpenAI + Anthropic. User selects model. Same interface, different backends
-- **LangGraph agent**: Research agent with tools — web search, Python REPL, document search, calculator
-- **Security**: Prompt injection protection, output content filtering, PII detection before DB storage
-- **Observability**: LangSmith tracing on every LLM call — latency, token usage, cost dashboard
-
+## 🏆 Week 15 Project: Bounded Document Search
+- Index a small, non-sensitive document set and build an endpoint that returns an answer with the retrieved source passages.
+- Create a small evaluation set with expected supporting documents. Inspect retrieval misses and unsupported answers before tuning chunking or ranking.
+- Add streaming or cancellation if it improves the client experience; test disconnect and provider timeout behavior.
+- Use an explicit server-side model allowlist, authentication and per-user limits. Never accept provider credentials from clients or expose an unrestricted shell/Python tool.
+- Treat prompt-injection defenses as risk reduction, not a guarantee. Keep retrieved text untrusted, constrain tools, validate outputs and require confirmation for consequential actions.
+- Record representative latency, token/cost estimates and quality failures. Cache only if you can preserve tenant authorization and freshness.
 ---
 
 # 💼 PHASE 12 — Portfolio, Career & Interview Preparation
-**Week 16 · ~50–60 hrs**
+**Week 16 (suggested)**
 
-## 🏗️ The 5 Projects You Must Ship
+## 🏗️ Capstone Menu
+Choose one project that matches your learning goal: a small authenticated API, an order workflow, a real-time feature, a system-design prototype or a bounded AI search feature. Build it deeply enough to explain its constraints; do not attempt to ship every option.
 
-| # | Project | Key Concepts Demonstrated | Stack |
-|---|---------|--------------------------|-------|
-| P1 | **Auth Microservice** | JWT+refresh, bcrypt, OAuth2 Google, RBAC, Redis blacklist, rate limiting, OWASP audit | FastAPI + PostgreSQL + Redis |
-| P2 | **E-commerce REST API** | CRUD, file uploads, background jobs, 85%+ tests, Swagger, CI/CD, deployed | Node.js + MongoDB + BullMQ |
-| P3 | **Real-Time Chat** | WebSockets, Redis pub/sub multi-server, Kafka event stream, cursor pagination | FastAPI + WebSockets + Kafka |
-| P4 | **System Design Docs** | 5 designed systems: URL shortener + Rate Limiter built, 3 design documents | Python + Node + diagrams |
-| P5 | **AI Search API** | RAG pipeline, pgvector, LangGraph agent, LangSmith observability, streaming | FastAPI + LangChain + pgvector |
+A useful capstone includes:
+- A README with purpose, prerequisites, setup, run, test and reset instructions.
+- A diagram or written architecture sketch, plus the most important data or API contract.
+- Tests for the core success path and meaningful failure cases.
+- A short explanation of security boundaries, operational assumptions and known limitations.
+- Reproducible local execution. A public deployment is optional and should fit your privacy and budget constraints.
 
-**Every project must have:**
-- Live deployed URL (Railway, Render, or cloud)
-- README with: what it does, architecture diagram, key technical decisions, how to run locally
-- Architecture diagram (Excalidraw or draw.io)
-- Database schema diagram
-- API documentation (Swagger / Postman collection)
-- Clear list of what you'd improve with more time
-
-## 🏆 Week 16 Final Sprint
-- **Portfolio polish**: Clear README for every project. Architecture diagrams. Live URLs. Decision docs
-- **System design mocks**: 2 timed 45-min sessions on Pramp or interviewing.io. Record. Watch back
-- **DSA sprint**: Complete NeetCode 150 remaining problems. Aim for 120/150 minimum
-- **GitHub profile**: Green squares, pinned repos, profile README with your stack and journey
-- **Resume**: 1 page. Each project: what you built, key technical choices, measurable impact
-- **Blog post**: Write about one technical challenge you solved — this gets you noticed in hiring
-- **Network**: Comment on engineering blog posts. Answer Stack Overflow questions in your areas
-
+## 🏆 Week 16 Review
+- Make the selected project reproducible and easy to review; include evidence for the decisions you made.
+- If interviewing is a goal, practice explaining one design and revisit DSA problems you previously found difficult.
+- Optional career work: resume, portfolio, article or mock interview. Choose only the activities that serve your next step.
 ---
