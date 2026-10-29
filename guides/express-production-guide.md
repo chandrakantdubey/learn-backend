@@ -865,7 +865,7 @@ browser
 → application session
 ```
 
-Protect the flow with appropriate `state`, PKCE, redirect URI validation, issuer validation, and nonce handling where applicable.
+Use Authorization Code with PKCE, exact registered redirect-URI matching and a unique `state` value to bind the response to the initiating transaction. Validate the issuer and OIDC nonce where applicable. Public clients must use PKCE, and confidential clients should also use it. Avoid the Implicit and Resource Owner Password Credentials grants; follow [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html). For browser-executed OAuth clients, use the architecture and token-handling guidance in [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017.html).
 
 Do not implement protocol cryptography yourself.
 

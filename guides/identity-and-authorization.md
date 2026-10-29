@@ -29,6 +29,12 @@ For every route, ask separately: may this principal call this function? May they
 
 Select the smallest approach that fits clients and revocation needs. Avoid rolling your own password reset, token signing, OAuth or session cryptography. Store passwords only as salted, deliberately expensive password hashes using a maintained library and current guidance; never encrypt a password for later recovery or log credentials.
 
+## OAuth and OIDC flow decisions
+
+Use a maintained protocol library and identity provider rather than implementing OAuth or token verification yourself. For the authorization-code flow, public clients must use PKCE; confidential clients should use it as well. Require exact registered redirect-URI matching and bind each authorization response to its initiating transaction with PKCE or a unique `state` value. For OIDC, validate the issuer and nonce as required by the selected flow. Avoid the Implicit grant and the Resource Owner Password Credentials grant.
+
+A browser app that directly acts as an OAuth client is a public client with browser-specific token risks. Compare that design with a backend-for-frontend or a server-owned application session using [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017.html); the right choice depends on the client and threat model. None of these architectures removes the need for server-side resource authorization.
+
 ## Enforce authorization near the data
 
 Derive the principal from a verified credential, then scope resource lookup or mutation to the principal's permissions. For a tenant-owned object, prefer a query constrained by both object identifier and authorized tenant/owner, and return a deliberate not-found or forbidden outcome according to the API's disclosure policy. Do not rely on client-supplied `userId`, `tenantId`, role or ownership fields as proof.
@@ -67,3 +73,5 @@ Show the access matrix, the server-side enforcement points and tests proving bot
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
+- [RFC 9700: OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html)
+- [RFC 10017: OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017.html)

@@ -16,6 +16,8 @@ Use these primary references alongside the repository notes. Check the selected 
 - [PostgreSQL documentation](https://www.postgresql.org/docs/current/) — SQL, transactions, indexes, locking and operations.
 - [OWASP API Security Project](https://owasp.org/projects/api-security-project) and [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) — API risks and practical application-security controls.
 - [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) — federated authentication protocol specification.
+- [RFC 9700: OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html) — current OAuth security guidance, including redirect-based flows, PKCE and deprecated grants.
+- [RFC 10017: OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017.html) — browser-client architecture patterns, token risks and implementation requirements.
 - [AWS transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) — database-to-message consistency and duplicate handling.
 - [RabbitMQ acknowledgements and publisher confirms](https://www.rabbitmq.com/docs/confirms) — concrete broker delivery and confirmation behavior.
 - [OpenTelemetry documentation](https://opentelemetry.io/docs/) — traces, metrics, logs and instrumentation.
