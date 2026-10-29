@@ -898,6 +898,7 @@ for await (const chunk of req) {
   size += chunk.length;
 
   if (size > MAX_BODY) {
+    // This closes the request stream/socket; the client may not receive a 413.
     req.destroy();
     throw new Error('request body too large');
   }
@@ -907,6 +908,8 @@ for await (const chunk of req) {
 
 const body = Buffer.concat(chunks).toString('utf8');
 ```
+
+This is a bounded-buffer teaching example, not a complete HTTP rejection policy. Node destroys a readable stream when a `for await...of` loop exits early through `throw`, `break` or `return`. Do not assume you can catch the error afterward and still send a clean response on that connection. A production handler must coordinate the limit response and connection cleanup with its framework or HTTP server, and the proxy should enforce a compatible limit. Count bytes actually read; `Content-Length` can be checked early but is not a substitute for streaming enforcement. Keep request timeouts finite as well.
 
 For very large data, stream directly to the destination instead of buffering.
 
@@ -1047,6 +1050,8 @@ async function readJson(req, maxBytes = 1_000_000) {
 }
 ```
 
+This helper has the same early-stream-destruction behavior when the limit is exceeded. It also leaves HTTP error mapping and malformed-JSON handling to its caller. Use a framework parser with a configured limit or a deliberately designed bounded parser in a real handler; define how it rejects an oversized request and closes or drains the connection.
+
 This solves parsing, not validation.
 
 After parsing:
@@ -1180,9 +1185,9 @@ database timeout
 shutdown timeout
 ```
 
-A single 30-second number does not necessarily solve all of these.
+A single 30-second number does not necessarily solve all of these. On Node's HTTP server, `headersTimeout` bounds receipt of complete headers, `requestTimeout` bounds receipt of the full incoming request, and `keepAliveTimeout` bounds idle time after a response while waiting for another request. These are different from deadlines for database or outbound HTTP work.
 
-Set timeouts according to the operation and overall request deadline.
+Set non-zero inbound limits and downstream deadlines according to the operation and overall request budget. Node defaults and behavior can change between releases, so check the [HTTP server API documentation](https://nodejs.org/api/http.html) for the runtime you deploy. A proxy timeout should be compatible with the application's request budget.
 
 ## 48. AbortController
 
