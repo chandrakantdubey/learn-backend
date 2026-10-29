@@ -4,6 +4,21 @@
 >
 > **This document intentionally does not teach web-server construction.** HTTP servers, routing, request/response handling, reverse proxies, WebSockets, SSE, and framework-specific web APIs belong in the web-server/Express material. This file is about understanding Node.js as a runtime and systems programming platform.
 
+## Guide map
+
+Follow the [16-week learning plan](../curriculum/16-week-learning-plan.md) for a paced path. Use these links to jump to a system boundary in this long reference:
+
+- **Runtime and scheduling:** [runtime model](#1-what-nodejs-actually-is), [V8](#2-v8-the-javascript-engine), [libuv](#4-libuv), [event loop phases](#8-event-loop-phases), [microtasks](#9-microtasks-and-promise-continuations), [blocking APIs](#11-blocking-vs-non-blocking-apis).
+- **Async work and errors:** [promises](#13-promises), [concurrent work](#15-sequential-vs-concurrent-work), [error propagation](#16-error-propagation), [cancellation](#52-abortcontroller-and-cancellation), [deadlines](#53-timeouts-and-deadlines).
+- **Modules and application setup:** [modules](#18-modules), [CommonJS and ESM](#19-commonjs-vs-esm), [module resolution](#20-module-resolution-and-package-boundaries), [dependencies](#22-dependency-management), [configuration](#23-environment-and-configuration).
+- **Processes and resources:** [process lifecycle](#24-process-identity-and-lifecycle), [graceful shutdown](#26-graceful-shutdown), [child processes and workers](#29-worker-threads-vs-child-processes), [resource leaks](#45-resource-leaks).
+- **Buffers, streams and files:** [buffers](#30-buffers-binary-data-in-node), [streams](#34-streams-the-core-node-io-abstraction), [backpressure](#39-backpressure), [`pipeline()`](#40-pipeline), [safe filesystem boundaries](#47-safe-filesystem-boundaries), [streaming CLI](#51-building-a-streaming-cli).
+- **Memory and performance:** [memory model](#57-memory-heap-vs-external-memory), [memory leaks](#59-diagnosing-memory-leaks), [event-loop latency](#60-event-loop-latency), [measurement](#62-performance-measurement), [profiling](#63-profiling).
+- **Testing and concurrency:** [built-in test runner](#67-testing-with-the-built-in-test-runner), [real I/O tests](#69-test-real-io-when-it-matters), [race conditions](#70-concurrency-and-race-conditions), [resource limits](#71-resource-limits).
+- **Security and production:** [process boundaries](#73-security-process-and-runtime-boundaries), [supply-chain security](#74-dependency-and-supply-chain-security), [failure modes](#76-common-node-failure-modes), [production architecture](#77-a-production-node-process-architecture), [labs](#79-practical-labs), [checklist](#80-production-checklist), [official references](#82-official-nodejs-references).
+
+For HTTP server construction, use the [raw Node.js web server guide](node-http-server-guide.md) or the [Express production guide](express-production-guide.md).
+
 ---
 
 ## 1. What Node.js Actually Is
