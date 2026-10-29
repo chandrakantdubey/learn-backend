@@ -2,7 +2,7 @@
 
 A project-led route from language fundamentals to a service that can be tested, operated and explained. The week numbers are planning guides, not deadlines. Spend extra time where your evidence is weak.
 
-This plan assumes basic programming familiarity. Keep implementation code in a separate practice repository; this repository contains Markdown study material only.
+This plan assumes basic programming familiarity. Start with the [backend environment setup](../docs/environment-setup.md), then keep implementation code in a separate practice project; this repository contains Markdown study material only.
 
 ## Choose a small, consistent stack
 
