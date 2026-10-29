@@ -30,7 +30,7 @@ HTTP response
 
 The framework does not decide your database model, authentication architecture, business rules, API contracts, observability strategy, or deployment topology. Those remain engineering decisions.
 
-Express 5 requires Node.js 18 or newer. Version-specific behavior should always be checked against the official Express documentation when upgrading.
+Express 5 documents Node.js 18 as its minimum, but a minimum compatibility floor is not a production recommendation. Use a release currently in Active or Maintenance LTS, and recheck the official support table when upgrading.
 
 ## 2. First Application
 

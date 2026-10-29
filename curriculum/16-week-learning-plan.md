@@ -268,7 +268,7 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 - Take your Phase 3 Blog API and add complete test suites — target 85%+ coverage
 - **Python**: pytest with DB fixtures (setup/teardown), `TestClient`, `factory_boy` for test data, async testing
 - **Node.js**: Jest + Supertest with `beforeAll/afterAll` DB setup, test factories, coverage report
-- **Both**: Mock ALL external services (email, S3) — tests must never hit real third-party services
+- **Both**: Keep unit tests deterministic with fakes where useful; use local emulators, containers, or provider sandboxes for important integration contracts, never production resources.
 - **Logging**: Structured JSON logging with request ID correlation — every request has a trace ID
 - **Error handling**: Global exception handler returning `{error, code, message, trace_id}` JSON always
 - **CI gate**: GitHub Actions runs tests on every push — merge blocked if coverage drops below 80%
@@ -414,7 +414,7 @@ Implement the ideas in this phase, test normal and failure behavior, and explain
 
 ## 🏆 Week 14 Project: Full Production Deployment Stack
 - **Dockerize**: Multi-stage Dockerfile for both FastAPI and Express apps. Final image under 200MB
-- **Docker Compose**: `docker-compose.yml` with app + postgres + redis + nginx. One command to start all
+- **Docker Compose**: `compose.yaml` with app + postgres + redis + nginx. One command to start all
 - **GitHub Actions CI**: lint → test (80%+ coverage gate) → build Docker image → push to GHCR
 - **GitHub Actions CD**: Auto-deploy to Render/Railway on successful merge to `main`
 - **Nginx**: Reverse proxy to both Python and Node APIs. SSL termination. WebSocket proxy config

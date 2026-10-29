@@ -104,7 +104,7 @@ NODE_ENV=development
 > ⚠️ **Never commit `.env` to git. Always add it to `.gitignore`**
 
 ### Setup Checklist
-- [ ] Language installed (Python 3.12+ or Node 20+)
+- [ ] Language installed (a currently supported Python release or a Node.js Active/Maintenance LTS release; see [official resources](../docs/resources.md))
 - [ ] Code editor ready (VS Code + extensions)
 - [ ] Git configured (`git config --global user.name`)
 - [ ] Database running locally
@@ -1255,11 +1255,11 @@ SELECT * FROM users ORDER BY created_at DESC LIMIT 10 OFFSET 0;
 -- UPDATE
 UPDATE users SET age = 26 WHERE id = 1;
 UPDATE users SET role = 'admin' WHERE email = 'alice@example.com';
--- ⚠️ Always use WHERE clause on UPDATE
+-- For targeted updates, verify the WHERE predicate first; broad updates require explicit intent
 
 -- DELETE
 DELETE FROM users WHERE id = 3;
--- ⚠️ Always use WHERE clause on DELETE
+-- For targeted deletes, verify the WHERE predicate first; full-table removal is a separate operation
 TRUNCATE TABLE users RESTART IDENTITY; -- reset auto-increment
 ```
 
@@ -2545,7 +2545,7 @@ logger.info({ userId, action: 'password_changed' }, 'Security event');
 - ✅ Don't expose stack traces or internal details in production
 - ✅ Log errors with enough context (requestId, userId, path)
 - ✅ Use log levels appropriately — don't log everything at ERROR
-- ✅ Never use `console.log` in production — use structured logger
+- ✅ Use structured logging for application events; avoid ad-hoc logs and redact sensitive fields
 - ✅ Don't ignore errors — always handle or re-throw
 
 ---
@@ -3682,7 +3682,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--worker
 
 ## Dockerfile — Node.js
 ```dockerfile
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 WORKDIR /app
 COPY package*.json ./
 
@@ -3706,7 +3706,7 @@ CMD ["node", "dist/app.js"]
 
 ## Docker Compose
 ```yaml
-# docker-compose.yml
+# compose.yaml
 version: '3.8'
 
 services:
@@ -3730,7 +3730,7 @@ services:
         condition: service_healthy
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_DB: myapp
       POSTGRES_USER: postgres
@@ -3746,7 +3746,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     ports:
       - "6379:6379"
     volumes:
@@ -3841,7 +3841,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: test_db
@@ -3849,7 +3849,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 10s
 
       redis:
-        image: redis:7
+        image: redis:8
         ports: ['6379:6379']
         options: --health-cmd "redis-cli ping" --health-interval 10s
 
