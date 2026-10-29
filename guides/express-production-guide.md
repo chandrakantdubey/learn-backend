@@ -13,7 +13,7 @@ Follow the [16-week learning plan](../curriculum/16-week-learning-plan.md) for a
 - **Identity and web security:** [authentication](#16-authentication), [authorization](#17-authorization), [cookies](#21-cookies-and-browser-security), [CORS](#22-cors), [SSRF](#41-ssrf), [proxy boundaries](#44-request-smuggling-and-proxy-boundaries).
 - **Persistence and async work:** [database integration](#29-database-integration), [transactions](#31-transactions), [rate limiting](#34-rate-limiting), [idempotency](#35-idempotency), [timeouts and retries](#36-timeouts), [background jobs](#54-background-jobs).
 - **Streaming and realtime:** [streaming responses](#26-streaming-responses), [SSE](#27-server-sent-events), [WebSockets](#28-websockets), [uploads](#24-file-uploads).
-- **Operate and verify:** [health and readiness](#46-health-and-readiness), [graceful shutdown](#47-graceful-shutdown), [performance](#52-performance), [testing](#60-testing-express-applications), [application structure](#65-production-application-structure), [migration](#70-express-4-5-migration), [production checklist](#74-production-checklist).
+- **Operate and verify:** [health and readiness](#46-health-and-readiness), [graceful shutdown](#47-graceful-shutdown), [performance](#52-performance), [testing](#60-testing-express-applications), [application structure](#65-production-application-structure), [migration](#70-express-4-to-5-migration), [production checklist](#74-production-checklist).
 
 ## 1. What Express.js Is
 
@@ -2146,7 +2146,7 @@ Examples:
 
 Do not use ordinary debug logs as your only audit trail when durable auditability is required.
 
-## 70. Express 4 → 5 Migration
+## 70. Express 4 to 5 Migration
 
 Review the official Express 5 migration guide before upgrading.
 
