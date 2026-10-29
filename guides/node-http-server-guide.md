@@ -6,6 +6,17 @@ This guide focuses on Node.js as a server runtime and on the low-level primitive
 
 > **Depth standard:** understand the mechanism → implement it → observe it → understand failure modes → secure it → measure it → operate it under load.
 
+## Guide map
+
+Follow the [16-week learning plan](../curriculum/16-week-learning-plan.md) for a staged course path. Use this guide as a focused reference to Node's transport and runtime behavior.
+
+- **Runtime and scheduling:** [runtime model](#1-what-nodejs-is), [event loop](#6-event-loop-mental-model), [async concurrency](#14-sequential-vs-concurrent-async-work), [workers and processes](#17-worker-threads), [memory](#20-memory-model).
+- **I/O and networking:** [streams](#23-streams), [backpressure](#25-backpressure), [filesystem paths](#27-safe-filesystem-paths), [TCP](#28-tcp), [DNS](#30-dns).
+- **HTTP fundamentals:** [HTTP model](#31-http-mental-model), [server creation](#33-creating-an-http-server), [body limits](#35-request-body-limits), [URL parsing](#38-url-parsing), [safe JSON](#41-parsing-json-safely).
+- **Connections and protocols:** [streaming](#42-streaming-requests), [connection lifecycle](#46-connection-lifecycle), [timeouts and cancellation](#47-timeouts), [client disconnects](#49-client-disconnects), [HTTP/2 and TLS](#51-http2), [reverse proxies](#53-reverse-proxies), [WebSockets and SSE](#55-websockets).
+- **Reliability and operations:** [pooling](#60-connection-pooling), [retry design](#62-retry-design), [deadlines](#64-request-deadlines), [shutdown](#65-graceful-shutdown), [readiness](#67-liveness-and-readiness), [observability](#69-observability).
+- **Security and evidence:** [trust boundaries](#74-security-boundaries), [SSRF](#75-ssrf), [HTTP errors](#79-http-error-handling), [testing](#81-testing), [debugging latency](#84-debugging-high-latency), [capacity and deployment](#90-capacity-planning), [security checklist](#93-node-server-security-checklist).
+
 ## 1. What Node.js Is
 
 Node.js is a JavaScript runtime built around V8 with native APIs for operating-system and networking capabilities.
