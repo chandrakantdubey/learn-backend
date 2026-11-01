@@ -2314,3 +2314,9 @@ Every boundary has its own failure mode and security responsibility.
 - Error handling: https://expressjs.com/en/guide/error-handling.html
 - Express 5 migration: https://expressjs.com/en/guide/migrating-5.html
 - Security best practices: https://expressjs.com/en/advanced/best-practice-security.html
+
+## Practice lab: inventory reservation route
+
+Use the [Inventory Reservation API capstone](../projects/01-inventory-reservation-api.md). Implement one reservation command across Express routing, request validation, server-side authorization, a database transaction, an idempotency key, stable errors and request-scoped telemetry. Keep business rules outside route handlers. Then inject a duplicate request, malformed body, unauthorized item ID, database timeout and client disconnect.
+
+**Complete when:** the API contract predicts each result, inventory cannot be reserved twice or become negative under concurrent requests, retries do not duplicate the effect, errors do not expose internals, and a trace or structured log identifies each failure without logging credentials. Use the [official Express references](../docs/resources.md).

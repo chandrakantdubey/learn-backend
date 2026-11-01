@@ -73,3 +73,7 @@ Run `uv run fastapi dev` and open the local address printed in the terminal. Fas
 - Keep the database disposable while learning. Follow the [SQL and PostgreSQL course](https://github.com/chandrakantdubey/learn-sql) when you reach relational modeling; use the [Docker course](https://github.com/chandrakantdubey/learn-docker) if you choose a local container workflow.
 
 Continue with the [16-week learning path](../curriculum/16-week-learning-plan.md) and the [focused backend guides](../guides/README.md). For current framework APIs, consult the [official resource list](resources.md).
+
+## Setup completion check
+
+Choose one stack and verify that its local health endpoint responds, its lockfile reproduces the environment from a clean checkout, and secrets or generated dependency directories are not tracked. Keep the runnable service outside this Markdown-only learning repository.

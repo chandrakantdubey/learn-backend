@@ -2370,3 +2370,9 @@ That is the real Node.js web-server engineering problem.
 - Child Processes: https://nodejs.org/api/child_process.html
 - Process: https://nodejs.org/api/process.html
 - Timers: https://nodejs.org/api/timers.html
+
+## Practice lab: bounded raw HTTP endpoint
+
+In a separate scratch project, build a small `node:http` server with a health route and one JSON command route. Enforce a byte limit while reading the body, validate its shape, propagate an `AbortSignal` to downstream work, apply a request deadline, and drain active connections on `SIGTERM`. Add a deliberately slow client and a client that disconnects mid-request.
+
+**Complete when:** oversized bodies are rejected without unbounded buffering, a disconnected client does not leave useful work running unnecessarily, readiness changes during drain, and every request receives at most one response. Compare the implementation with the [Express production guide](express-production-guide.md) and verify current APIs in the [Node.js documentation](https://nodejs.org/docs/latest/api/).
