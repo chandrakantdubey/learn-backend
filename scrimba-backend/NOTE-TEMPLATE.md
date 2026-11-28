@@ -1,21 +1,24 @@
-# Personal notes and mastery
+# Personal notes and lesson mastery
 
 [Course overview](README.md) · [Lesson checklist](LESSONS.md)
 
-The course chapters and numbered lessons contain prepared explanations, worked examples, exercises and review material. The only empty section in each lesson is **My notes**. Use it for additional observations, not to recreate the lesson.
+Each numbered lesson now contains its teaching material in one place:
 
-## What belongs in My notes?
+1. **Explanation** — key concept, mental model, behavior and engineering context.
+2. **Practice / apply** — a task or question to reinforce understanding.
+3. **Worked example** — lesson-specific commands, code, a concrete scenario or an original challenge contract.
+4. **Expected result / takeaway** — what to observe, why it works, or an important limitation.
+5. **Extended material**, where relevant — complete projects, diagrams, schemas, tests or reference explanations.
+6. **My notes** — the only section reserved for your additional observations.
 
-- An insight that changed your mental model.
-- An edge case, error or debugging outcome from executing an example.
-- An alternative implementation or engineering trade-off.
-- A connection to a project or production incident.
-- A question to investigate, or an answer in your own words.
+Start with the lesson linked from the checklist, rather than reading a separate chapter before it. Short code fragments illustrate a concept and may require variables or setup introduced in neighboring lessons. Use the full lab links from the course overview to assemble runnable applications. Run examples in a disposable local workspace; never put credentials, private data or production resources at risk.
 
-For example, after practicing shell pipelines: `grep` returns status 1 when no lines match; a pipeline with pipefail can therefore fail even though the absence of a match is expected. I will handle that case explicitly in scripts.
+## What to add under My notes
 
-## How to study
+Record a surprising result, a debugging observation, a trade-off, an additional example, a question you want to revisit, or a connection to an existing project. For example:
 
-Read the explanation, recreate the example in the lab, compare your output with the expected result, then test an edge case. Complete the mastery questions without looking at their answers. Mark the lesson in the checklist when you can reproduce the essential behavior. Revisit difficult concepts after 1, 7 and 30 days.
+> Bash's pipefail propagates a failed pipeline stage; grep exits 1 when there are no matching lines, so an empty match is not always a script error. I will distinguish that case from a real read failure.
 
-Do not add credentials, production logs or private customer data. Keep executable code in a separate practice workspace, as required by the repository's Markdown-only policy.
+## Review workflow
+
+Reproduce the example, check the expected behavior, test an edge case and explain the underlying concept without reading. Mark the lesson complete only after doing so. Revisit challenging material after 1, 7 and 30 days. Keep executable lab code outside this Markdown-only repository.

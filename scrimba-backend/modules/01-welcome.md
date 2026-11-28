@@ -2,13 +2,27 @@
 
 [Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
 
-1 lessons. Study the course chapter, then use the numbered lesson explanations and exercises as a detailed topic reference. Only **My notes** is reserved for your additions.
+1 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
-## Course orientation
+### Lesson 001
+
+**Welcome to the Backend Developer Path**
+
+**Explanation.** Backend development connects clients to data and business rules through APIs. Learn the protocol, runtime, persistence, security and delivery layers as one system.
+
+**Practice / apply.** Trace a familiar feature from browser request to database and response; identify what you cannot yet explain.
+
+#### Worked example
+
+```js
+const products = [{id:1,name:'Pen'}]; console.log(products.find(p=>p.id===2) ?? null);
+```
+
+**Expected result / takeaway:** null is a deliberate missing-resource result; an HTTP adapter can translate it into 404.
 
 This is an implementation-first backend course. You will work from the operating-system interface up through network protocols, asynchronous I/O, HTTP servers, persistence, typed application boundaries, security, deployment and algorithms. You can use it without playing any videos.
 
-### Prerequisites and workspace
+#### Prerequisites and workspace
 
 Use a supported Node.js LTS release with built-in fetch, a POSIX-like shell (Bash examples), Git, an editor, a browser and PostgreSQL for the relational labs. Docker is introduced in Module 11. Examples using Express target Express 5; use matching TypeScript declarations. Keep executable exercises in a separate practice workspace; this repository remains Markdown-only. Never put production data or secrets into the exercises.
 
@@ -21,7 +35,7 @@ cd ~/backend-course-labs
 mkdir -p cli http sql express typescript nest security devops dsa
 ```
 
-### What you will build
+#### What you will build
 
 | Stage | Deliverable | Evidence of understanding |
 | --- | --- | --- |
@@ -33,11 +47,11 @@ mkdir -p cli http sql express typescript nest security devops dsa
 | DevOps | Containerized service and delivery plan | Smoke tests, health checks, recovery path |
 | DSA | Tested JavaScript implementations | Correctness, complexity and edge-case reasoning |
 
-### Study method
+#### Study method
 
 Read each module's teaching sections, then follow its numbered lessons. Work the examples in the lab workspace. Record only extra observations in **My notes**. Check off a lesson when you can explain its mechanism and apply it without copying. Finish each module's mastery check before moving on.
 
-### Baseline exercise
+#### Baseline exercise
 
 Write a small program that accepts a product ID, returns a product or a not-found result, and records how long the lookup took. At first, an in-memory array is enough. Later you will put this logic behind HTTP, move storage to SQL, validate inputs, protect access and deploy it. The exercise illustrates that backend engineering is about preserving correctness across changing infrastructure.
 
@@ -51,17 +65,6 @@ console.log(findProduct(2)); // null
 ```
 
 **Mastery check:** Explain the difference between a transport contract, a business rule and a storage invariant. A transport contract defines how clients communicate; business rules determine allowed operations; storage invariants protect durable state even when multiple clients act concurrently.
-
-
-## Numbered lesson guide
-
-### Lesson 001
-
-**Welcome to the Backend Developer Path**
-
-**Explanation.** Backend development connects clients to data and business rules through APIs. Learn the protocol, runtime, persistence, security and delivery layers as one system.
-
-**Example / practice.** Trace a familiar feature from browser request to database and response; identify what you cannot yet explain.
 
 **My notes:**
 

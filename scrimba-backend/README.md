@@ -2,7 +2,7 @@
 
 A standalone, implementation-first Node.js backend course organized around the lesson sequence of the [Scrimba Backend Developer Path](https://scrimba.com/backend-path-c0tbi0l98f). You can study this course entirely from the Markdown files, using a local practice workspace for code.
 
-**Scope:** 12 modules, 617 numbered lesson entries, teaching chapters, worked examples, SQL fixtures, sample implementations, diagrams, exercises, test cases, mastery checks and references. Every original lesson ID is preserved; video durations and preview labels have been removed. The course is independently authored from the supplied syllabus, not an official Scrimba transcript or replacement for its exact proprietary exercise specifications.
+**Scope:** 12 modules, 617 numbered lesson entries, lesson-specific teaching explanations, worked examples, expected results, practice tasks, SQL fixtures, full project implementations, diagrams, test cases, mastery checks and references. Every original lesson ID is preserved; video durations and preview labels have been removed. The course is independently authored from the supplied syllabus, not an official Scrimba transcript or replacement for its exact proprietary exercise specifications.
 
 ## Start here
 
@@ -45,14 +45,51 @@ A standalone, implementation-first Node.js backend course organized around the l
 | DevOps | Docker/Compose, automated CI, compatible schema migration and deployment checks |
 | DSA | Algorithms, interview patterns and 27 independently specified coding exercises with solutions |
 
+## How each lesson is organized
+
+All 617 lessons are individually structured. Open one from the checklist and find the explanation, practical exercise, a worked example, its expected result or takeaway, and **My notes** in the same lesson. Extended teaching material and complete project implementations are attached to the relevant numbered lessons rather than collected in a chapter at the top of a module.
+
+## Direct links to integrated labs and setup
+
+Short lesson examples can be read independently as illustrations. When an example uses a server, schema, class or helper established by the course, use the integrated lab for the complete setup and implementation.
+
+| Lab | Direct lesson link |
+| --- | --- |
+| Course workspace and prerequisites | [001](modules/01-welcome.md#lesson-001) |
+| Shell execution and lab directory | [003](modules/02-command-line-interface.md#lesson-003) |
+| Filesystem practice | [004](modules/02-command-line-interface.md#lesson-004) |
+| Shell log analyzer | [024](modules/02-command-line-interface.md#lesson-024) |
+| Network diagnostic commands | [035](modules/03-web-architecture.md#lesson-035) |
+| Async local mock API | [053](modules/04-async-javascript-and-apis.md#lesson-053) |
+| Browser image loading | [066](modules/04-async-javascript-and-apis.md#lesson-066) |
+| Raw Node project setup | [070](modules/05-nodejs.md#lesson-070) |
+| Node HTTP API, bounded parsing and SSE | [111](modules/05-nodejs.md#lesson-111) |
+| PostgreSQL schema and fixtures | [120](modules/06-databases.md#lesson-120) |
+| Git isolated remote and working clone | [167](modules/07-git-and-github.md#lesson-167) |
+| TypeScript compiler and workspace | [205](modules/08-typescript.md#lesson-205) |
+| Typed order service with tests | [226](modules/08-typescript.md#lesson-226) |
+| Express REST API | [250](modules/09-frameworks.md#lesson-250) |
+| SQLite catalog and frontend | [265](modules/09-frameworks.md#lesson-265) |
+| Session authentication and cart | [288](modules/09-frameworks.md#lesson-288) |
+| TypeScript Express API | [314](modules/09-frameworks.md#lesson-314) |
+| NestJS CRUD app | [335](modules/09-frameworks.md#lesson-335) |
+| Runtime validation middleware | [365](modules/10-cybersecurity.md#lesson-365) |
+| JWT verification and identity flows | [388](modules/10-cybersecurity.md#lesson-388) |
+| Rate limiter implementations and tests | [416](modules/10-cybersecurity.md#lesson-416) |
+| Containerized service and Compose | [425](modules/11-devops.md#lesson-425), [426](modules/11-devops.md#lesson-426), [432](modules/11-devops.md#lesson-432) |
+| CI workflow | [471](modules/11-devops.md#lesson-471) |
+| Continuous delivery and migrations | [489](modules/11-devops.md#lesson-489) |
+| Algorithms library and assertions | [515](modules/12-launching-your-career.md#lesson-515), [526](modules/12-launching-your-career.md#lesson-526), [533](modules/12-launching-your-career.md#lesson-533), [551](modules/12-launching-your-career.md#lesson-551), [560](modules/12-launching-your-career.md#lesson-560) |
+| Original JavaScript challenge contracts and solutions | [561](modules/12-launching-your-career.md#lesson-561) through [615](modules/12-launching-your-career.md#lesson-615) |
+
 ## Study workflow
 
-1. Read the course chapter in the module.
-2. Follow the numbered lessons for focused explanations and practical exercises.
-3. Recreate the worked examples and run their checks in a disposable lab.
-4. Add extra observations under **My notes**. No other lesson fields require you to write content.
-5. Check off the lesson after you understand and can apply it.
-6. Complete the module mastery check and build the [Inventory Reservation API capstone](../projects/01-inventory-reservation-api.md).
+1. Open a numbered lesson from the checklist.
+2. Read its explanation and work through its specific example.
+3. Compare your output with the expected result, then run the practice or test an edge case.
+4. Record only additional observations under **My notes**.
+5. Check off the lesson once you can explain and apply it.
+6. Use the integrated labs and [Inventory Reservation API capstone](../projects/01-inventory-reservation-api.md) to combine concepts.
 
 ## Scope and safety
 

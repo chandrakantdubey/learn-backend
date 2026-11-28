@@ -2,7 +2,7 @@
 
 [Original syllabus](https://scrimba.com/backend-path-c0tbi0l98f) · [Overview](README.md) · [Note-taking guide](NOTE-TEMPLATE.md)
 
-617 numbered lesson entries in the original syllabus order. Read the module's course chapter, then follow the linked lesson explanations and practice examples. Check an entry when you understand the material; add personal observations under **My notes** if useful.
+617 numbered lessons in the original syllabus order. Every link opens the corresponding lesson containing its own explanation, worked example, expected result or takeaway, practical exercise and **My notes**. Project-length code appears in the relevant project/recap lesson, not in a separate chapter above the lessons. Check a lesson when you can explain and apply it.
 
 ## 1. Welcome to the Backend Path
 

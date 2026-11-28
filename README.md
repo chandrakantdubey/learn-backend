@@ -35,5 +35,5 @@ This repository contains Markdown learning material only. Copy examples into a s
 
 ## Standalone Node.js backend course
 
-- [Backend Engineering Course](scrimba-backend/README.md) — 12 complete teaching modules with worked examples, projects, practice tests and 617 numbered lesson entries.
+- [Backend Engineering Course](scrimba-backend/README.md) — 12 teaching modules and 617 individually structured lessons with explanations, worked examples, expected results, exercises and personal notes.
 - [Master lesson checklist](scrimba-backend/LESSONS.md) — track your mastery and personal notes.

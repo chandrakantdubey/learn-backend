@@ -2,11 +2,81 @@
 
 [Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
 
-83 lessons. Study the course chapter, then use the numbered lesson explanations and exercises as a detailed topic reference. Only **My notes** is reserved for your additions.
+83 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
-## Course chapter: backend security from threat model to enforced controls
+### Lesson 336
 
-### 1. Threat modeling and risk
+**Your First Hack!**
+
+**Explanation.** A controlled security exercise illustrates how unintended trust assumptions create exploitable behavior. Work only in a deliberately vulnerable local lab.
+
+**Practice / apply.** Identify the asset, trust boundary and violated invariant.
+
+#### Worked example
+
+```text
+Local lab: a product edit trusts a body-supplied userId. Invariant: only the authenticated owner can edit. Identify the missing server-side ownership check.
+```
+
+**Expected result / takeaway:** This is an authorization flaw; study it only in a deliberately vulnerable, authorized lab.
+
+**My notes:**
+
+### Lesson 337
+
+**Your First Fix!**
+
+**Explanation.** Fix the root cause rather than hiding a symptom; add a regression test for the exploit-shaped input.
+
+**Practice / apply.** Verify legitimate behavior still works and the original bypass is rejected.
+
+#### Worked example
+
+```sql
+UPDATE products SET name=$1 WHERE id=$2 AND owner_id=$3 RETURNING id;
+```
+
+**Expected result / takeaway:** Bind authenticated user ID as $3. Zero affected rows means the caller cannot update that resource or it does not exist.
+
+**My notes:**
+
+## Think Like a Security-Minded Developer
+
+### Lesson 338
+
+**Introduction**
+
+**Explanation.** Security engineering begins with assets, adversaries, entry points and trust boundaries, not a checklist at the end.
+
+**Practice / apply.** Draw a simple app data-flow diagram and mark sensitive data.
+
+#### Worked example
+
+```text
+Assets: user records, credentials, orders, uptime. Entry points: login, API, uploads, webhook. Boundaries: browser→API and API→DB.
+```
+
+**Expected result / takeaway:** List threats against each boundary before choosing controls.
+
+**My notes:**
+
+### Lesson 339
+
+**The STRIDE Threat Model**
+
+**Explanation.** STRIDE classifies spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege.
+
+**Practice / apply.** Identify one threat and mitigation for each category in a login service.
+
+#### Worked example
+
+```text
+S spoof identity; T tamper price; R deny action; I leak record; D exhaust resources; E obtain admin privileges.
+```
+
+**Expected result / takeaway:** Map each threat to mitigation: verified session, server price, audit log, ownership check, quota, least privilege.
+
+#### 1. Threat modeling and risk
 
 Start with assets (credentials, inventory, financial records, availability), actors, entry points, data flows and trust boundaries. STRIDE gives prompts for systematic threat identification. Risk depends on impact and likelihood; prioritize exploitable high-impact flaws and add regression tests.
 
@@ -33,7 +103,171 @@ Worked example: a cart update must not accept the owner ID from the body. The se
 
 Bug triage report: affected endpoint, preconditions, reproduction in your authorized local environment, expected/actual result, impact, severity rationale, root cause, fix and regression test. OWASP Top 10 is a useful risk-awareness list; ASVS gives more detailed verification requirements.
 
-### 2. Input validation, injection and resource safety
+**My notes:**
+
+### Lesson 340
+
+**Potential Threat Modelling**
+
+**Explanation.** Threat modeling systematically explores what could go wrong and ranks risks by likelihood and impact.
+
+**Practice / apply.** List threats to a password-reset flow, proposed controls and remaining risk.
+
+#### Worked example
+
+```text
+Password reset: attacker learns token, replay occurs, or floods email. Controls: random expiring one-time token, atomic consumption, rate limit, generic response.
+```
+
+**Expected result / takeaway:** Document remaining risk even after mitigation.
+
+**My notes:**
+
+### Lesson 341
+
+**Feature-based Threat Modelling**
+
+**Explanation.** Model threats per feature with actors, data flows, assumptions and security requirements.
+
+**Practice / apply.** Threat-model an order cancellation endpoint and derive test cases.
+
+#### Worked example
+
+```text
+Cancel order: authenticated owner + pending state + atomic update. Threat: another account attempts cancellation.
+```
+
+**Expected result / takeaway:** Test correct owner, wrong owner and already-shipped order; each failure has a clear policy.
+
+**My notes:**
+
+### Lesson 342
+
+**Teacher Feature Threat Modelling**
+
+**Explanation.** A teacher/admin feature introduces elevated privileges; authorization must check role and resource scope.
+
+**Practice / apply.** Test that a normal user cannot access administrative operations or another tenant's data.
+
+#### Worked example
+
+```text
+Teacher account may update attendance only for assigned class; student role cannot modify it.
+```
+
+**Expected result / takeaway:** Role and class membership are separate constraints; check both server-side.
+
+**My notes:**
+
+### Lesson 343
+
+**Meet OWASP**
+
+**Explanation.** OWASP provides security guidance including the Top 10 and Application Security Verification Standard. Use it to identify control gaps, not as a complete threat model.
+
+**Practice / apply.** Map one insecure design to relevant verification requirements.
+
+#### Worked example
+
+```text
+ASVS verification: validate inputs, use parameterized queries, enforce access control, configure sessions, avoid leaking errors.
+```
+
+**Expected result / takeaway:** OWASP guidance supports verification; it does not substitute for application-specific threat modeling.
+
+**My notes:**
+
+### Lesson 344
+
+**Bug Triage Demo**
+
+**Explanation.** Bug triage evaluates reproducibility, affected assets, impact, exploitability and urgency.
+
+**Practice / apply.** Write a report for a local missing authorization check with clear impact and remediation.
+
+#### Worked example
+
+```text
+Report: endpoint PATCH /orders/:id; local test user A modifies B's order; expected denial, actual mutation; impact unauthorized state change; fix owner predicate.
+```
+
+**Expected result / takeaway:** Triage records evidence, impact, root cause, remediation and regression test.
+
+**My notes:**
+
+### Lesson 345
+
+**Bug Triage Challenge**
+
+**Explanation.** Prioritize fixes by actual risk, not just category labels.
+
+**Practice / apply.** Rank an exposed credential, cosmetic issue and local validation bug; justify severity and evidence.
+
+#### Worked example
+
+```text
+Case A: exposed production credential. Case B: unauthorized write. Case C: layout glitch.
+```
+
+**Expected result / takeaway:** A/B normally receive higher priority than C; actual severity depends on scope, exploitability and impact.
+
+**My notes:**
+
+### Lesson 346
+
+**All Together Now**
+
+**Explanation.** Integrate threat modeling, verification and remediation into feature delivery.
+
+**Practice / apply.** Add security acceptance criteria and regression tests to a feature PR.
+
+#### Worked example
+
+```text
+PR acceptance: invalid input rejected; unauthorized access denied; no secrets in logs; load bounded; regression tests pass.
+```
+
+**Expected result / takeaway:** Security becomes part of delivery rather than a final scan.
+
+**My notes:**
+
+### Lesson 347
+
+**Outro**
+
+**Explanation.** Review assets, trust boundaries, STRIDE and triage.
+
+**Practice / apply.** Explain one design-level mitigation versus a patch to a single endpoint.
+
+#### Worked example
+
+```text
+Threat → control → test → residual risk. Example: session theft → short expiry + revocation → logout test → stolen token still valid before expiry.
+```
+
+**Expected result / takeaway:** Controls need evidence and explicit residual-risk decisions.
+
+**My notes:**
+
+## Input & Data Safety
+
+### Lesson 348
+
+**Introduction**
+
+**Explanation.** Untrusted input includes request bodies, headers, query strings, files and data from upstream services. Validate at the server boundary.
+
+**Practice / apply.** Inventory inputs for a signup form and classify allowed types and lengths.
+
+#### Worked example
+
+```text
+Inputs: body, query, URL, headers, cookies, files and upstream responses. Treat them all as untrusted until checked.
+```
+
+**Expected result / takeaway:** The trusted application boundary is not the browser or internal network.
+
+#### 2. Input validation, injection and resource safety
 
 Never trust data because it came from a browser, an internal network or another service. Validate type, shape, range, size and allowed keys. Sanitization transforms input; validation accepts/rejects it; output encoding is context-specific. Parameterization separates database values from SQL syntax.
 
@@ -56,7 +290,313 @@ const result = await pool.query(
 
 DoS protection includes request/header/body size limits, query complexity limits, bounded concurrency and bounded memory. Use deadlines and cancellation on upstream calls. A limit on requests per minute is not enough if each allowed request can trigger expensive work.
 
-### 3. Zod: runtime schemas and reusable validation middleware
+**My notes:**
+
+### Lesson 349
+
+**Form project setup**
+
+**Explanation.** Set up a disposable form app with frontend and server-side validation paths.
+
+**Practice / apply.** Test valid input and record what happens when browser validation is bypassed locally.
+
+#### Worked example
+
+```html
+<form id="profile"><label>Name <input name="name" required maxlength="80"></label><button>Save</button></form>
+```
+
+**Expected result / takeaway:** Browser validation improves UX but can be bypassed; validate again on the server.
+
+**My notes:**
+
+### Lesson 350
+
+**Cross-Site Scripting, pt. 1**
+
+**Explanation.** XSS occurs when untrusted data is interpreted as executable browser content. Prefer safe DOM APIs and context-aware encoding.
+
+**Practice / apply.** In a local test, render a string containing markup via textContent and confirm it remains text.
+
+#### Worked example
+
+```js
+const node=document.createElement('div');node.textContent='<b>demo</b>';document.body.append(node);
+```
+
+**Expected result / takeaway:** The literal markup appears as text, not interpreted HTML. Use safe DOM sinks.
+
+**My notes:**
+
+### Lesson 351
+
+**Cross-Site Scripting, pt. 2**
+
+**Explanation.** Stored, reflected and DOM-based XSS differ in where untrusted data enters execution context. CSP is defense in depth, not the primary fix.
+
+**Practice / apply.** Trace user input to HTML rendering and replace unsafe sinks.
+
+#### Worked example
+
+```js
+const output=document.querySelector('#output');output.replaceChildren(document.createTextNode(userInput));
+```
+
+**Expected result / takeaway:** Stored or reflected content remains text even if it contains markup; CSP is additional protection.
+
+**My notes:**
+
+### Lesson 352
+
+**Denial of service**
+
+**Explanation.** Denial of service exploits resource exhaustion; protect CPU, memory, request size, concurrency and external dependencies.
+
+**Practice / apply.** Test modest oversized input locally; implement body-size and timeout limits.
+
+#### Worked example
+
+```js
+app.use(express.json({limit:'16kb'}));const deadline=AbortSignal.timeout(3000);
+```
+
+**Expected result / takeaway:** Oversized JSON should return 413; downstream operations should observe deadlines. Do not generate disruptive traffic.
+
+**My notes:**
+
+### Lesson 353
+
+**SQL Injection, pt. 1**
+
+**Explanation.** SQL injection arises when user input becomes SQL syntax. Use parameterized statements instead of string interpolation.
+
+**Practice / apply.** Compare a bound WHERE email=? with unsafe string concatenation in a disposable fixture.
+
+#### Worked example
+
+```js
+const {rows}=await pool.query('SELECT id FROM users WHERE email=$1',[email]);
+```
+
+**Expected result / takeaway:** Even quote-containing input remains a bound value rather than SQL syntax.
+
+**My notes:**
+
+### Lesson 354
+
+**SQL Injection, pt. 2**
+
+**Explanation.** Bind all data values and allowlist dynamic identifiers such as sort columns. Least-privilege DB roles limit damage.
+
+**Practice / apply.** Test that quote-containing names remain data and cannot change the query.
+
+#### Worked example
+
+```js
+const columns=new Map([['name','name'],['price','price_cents']]);const column=columns.get(sortKey);if(!column)throw Error('Invalid sort');const rows=await pool.query('SELECT id,name FROM products ORDER BY '+column+' LIMIT $1',[20]);
+```
+
+**Expected result / takeaway:** Only a trusted allowlisted identifier is interpolated; data values remain parameterized.
+
+**My notes:**
+
+### Lesson 355
+
+**Zod: Intro**
+
+**Explanation.** Zod defines runtime schemas and parses unknown values into validated typed outputs. It bridges runtime checks and TypeScript.
+
+**Practice / apply.** const schema=z.string().min(1); compare parse and safeParse.
+
+#### Worked example
+
+```js
+import {z} from 'zod';const schema=z.string().min(1);console.log(schema.safeParse('').success,schema.safeParse('Pen').success);
+```
+
+**Expected result / takeaway:** false true. Zod validates actual runtime values.
+
+**My notes:**
+
+### Lesson 356
+
+**Zod: Basic schema**
+
+**Explanation.** Basic schemas constrain primitive values using length, range or format checks.
+
+**Practice / apply.** z.string().trim().min(1).max(100); test empty and oversized strings.
+
+#### Worked example
+
+```js
+const schema=z.string().trim().min(1).max(80);console.log(schema.parse(' Pen '));
+```
+
+**Expected result / takeaway:** Pen; empty or oversized text is rejected.
+
+**My notes:**
+
+### Lesson 357
+
+**Zod: Schema objects**
+
+**Explanation.** Object schemas describe fields, nesting and unknown-key policies. Explicitly choose how extra properties are handled.
+
+**Practice / apply.** z.object({name:z.string(),age:z.number().int().nonnegative()}); validate a malformed object.
+
+#### Worked example
+
+```js
+const person=z.object({name:z.string(),age:z.number().int().nonnegative()}).strict();console.log(person.safeParse({name:'A',age:-1}).success);
+```
+
+**Expected result / takeaway:** false; strict objects also reject unknown keys.
+
+**My notes:**
+
+### Lesson 358
+
+**Zod: Star Wars challenge**
+
+**Explanation.** Practice modeling structured Star Wars-style fixture data with required, optional and enum fields.
+
+**Practice / apply.** Create a schema for a character name and affiliation; test invalid enum values.
+
+#### Worked example
+
+```js
+const character=z.object({name:z.string().min(1),faction:z.enum(['rebel','empire','neutral']),age:z.number().int().min(0).optional()});console.log(character.safeParse({name:'Leia',faction:'rebel'}).success);
+```
+
+**Expected result / takeaway:** true; an unknown faction or negative age fails.
+
+**My notes:**
+
+### Lesson 359
+
+**Zod: Infer type & safeParse**
+
+**Explanation.** z.infer derives a static type from a schema; safeParse returns a discriminated result with success/data or error.
+
+**Practice / apply.** if(result.success) consume(result.data); otherwise handle issues.
+
+#### Worked example
+
+```ts
+const schema=z.object({id:z.number().int()});type Item=z.infer<typeof schema>;const result=schema.safeParse(raw);if(result.success){const item:Item=result.data;console.log(item.id);}
+```
+
+**Expected result / takeaway:** Type narrowing is valid only after successful parsing.
+
+**My notes:**
+
+### Lesson 360
+
+**Zod: Coerce & challenge**
+
+**Explanation.** Coercion converts before validation and can surprise: JavaScript Boolean('false') is true. Prefer explicit input mapping for booleans.
+
+**Practice / apply.** Test z.coerce.number() against blank strings; enforce an appropriate input policy.
+
+#### Worked example
+
+```js
+const schema=z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(100));console.log(schema.parse('12'));
+```
+
+**Expected result / takeaway:** 12 as a number; blanks and '12abc' fail. Boolean('false') is true, so parse booleans explicitly.
+
+**My notes:**
+
+### Lesson 361
+
+**Zod: Errors**
+
+**Explanation.** Validation errors contain issues with paths and codes; translate them into stable, safe client messages.
+
+**Practice / apply.** Test a nested missing field and map its path without exposing stack traces.
+
+#### Worked example
+
+```js
+const parsed=z.object({name:z.string().min(1)}).safeParse({name:''});if(!parsed.success)console.log(parsed.error.issues.map(i=>i.path.join('.')));
+```
+
+**Expected result / takeaway:** The issue path is name; expose safe field-level error information rather than a stack trace.
+
+**My notes:**
+
+### Lesson 362
+
+**Zod: Error param and challenge**
+
+**Explanation.** Customize schema error messages using the installed Zod version's documented API. Keep internal details out of client errors.
+
+**Practice / apply.** Test each validation branch and confirm helpful field-level messages.
+
+#### Worked example
+
+```js
+const name=z.string().trim().min(1,{message:'Name is required'});const r=name.safeParse(' ');if(!r.success)console.log(r.error.issues[0].message);
+```
+
+**Expected result / takeaway:** Name is required; check the installed Zod version for error customization APIs.
+
+**My notes:**
+
+### Lesson 363
+
+**Implement Zod in form**
+
+**Explanation.** Use schema parsing on the server and optionally share compatible rules with the frontend for UX.
+
+**Practice / apply.** Submit a deliberately invalid payload directly to the local API.
+
+#### Worked example
+
+```js
+const formData=new FormData(document.querySelector('#profile'));const parsed=z.object({name:z.string().trim().min(1).max(80)}).safeParse({name:formData.get('name')});
+```
+
+**Expected result / takeaway:** The UI can show field errors before sending; server validation remains mandatory.
+
+**My notes:**
+
+### Lesson 364
+
+**Validation middleware, pt. 1**
+
+**Explanation.** Validation middleware parses request data before the controller, stopping invalid requests with a consistent status.
+
+**Practice / apply.** Implement safeParse and return 400/422 according to your API contract.
+
+#### Worked example
+
+```js
+const validate=schema=>(req,res,next)=>{const r=schema.safeParse(req.body);if(!r.success)return res.status(400).json({error:'Invalid input'});res.locals.input=r.data;next();};
+```
+
+**Expected result / takeaway:** Invalid request stops before controller. Valid parsed values are passed through locals.
+
+**My notes:**
+
+### Lesson 365
+
+**Validation middleware, pt. 2**
+
+**Explanation.** Pass validated data explicitly or through typed locals rather than relying on unchecked req.body.
+
+**Practice / apply.** Test that next is not called for invalid payloads.
+
+#### Worked example
+
+```js
+app.post('/items',validate(itemSchema),(req,res)=>{const item=res.locals.input;res.status(201).json({accepted:item.name});});
+```
+
+**Expected result / takeaway:** Controller consumes parsed data instead of trusting req.body. This demo does not persist yet.
+
+#### 3. Zod: runtime schemas and reusable validation middleware
 
 Install zod and express@5 in a separate TypeScript lab (Module 8 setup). Use a schema as the source of both runtime validation and static types. The code below uses stable Zod APIs and a custom error mapping; check your installed version for customized error options.
 
@@ -108,7 +648,423 @@ app.listen(3000, '127.0.0.1');
 
 Expected behavior: valid positive item quantities pass; unknown keys, invalid nested fields, duplicate product IDs and oversized arrays fail. Missing optional note is valid. Query paid=false becomes boolean false, not true. z.coerce.number() can convert empty string to zero; do not coerce without an explicit input policy. For a character-schema challenge, define an original fixture with name, faction enum and optional bounded age, then reject unknown faction and invalid age using the same pattern.
 
-### 4. Authentication, authorization and identity models
+**My notes:**
+
+### Lesson 366
+
+**New endpoint**
+
+**Explanation.** Every new endpoint has an independent input contract and authorization requirement.
+
+**Practice / apply.** Specify method, fields, limits and error cases before implementing the route.
+
+#### Worked example
+
+```text
+POST /orders: authenticated owner, 1–20 items, each positive integer quantity; invalid input 400, insufficient stock 409, created 201.
+```
+
+**Expected result / takeaway:** Define request contract and invariants before implementing the handler.
+
+**My notes:**
+
+### Lesson 367
+
+**Inline schema**
+
+**Explanation.** An inline schema is fine for a small one-off route; extract it when reused or complex.
+
+**Practice / apply.** Define a create-item object schema close to the route.
+
+#### Worked example
+
+```js
+app.post('/notes',(req,res)=>{const r=z.object({text:z.string().min(1).max(200)}).strict().safeParse(req.body);if(!r.success)return res.sendStatus(400);res.status(201).json({accepted:r.data.text});});
+```
+
+**Expected result / takeaway:** Inline schema is adequate for a tiny local demo; extract reusable contracts as complexity grows.
+
+**My notes:**
+
+### Lesson 368
+
+**Finish endpoint**
+
+**Explanation.** Complete the endpoint by validating, authorizing, invoking domain logic and returning consistent errors.
+
+**Practice / apply.** Test malformed, valid and forbidden requests.
+
+#### Worked example
+
+```js
+const order=await service.create(res.locals.input,req.user.id);return res.status(201).location('/orders/'+order.id).json(order);
+```
+
+**Expected result / takeaway:** Validate and authorize before service call; persistence must enforce stock and ownership constraints.
+
+**My notes:**
+
+### Lesson 369
+
+**Extract schema & infer type**
+
+**Explanation.** Extract schemas into domain/boundary modules and derive types to prevent duplicated contracts drifting.
+
+**Practice / apply.** Export schema and type CreateInput=z.infer<typeof schema>.
+
+#### Worked example
+
+```ts
+export const input=z.object({name:z.string(),quantity:z.number().int().positive()});export type Input=z.infer<typeof input>;
+```
+
+**Expected result / takeaway:** One source of truth for runtime validation and static type; do not duplicate divergent interfaces.
+
+**My notes:**
+
+### Lesson 370
+
+**Build Out schema, pt. 1**
+
+**Explanation.** Expand schemas with nested constraints, enums, optional fields and bounded arrays.
+
+**Practice / apply.** Test each nested path and array length limit.
+
+#### Worked example
+
+```js
+const item=z.object({productId:z.number().int().positive(),quantity:z.number().int().min(1).max(100)}).strict();const order=z.object({items:z.array(item).min(1).max(20)}).strict();
+```
+
+**Expected result / takeaway:** Nested item errors include paths; empty or oversized item arrays are rejected.
+
+**My notes:**
+
+### Lesson 371
+
+**Build out schema, pt. 2**
+
+**Explanation.** Add cross-field refinements only when needed; enforce database-dependent invariants in the service/transaction.
+
+**Practice / apply.** Reject endDate before startDate; test race-sensitive uniqueness separately.
+
+#### Worked example
+
+```js
+const schema=z.object({start:z.number(),end:z.number()}).refine(x=>x.end>=x.start,{message:'End precedes start'});console.log(schema.safeParse({start:5,end:2}).success);
+```
+
+**Expected result / takeaway:** false; cross-field conditions belong in schemas when they do not require DB state.
+
+**My notes:**
+
+### Lesson 372
+
+**Outro**
+
+**Explanation.** Review XSS, injection, resource limits and runtime validation.
+
+**Practice / apply.** Explain why validation alone does not replace output encoding or parameterization.
+
+#### Worked example
+
+```text
+Validation checks shape and constraints; parameterization separates SQL data; output encoding protects browser contexts; authorization checks access.
+```
+
+**Expected result / takeaway:** None of these mechanisms replaces the others.
+
+**My notes:**
+
+## Authentication & Identity
+
+### Lesson 373
+
+**Introduction**
+
+**Explanation.** Identity determines who a caller is; permissions determine what they can do. Authentication models affect revocation, storage and scaling.
+
+**Practice / apply.** Draw the identity flow for a browser and a service client.
+
+#### Worked example
+
+```text
+A user has valid credentials, requests someone else's order, and receives 403.
+```
+
+**Expected result / takeaway:** Authentication succeeded; authorization failed. Identity design is about both boundaries.
+
+**My notes:**
+
+### Lesson 374
+
+**Who you are and what you can do**
+
+**Explanation.** Authentication answers who; authorization answers whether a specific action on a resource is allowed.
+
+**Practice / apply.** Test a valid identity with insufficient permissions.
+
+#### Worked example
+
+```js
+function mayCancel(actor,order){return actor.id===order.ownerId&&order.status==='pending';}
+```
+
+**Expected result / takeaway:** A logged-in nonowner or an already shipped order fails the policy.
+
+**My notes:**
+
+### Lesson 375
+
+**Stateful, Stateless, and Delegated**
+
+**Explanation.** Stateful identity looks up server state, self-contained tokens carry claims, delegated identity involves an external authority. Opaque bearer tokens may still require lookup.
+
+**Practice / apply.** Compare revocation and trust boundaries for each.
+
+#### Worked example
+
+```text
+Session: opaque ID → server store. JWT: verified signed claims. Delegated: trusted authorization server issues token.
+```
+
+**Expected result / takeaway:** Different storage, revocation, and trust dependencies; opaque tokens can also require lookup.
+
+**My notes:**
+
+### Lesson 376
+
+**Stateful identity: Sessions and Cookies**
+
+**Explanation.** Sessions use an opaque identifier in a cookie to retrieve server-side state. Rotate identifiers at authentication and privilege changes.
+
+**Practice / apply.** Inspect Set-Cookie and explain HttpOnly, Secure and SameSite.
+
+#### Worked example
+
+```http
+Set-Cookie: sid=example-placeholder; Path=/; HttpOnly; Secure; SameSite=Lax
+```
+
+**Expected result / takeaway:** Browser sends the cookie on matching requests; server resolves it to session state. Rotate on authentication.
+
+**My notes:**
+
+### Lesson 377
+
+**Stateful Pitfalls (Cookies)**
+
+**Explanation.** Cookie risks include CSRF, insecure transport and broad scope. HttpOnly reduces script access but does not stop CSRF.
+
+**Practice / apply.** Design cookie attributes and a CSRF defense for a state-changing request.
+
+#### Worked example
+
+```text
+Cross-site POST may carry cookies. Defense: CSRF token + appropriate SameSite and origin policy; HttpOnly reduces script reads.
+```
+
+**Expected result / takeaway:** HttpOnly does not prevent CSRF. Secure cookies require HTTPS.
+
+**My notes:**
+
+### Lesson 378
+
+**Stateful Pitfalls (Sessions)**
+
+**Explanation.** Session stores need expiry, revocation, capacity planning and shared access across replicas. Avoid default in-memory stores in production.
+
+**Practice / apply.** Explain what happens after an app restart or when requests hit another replica.
+
+#### Worked example
+
+```text
+Two replicas with independent MemoryStore: login on A, next request on B → session missing. Shared session store → both can resolve it.
+```
+
+**Expected result / takeaway:** Use explicit TTL, revocation and failure policy; avoid local MemoryStore in production.
+
+**My notes:**
+
+### Lesson 379
+
+**Stateful Challenge**
+
+**Explanation.** Practice session creation, validation, rotation and invalidation using a local app.
+
+**Practice / apply.** Verify stale and logged-out sessions cannot access protected routes.
+
+#### Worked example
+
+```text
+Local session exercise: register, login, capture session rotation, fetch /me, logout, then retry /me.
+```
+
+**Expected result / takeaway:** After logout the old session must be rejected; compare cookie and server-side state.
+
+**My notes:**
+
+### Lesson 380
+
+**Stateless Identity: Opaque Bearer Tokens**
+
+**Explanation.** An opaque bearer token is an unstructured credential presented to a resource server; validity may depend on a datastore or introspection.
+
+**Practice / apply.** Trace Authorization: Bearer <token> and compare lookup vs self-contained validation.
+
+#### Worked example
+
+```http
+Authorization: Bearer <opaque-test-token>
+```
+
+**Expected result / takeaway:** Resource server validates token using a trusted store or introspection; token bytes themselves reveal no claims.
+
+**My notes:**
+
+### Lesson 381
+
+**Stateless Pitfalls: Opaque Bearer Tokens**
+
+**Explanation.** Bearer tokens grant whoever possesses them the associated access. Protect transport/storage, scope access and enforce expiry/revocation.
+
+**Practice / apply.** Explain why tokens must not appear in URLs or logs.
+
+#### Worked example
+
+```text
+Bearer token appears in an application log → anyone with access might replay it. Redact tokens; revoke affected token; use narrow scope and expiry.
+```
+
+**Expected result / takeaway:** Treat bearer tokens like credentials, not ordinary identifiers.
+
+**My notes:**
+
+### Lesson 382
+
+**Stateless Identity: JSON Web Tokens**
+
+**Explanation.** JWTs encode claims and are commonly signed, not encrypted. Verify signature, allowed algorithms, issuer, audience and expiry.
+
+**Practice / apply.** Decode a dummy JWT locally; distinguish decoding from verification.
+
+#### Worked example
+
+```js
+const tokenParts='header.payload.signature'.split('.');console.log(tokenParts.length);
+```
+
+**Expected result / takeaway:** 3 segments in a compact signed JWT structure; decoding is not verification and this dummy token is invalid.
+
+**My notes:**
+
+### Lesson 383
+
+**Stateless Pitfalls: JSON Web Tokens**
+
+**Explanation.** JWT pitfalls include long-lived credentials, key rotation, stale permissions and trusting unverified claims. Revocation requires extra design.
+
+**Practice / apply.** Design short access-token lifetime and refresh-token rotation; test wrong audience.
+
+#### Worked example
+
+```text
+JWT checks: expected issuer/audience/algorithm, signature, expiry, subject and required scope. Do not trust token-provided key URLs.
+```
+
+**Expected result / takeaway:** A correct signature alone does not grant access to this resource.
+
+**My notes:**
+
+### Lesson 384
+
+**Stateless Challenge**
+
+**Explanation.** Practice token validation using a trusted library, not custom cryptography.
+
+**Practice / apply.** Test expired, malformed and wrong-audience tokens in a local environment.
+
+#### Worked example
+
+```js
+import {jwtVerify} from 'jose';const {payload}=await jwtVerify(token,key,{issuer:'https://issuer.example.test',audience:'inventory-api',algorithms:['HS256'],requiredClaims:['exp','sub']});
+```
+
+**Expected result / takeaway:** Verify with the trusted key; expired or wrong-audience tokens reject. Check scope afterward.
+
+**My notes:**
+
+### Lesson 385
+
+**Delegated - How OAuth works**
+
+**Explanation.** OAuth 2.0 delegates authorization; OpenID Connect adds identity. Authorization code with PKCE is appropriate for many interactive clients.
+
+**Practice / apply.** Draw client, authorization server, resource server and user; identify access vs ID token.
+
+#### Worked example
+
+```text
+Authorization code + PKCE: client sends challenge; receives code; exchanges code + verifier; receives scoped access token. OIDC adds identity claims.
+```
+
+**Expected result / takeaway:** The resource server consumes access tokens; an ID token is intended for the client.
+
+**My notes:**
+
+### Lesson 386
+
+**Delegated pitfalls**
+
+**Explanation.** Delegated flows require redirect URI checks, state/nonce as appropriate, PKCE and issuer validation. Do not equate OAuth access tokens with login proof.
+
+**Practice / apply.** Threat-model account linking and login CSRF.
+
+#### Worked example
+
+```text
+Redirect URI exact match, state, PKCE, issuer/audience verification and nonce when applicable.
+```
+
+**Expected result / takeaway:** Prevent callback confusion, login CSRF and code interception; use a trusted SDK.
+
+**My notes:**
+
+### Lesson 387
+
+**Delegated Challenge**
+
+**Explanation.** Practice a mock delegated login flow using a trusted identity provider's SDK in a test tenant.
+
+**Practice / apply.** Validate callbacks and handle denied consent and expired tokens.
+
+#### Worked example
+
+```text
+Test provider sandbox: successful login, rejected consent, mismatched state, expired token, invalid issuer.
+```
+
+**Expected result / takeaway:** Failure must not create a logged-in app session; validate callbacks before storing identity.
+
+**My notes:**
+
+### Lesson 388
+
+**Putting the three together**
+
+**Explanation.** Apps may combine external identity, local sessions and service credentials. Document each boundary and trust relationship.
+
+**Practice / apply.** Sketch OIDC login creating an application session and separate downstream API tokens.
+
+#### Worked example
+
+```text
+External OIDC identity → local app session → authorized API; separate workload credentials for downstream services.
+```
+
+**Expected result / takeaway:** Keep user/session and service identities distinct; verify every trust boundary.
+
+#### 4. Authentication, authorization and identity models
 
 | Model | Server checks | Strengths | Trade-offs |
 | --- | --- | --- | --- |
@@ -167,7 +1123,541 @@ sequenceDiagram
 
 Authorization policies should deny by default and use resource-level checks. Example: allow an owner to modify their own order only if the order is pending; allow a support role to view but not alter payment details. Apply both role and object/state constraints; validate tenant scope in every relevant query.
 
-### 5. Rate limiting algorithms with worked implementations
+**My notes:**
+
+### Lesson 389
+
+**How to choose**
+
+**Explanation.** Choose based on client type, revocation requirements, scaling, trust boundaries and operational capacity.
+
+**Practice / apply.** Compare server-side sessions for web apps with scoped service tokens.
+
+#### Worked example
+
+```text
+Browser shop: session + CSRF. Machine service: scoped short-lived token. Enterprise SSO: OIDC + local policy.
+```
+
+**Expected result / takeaway:** Choose by client type, revocation and trust requirements rather than fashion.
+
+**My notes:**
+
+### Lesson 390
+
+**The "right" identity model challenge**
+
+**Explanation.** There is no universally correct identity model; assess threat model, usability and reliability.
+
+**Practice / apply.** Select identity approaches for a web shop, mobile app and internal service; justify trade-offs.
+
+#### Worked example
+
+```text
+Scenario: revoke employee access immediately across replicas. Compare central session lookup and short-lived JWT with revocation strategy.
+```
+
+**Expected result / takeaway:** A self-contained JWT can remain valid until expiry unless a revocation mechanism/policy intervenes.
+
+**My notes:**
+
+### Lesson 391
+
+**Outro**
+
+**Explanation.** Review identity, authorization, sessions, bearer tokens, JWT and delegated authorization.
+
+**Practice / apply.** Explain revocation and token theft response for each model.
+
+#### Worked example
+
+```text
+Identity review: verify authentication → check permission and object scope → apply domain invariant → record safe audit event.
+```
+
+**Expected result / takeaway:** A valid token is only one input into authorization.
+
+**My notes:**
+
+## Rate limiting & throttling
+
+### Lesson 392
+
+**Introduction**
+
+**Explanation.** Rate limiting caps accepted requests; throttling controls admission rate, delays or concurrency. Protect shared resources and fair use.
+
+**Practice / apply.** Define per-client and global budgets for a sample API.
+
+#### Worked example
+
+```text
+Per-user quota 100/min; global concurrency cap 20; queue wait <=100ms; downstream timeout 1s.
+```
+
+**Expected result / takeaway:** Rate, concurrency, queue and deadline controls protect different resource dimensions.
+
+**My notes:**
+
+### Lesson 393
+
+**Fixed Window Counter - Theory**
+
+**Explanation.** Fixed-window counters count requests per discrete interval. They are simple but allow boundary bursts.
+
+**Practice / apply.** Show how a 100/min limit can admit almost 200 requests across a window boundary.
+
+#### Worked example
+
+```text
+Limit 2 per 1s: at 998ms accept 2; at 1000ms accept 2 more.
+```
+
+**Expected result / takeaway:** Fixed-window counters can admit nearly twice the limit across a boundary.
+
+**My notes:**
+
+### Lesson 394
+
+**Fixed Window Counter - API setup**
+
+**Explanation.** Set up a local endpoint and deterministic clock for limiter tests.
+
+**Practice / apply.** Test normal requests, burst requests and clock advancement without stressing real services.
+
+#### Worked example
+
+```js
+app.get('/demo',(_,res)=>res.json({ok:true})); // attach limiter middleware before this route
+```
+
+**Expected result / takeaway:** Use a local fixture and deterministic fake-clock limiter tests instead of flooding a service.
+
+**My notes:**
+
+### Lesson 395
+
+**Fixed Window Counter - Create the limiter**
+
+**Explanation.** Increment a counter keyed by client and window; make increment/expiry atomic in distributed stores.
+
+**Practice / apply.** Use a fake clock to verify allowed and rejected requests; avoid unbounded key growth.
+
+#### Worked example
+
+```js
+const limit=new FixedWindow(2,1000);console.log(limit.take(0),limit.take(1),limit.take(2));
+```
+
+**Expected result / takeaway:** First two allowed, third rejected; implementation and tests are linked in this module's final challenge.
+
+**My notes:**
+
+### Lesson 396
+
+**Fixed Window Counter - Headers, pt. 1**
+
+**Explanation.** Expose limit feedback with documented headers; use HTTP 429 when request limits are exceeded.
+
+**Practice / apply.** Verify client-visible remaining budget and status after exhausting a test limit.
+
+#### Worked example
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 2
+Content-Type: application/json
+
+{"error":"Too many requests"}
+```
+
+**Expected result / takeaway:** Retry-After communicates a wait of 2 seconds. Document quota feedback consistently.
+
+**My notes:**
+
+### Lesson 397
+
+**Fixed Window Counter - Headers, pt. 2**
+
+**Explanation.** Retry-After communicates when retrying may be appropriate; reset/remaining values must be consistent with the limiter policy.
+
+**Practice / apply.** Test headers at the exact window boundary and on rejected requests.
+
+#### Worked example
+
+```js
+res.set('Retry-After',String(Math.ceil(result.retryMs/1000)));return res.status(429).json({error:'Too many requests'});
+```
+
+**Expected result / takeaway:** Round wait milliseconds up to seconds; do not return 200 for quota exhaustion.
+
+**My notes:**
+
+### Lesson 398
+
+**Fixed Window Counter - Modify limit challenge**
+
+**Explanation.** Tune limits based on workload and resource cost, not arbitrary numbers.
+
+**Practice / apply.** Change a local limit from 5 to 10 and verify acceptance/rejection counts.
+
+#### Worked example
+
+```js
+const limiter=new FixedWindow(3,1000);console.log([0,1,2,3].map(t=>limiter.take(t).allowed));
+```
+
+**Expected result / takeaway:** [true,true,true,false]; capacity is explicit and testable.
+
+**My notes:**
+
+### Lesson 399
+
+**Fixed Window Counter - Client ID: IP Address**
+
+**Explanation.** IP keys can group unrelated users behind NAT and be spoofed if proxy trust is misconfigured.
+
+**Practice / apply.** Configure trusted proxies precisely; test that arbitrary forwarded headers cannot bypass local limits.
+
+#### Worked example
+
+```js
+// Express: only if the actual reverse-proxy topology is exactly one trusted hop.
+app.set('trust proxy',1);const key=req.ip;
+```
+
+**Expected result / takeaway:** Never enable broad proxy trust without validating topology and ensuring direct access cannot bypass the proxy.
+
+**My notes:**
+
+### Lesson 400
+
+**Fixed Window Counter - Client ID: User ID**
+
+**Explanation.** Authenticated user IDs provide fairer per-user budgets; add a separate anonymous/IP and global budget.
+
+**Practice / apply.** Test two users behind one IP with independent quotas.
+
+#### Worked example
+
+```js
+const key='user:'+req.user.id; // req.user comes from trusted authentication
+```
+
+**Expected result / takeaway:** Two users behind one IP receive separate per-user budgets. Also enforce anonymous/global limits.
+
+**My notes:**
+
+### Lesson 401
+
+**Fixed Window Counter - Client ID: API key / Session ID**
+
+**Explanation.** API keys or session IDs identify callers but must be validated and never logged raw.
+
+**Practice / apply.** Use a safe internal ID for limiter keys and test revoked credentials.
+
+#### Worked example
+
+```js
+const key='api-key:'+authenticatedKey.id; // internal ID, never raw secret
+```
+
+**Expected result / takeaway:** Revoked keys are denied during authentication; use a bounded limiter key store.
+
+**My notes:**
+
+### Lesson 402
+
+**Sliding Window Log - Theory**
+
+**Explanation.** Sliding-window logs store timestamps of accepted requests and prune old entries. They are accurate but memory grows with traffic.
+
+**Practice / apply.** Simulate timestamps within a moving 60-second window.
+
+#### Worked example
+
+```text
+Window 1000ms, limit 2, accepted at 0 and 100. At 999 reject; at 1000 the timestamp at 0 expires.
+```
+
+**Expected result / takeaway:** Sliding log is precise but stores accepted timestamps for each key.
+
+**My notes:**
+
+### Lesson 403
+
+**Sliding Window Counter - Theory, pt. 1**
+
+**Explanation.** Sliding-window counters approximate recent usage using current and previous windows with time weighting.
+
+**Practice / apply.** Compute previousCount × remaining fraction + currentCount.
+
+#### Worked example
+
+```text
+previous=10, current=2, elapsed fraction=0.25; estimate=10×0.75+2=9.5.
+```
+
+**Expected result / takeaway:** Weighted previous-window count approximates traffic near a moving boundary.
+
+**My notes:**
+
+### Lesson 404
+
+**Sliding Window Counter - Theory, pt. 2**
+
+**Explanation.** Approximation trades memory for accuracy near window boundaries. Distributed updates still need atomicity.
+
+**Practice / apply.** Compare estimated count with exact timestamp log on a bursty fixture.
+
+#### Worked example
+
+```js
+const estimate=(prev,current,fraction)=>current+prev*(1-fraction);console.log(estimate(10,2,.25));
+```
+
+**Expected result / takeaway:** 9.5 estimated requests; exact logs can differ depending on event distribution.
+
+**My notes:**
+
+### Lesson 405
+
+**Token Bucket - Theory**
+
+**Explanation.** Token buckets replenish tokens at a rate up to capacity; requests consume tokens, allowing bounded bursts.
+
+**Practice / apply.** Simulate capacity 10, refill 2/sec and request cost 1.
+
+#### Worked example
+
+```text
+Capacity 4, refill 2 tokens/sec. Four simultaneous unit requests pass, fifth fails; 500ms later one token refills.
+```
+
+**Expected result / takeaway:** Capacity controls burst; refill controls sustained rate.
+
+**My notes:**
+
+### Lesson 406
+
+**Token bucket - Game mechanics**
+
+**Explanation.** A game simulation makes burst capacity and refill observable. Keep clock and request events separate from UI.
+
+**Practice / apply.** Advance a fake clock and graph available tokens.
+
+#### Worked example
+
+```js
+const bucket=new TokenBucket(3,1);console.log([0,0,0,0,1000].map(t=>bucket.take(t)));
+```
+
+**Expected result / takeaway:** [true,true,true,false,true]; time is injected for deterministic simulation.
+
+**My notes:**
+
+### Lesson 407
+
+**Token bucket - TokenBucket class**
+
+**Explanation.** Implement TokenBucket with capacity, refill rate, current tokens and last refill timestamp. Use monotonic time when possible.
+
+**Practice / apply.** Refill using elapsed time, clamp capacity, consume only if enough tokens.
+
+#### Worked example
+
+```js
+const tokens=Math.min(capacity,previous+(now-last)*refillPerMs);const allowed=tokens>=cost;
+```
+
+**Expected result / takeaway:** Refill with elapsed time, cap at capacity, deduct only admitted cost.
+
+**My notes:**
+
+### Lesson 408
+
+**Token bucket - How many requests to accept & reject?**
+
+**Explanation.** Acceptance depends on available tokens and request cost. A rejection should not accidentally consume a token unless policy specifies it.
+
+**Practice / apply.** Test a full bucket, empty bucket and partial refill.
+
+#### Worked example
+
+```js
+const bucket=new TokenBucket(2,1);console.log(bucket.take(0),bucket.take(0),bucket.take(0),bucket.take(1000));
+```
+
+**Expected result / takeaway:** true,true,false,true; rejected request does not consume tokens in this policy.
+
+**My notes:**
+
+### Lesson 409
+
+**Token bucket - Modify game parameters**
+
+**Explanation.** Changing capacity and refill rate affects burst tolerance and sustained throughput independently.
+
+**Practice / apply.** Compare capacity 20/refill 2 with capacity 10/refill 5 under identical simulated arrivals.
+
+#### Worked example
+
+```text
+Bucket A: capacity 10, rate 1/s. B: capacity 2, rate 10/s. Initial burst 5: A admits 5; B admits 2.
+```
+
+**Expected result / takeaway:** Burst capacity and sustained refill are independent tuning knobs.
+
+**My notes:**
+
+### Lesson 410
+
+**Leaky Bucket - Theory**
+
+**Explanation.** Leaky bucket smooths output at a fixed rate or models queue drainage; bounded queues prevent infinite waiting.
+
+**Practice / apply.** Compare a burst in token bucket vs a bounded leaky queue.
+
+#### Worked example
+
+```js
+const schedule=new LeakySchedule(100,200);console.log([0,0,0,0].map(t=>schedule.admit(t)));
+```
+
+**Expected result / takeaway:** 0,100,200,null; schedule spaces admissions and rejects when wait exceeds bound.
+
+**My notes:**
+
+### Lesson 411
+
+**Throttling - Middleware setup**
+
+**Explanation.** Throttling middleware may delay or reject requests. Avoid unbounded pending timers and queues, and release resources on abort.
+
+**Practice / apply.** Implement a bounded local queue with a deadline and cancellation.
+
+#### Worked example
+
+```js
+app.use((req,res,next)=>{const wait=schedule.admit(performance.now());if(wait===null)return res.sendStatus(429);const timer=setTimeout(()=>{res.off('close',cancel);if(!res.destroyed)next();},wait);function cancel(){clearTimeout(timer);}res.once('close',cancel);});
+```
+
+**Expected result / takeaway:** Bounded scheduling delay; disconnect clears pending timer. A production queue also needs explicit concurrency and size caps.
+
+**My notes:**
+
+### Lesson 412
+
+**Throttling - Configuration**
+
+**Explanation.** Expose configuration for threshold, delay, maximum queue size and policy. Validate values at startup.
+
+**Practice / apply.** Test zero/negative settings and ensure overload behavior is explicit.
+
+#### Worked example
+
+```js
+const config={intervalMs:100,maxWaitMs:200};if(config.intervalMs<=0||config.maxWaitMs<0)throw Error('Invalid limiter config');
+```
+
+**Expected result / takeaway:** Reject invalid configuration at startup, not on every request.
+
+**My notes:**
+
+### Lesson 413
+
+**Throttling - Delay time**
+
+**Explanation.** Delay may grow with excess usage, but must be capped and coordinated with request deadlines.
+
+**Practice / apply.** Simulate a deterministic delay function and verify maximum wait.
+
+#### Worked example
+
+```js
+const delay=(excess)=>Math.min(200,Math.max(0,excess)*25);console.log(delay(0),delay(3),delay(100));
+```
+
+**Expected result / takeaway:** 0,75,200ms; cap delays below the request deadline.
+
+**My notes:**
+
+### Lesson 414
+
+**Throttling - Combined with rate limiter, pt. 1**
+
+**Explanation.** Combine a hard rejection limit with a softer throttling threshold to protect capacity.
+
+**Practice / apply.** Define ordering so requests cannot evade hard limits by waiting.
+
+#### Worked example
+
+```text
+Order: verify identity → hard quota check → bounded throttle/admission → handler → release resources.
+```
+
+**Expected result / takeaway:** A request over hard quota is rejected immediately; throttling cannot bypass the quota.
+
+**My notes:**
+
+### Lesson 415
+
+**Throttling - Combined with rate limiter, pt. 2**
+
+**Explanation.** Distributed throttling needs shared coordination or an upstream gateway; local limits multiply across replicas.
+
+**Practice / apply.** Compare per-instance limit 100 with a global limit 100 for three instances.
+
+#### Worked example
+
+```text
+Three replicas × 100/min local limit = potentially 300/min aggregate. Shared atomic counter or gateway enforces 100/min global policy.
+```
+
+**Expected result / takeaway:** Coordinate distributed quotas and choose outage behavior; per-instance caps still protect local resources.
+
+#### 6. Middleware, throttling and distributed quotas
+
+A local limiter can key by a verified user ID or trusted network address. Never trust arbitrary X-Forwarded-For; configure trust proxy according to the actual ingress topology. API keys must be authenticated before using the corresponding internal key ID. To avoid unbounded memory, use a bounded cache with expiry or a centralized atomic implementation. A Redis-backed fixed window can increment and set expiration atomically in one script; a shared gateway is often simpler. Decide whether a limiter-store outage fails open or closed based on security and availability requirements.
+
+```js
+// Single-process demonstration: one global budget, no per-user map.
+import { FixedWindow } from './limiters.mjs';
+const globalLimit = new FixedWindow(100,60000);
+export function limitRequests(req,res,next) {
+  const result = globalLimit.take(Date.now());
+  if (!result.allowed) {
+    res.set('Retry-After',String(Math.ceil(result.retryMs/1000)));
+    return res.status(429).json({ error: 'Too many requests' });
+  }
+  res.set('X-RateLimit-Remaining',String(result.remaining));
+  next();
+}
+```
+
+The custom X-RateLimit-Remaining header is explicitly an example contract; use a documented consistent policy and standard headers appropriate to your stack. A 429 communicates client quota exhaustion; 503 can communicate global capacity exhaustion. Retry-After is expressed as seconds or an HTTP date. Clients should back off with jitter and honor the server's retry guidance.
+
+For a delayed throttle, combine a hard rejection limit with a bounded waiting queue. Do not keep unlimited pending requests in memory. Cap wait time below the request deadline, cancel when clients disconnect, and apply concurrency limits around expensive upstream calls. Use separate quotas for anonymous traffic, authenticated users/tenants, and global system capacity. In a replicated service, per-instance limits multiply with replica count unless coordinated.
+
+**My notes:**
+
+### Lesson 416
+
+**Throttling - Final challenge, pt. 1**
+
+**Explanation.** Practice building a combined limiter and throttle with fake-clock tests.
+
+**Practice / apply.** Cover bursts, normal usage, queue full, disconnect and recovery.
+
+#### Worked example
+
+```js
+const fixed=new FixedWindow(2,1000);const scheduled=new LeakySchedule(100,200);const admitted=fixed.take(0).allowed?scheduled.admit(0):null;console.log(admitted);
+```
+
+**Expected result / takeaway:** 0 means immediate admission; use the full limiter implementation and tests below for boundary behavior.
+
+#### 5. Rate limiting algorithms with worked implementations
 
 Rate limiting bounds accepted work. Throttling shapes or delays work. Concurrency caps protect simultaneous resource use. A good overload policy rejects quickly instead of accumulating unlimited waiting requests.
 
@@ -287,30 +1777,43 @@ console.log('Limiter tests passed');
 
 Run node limiters.test.mjs. Expected all assertions pass. The fixed window permits boundary bursts; the sliding log prunes old accepted timestamps; the sliding counter uses weighted previous-window counts; the token bucket refills with elapsed time; the leaky schedule reserves bounded future admission slots.
 
-### 6. Middleware, throttling and distributed quotas
+**My notes:**
 
-A local limiter can key by a verified user ID or trusted network address. Never trust arbitrary X-Forwarded-For; configure trust proxy according to the actual ingress topology. API keys must be authenticated before using the corresponding internal key ID. To avoid unbounded memory, use a bounded cache with expiry or a centralized atomic implementation. A Redis-backed fixed window can increment and set expiration atomically in one script; a shared gateway is often simpler. Decide whether a limiter-store outage fails open or closed based on security and availability requirements.
+### Lesson 417
 
-```js
-// Single-process demonstration: one global budget, no per-user map.
-import { FixedWindow } from './limiters.mjs';
-const globalLimit = new FixedWindow(100,60000);
-export function limitRequests(req,res,next) {
-  const result = globalLimit.take(Date.now());
-  if (!result.allowed) {
-    res.set('Retry-After',String(Math.ceil(result.retryMs/1000)));
-    return res.status(429).json({ error: 'Too many requests' });
-  }
-  res.set('X-RateLimit-Remaining',String(result.remaining));
-  next();
-}
+**Throttling - Final challenge, pt. 2**
+
+**Explanation.** Validate final behavior and client feedback under controlled local load.
+
+**Practice / apply.** Test latency distribution, 429 responses, resource bounds and clean shutdown.
+
+#### Worked example
+
+```text
+Test matrix: empty/full token bucket, window boundary, repeated identity, queue full, disconnect, backend failure, recovery.
 ```
 
-The custom X-RateLimit-Remaining header is explicitly an example contract; use a documented consistent policy and standard headers appropriate to your stack. A 429 communicates client quota exhaustion; 503 can communicate global capacity exhaustion. Retry-After is expressed as seconds or an HTTP date. Clients should back off with jitter and honor the server's retry guidance.
+**Expected result / takeaway:** Check accepted/rejected counts, latency, bounded state and cancellation under controlled local tests.
 
-For a delayed throttle, combine a hard rejection limit with a bounded waiting queue. Do not keep unlimited pending requests in memory. Cap wait time below the request deadline, cancel when clients disconnect, and apply concurrency limits around expensive upstream calls. Use separate quotas for anonymous traffic, authenticated users/tenants, and global system capacity. In a replicated service, per-instance limits multiply with replica count unless coordinated.
+**My notes:**
 
-### 7. Security acceptance checklist and answers
+### Lesson 418
+
+**Outro**
+
+**Explanation.** Review window counters, sliding windows, token/leaky buckets and throttling.
+
+**Practice / apply.** Choose algorithms for login, public API, tenant quota and downstream protection.
+
+#### Worked example
+
+```text
+Login: strict per-account + IP limits. Public API: token bucket. Queue: bounded leaky scheduling. Global overload: concurrency cap and 503.
+```
+
+**Expected result / takeaway:** Choose controls by resource and threat; monitor false positives and service saturation.
+
+#### 7. Security acceptance checklist and answers
 
 - An authenticated user changes another user's resource ID: deny via object-level policy, not just role.
 - A string includes HTML: render it as text or use context-aware escaping; validation alone is insufficient.
@@ -322,845 +1825,6 @@ For a delayed throttle, combine a hard rejection limit with a bounded waiting qu
 Run security exercises only on your own disposable applications. Review dependencies, secrets, transport, authorization, logging and recovery in every release.
 
 References: [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/), [Zod](https://zod.dev/), [OAuth security best current practice RFC 9700](https://www.rfc-editor.org/rfc/rfc9700).
-
-
-## Numbered lesson guide
-
-### Lesson 336
-
-**Your First Hack!**
-
-**Explanation.** A controlled security exercise illustrates how unintended trust assumptions create exploitable behavior. Work only in a deliberately vulnerable local lab.
-
-**Example / practice.** Identify the asset, trust boundary and violated invariant.
-
-**My notes:**
-
-### Lesson 337
-
-**Your First Fix!**
-
-**Explanation.** Fix the root cause rather than hiding a symptom; add a regression test for the exploit-shaped input.
-
-**Example / practice.** Verify legitimate behavior still works and the original bypass is rejected.
-
-**My notes:**
-
-## Think Like a Security-Minded Developer
-
-### Lesson 338
-
-**Introduction**
-
-**Explanation.** Security engineering begins with assets, adversaries, entry points and trust boundaries, not a checklist at the end.
-
-**Example / practice.** Draw a simple app data-flow diagram and mark sensitive data.
-
-**My notes:**
-
-### Lesson 339
-
-**The STRIDE Threat Model**
-
-**Explanation.** STRIDE classifies spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege.
-
-**Example / practice.** Identify one threat and mitigation for each category in a login service.
-
-**My notes:**
-
-### Lesson 340
-
-**Potential Threat Modelling**
-
-**Explanation.** Threat modeling systematically explores what could go wrong and ranks risks by likelihood and impact.
-
-**Example / practice.** List threats to a password-reset flow, proposed controls and remaining risk.
-
-**My notes:**
-
-### Lesson 341
-
-**Feature-based Threat Modelling**
-
-**Explanation.** Model threats per feature with actors, data flows, assumptions and security requirements.
-
-**Example / practice.** Threat-model an order cancellation endpoint and derive test cases.
-
-**My notes:**
-
-### Lesson 342
-
-**Teacher Feature Threat Modelling**
-
-**Explanation.** A teacher/admin feature introduces elevated privileges; authorization must check role and resource scope.
-
-**Example / practice.** Test that a normal user cannot access administrative operations or another tenant's data.
-
-**My notes:**
-
-### Lesson 343
-
-**Meet OWASP**
-
-**Explanation.** OWASP provides security guidance including the Top 10 and Application Security Verification Standard. Use it to identify control gaps, not as a complete threat model.
-
-**Example / practice.** Map one insecure design to relevant verification requirements.
-
-**My notes:**
-
-### Lesson 344
-
-**Bug Triage Demo**
-
-**Explanation.** Bug triage evaluates reproducibility, affected assets, impact, exploitability and urgency.
-
-**Example / practice.** Write a report for a local missing authorization check with clear impact and remediation.
-
-**My notes:**
-
-### Lesson 345
-
-**Bug Triage Challenge**
-
-**Explanation.** Prioritize fixes by actual risk, not just category labels.
-
-**Example / practice.** Rank an exposed credential, cosmetic issue and local validation bug; justify severity and evidence.
-
-**My notes:**
-
-### Lesson 346
-
-**All Together Now**
-
-**Explanation.** Integrate threat modeling, verification and remediation into feature delivery.
-
-**Example / practice.** Add security acceptance criteria and regression tests to a feature PR.
-
-**My notes:**
-
-### Lesson 347
-
-**Outro**
-
-**Explanation.** Review assets, trust boundaries, STRIDE and triage.
-
-**Example / practice.** Explain one design-level mitigation versus a patch to a single endpoint.
-
-**My notes:**
-
-## Input & Data Safety
-
-### Lesson 348
-
-**Introduction**
-
-**Explanation.** Untrusted input includes request bodies, headers, query strings, files and data from upstream services. Validate at the server boundary.
-
-**Example / practice.** Inventory inputs for a signup form and classify allowed types and lengths.
-
-**My notes:**
-
-### Lesson 349
-
-**Form project setup**
-
-**Explanation.** Set up a disposable form app with frontend and server-side validation paths.
-
-**Example / practice.** Test valid input and record what happens when browser validation is bypassed locally.
-
-**My notes:**
-
-### Lesson 350
-
-**Cross-Site Scripting, pt. 1**
-
-**Explanation.** XSS occurs when untrusted data is interpreted as executable browser content. Prefer safe DOM APIs and context-aware encoding.
-
-**Example / practice.** In a local test, render a string containing markup via textContent and confirm it remains text.
-
-**My notes:**
-
-### Lesson 351
-
-**Cross-Site Scripting, pt. 2**
-
-**Explanation.** Stored, reflected and DOM-based XSS differ in where untrusted data enters execution context. CSP is defense in depth, not the primary fix.
-
-**Example / practice.** Trace user input to HTML rendering and replace unsafe sinks.
-
-**My notes:**
-
-### Lesson 352
-
-**Denial of service**
-
-**Explanation.** Denial of service exploits resource exhaustion; protect CPU, memory, request size, concurrency and external dependencies.
-
-**Example / practice.** Test modest oversized input locally; implement body-size and timeout limits.
-
-**My notes:**
-
-### Lesson 353
-
-**SQL Injection, pt. 1**
-
-**Explanation.** SQL injection arises when user input becomes SQL syntax. Use parameterized statements instead of string interpolation.
-
-**Example / practice.** Compare a bound WHERE email=? with unsafe string concatenation in a disposable fixture.
-
-**My notes:**
-
-### Lesson 354
-
-**SQL Injection, pt. 2**
-
-**Explanation.** Bind all data values and allowlist dynamic identifiers such as sort columns. Least-privilege DB roles limit damage.
-
-**Example / practice.** Test that quote-containing names remain data and cannot change the query.
-
-**My notes:**
-
-### Lesson 355
-
-**Zod: Intro**
-
-**Explanation.** Zod defines runtime schemas and parses unknown values into validated typed outputs. It bridges runtime checks and TypeScript.
-
-**Example / practice.** const schema=z.string().min(1); compare parse and safeParse.
-
-**My notes:**
-
-### Lesson 356
-
-**Zod: Basic schema**
-
-**Explanation.** Basic schemas constrain primitive values using length, range or format checks.
-
-**Example / practice.** z.string().trim().min(1).max(100); test empty and oversized strings.
-
-**My notes:**
-
-### Lesson 357
-
-**Zod: Schema objects**
-
-**Explanation.** Object schemas describe fields, nesting and unknown-key policies. Explicitly choose how extra properties are handled.
-
-**Example / practice.** z.object({name:z.string(),age:z.number().int().nonnegative()}); validate a malformed object.
-
-**My notes:**
-
-### Lesson 358
-
-**Zod: Star Wars challenge**
-
-**Explanation.** Practice modeling structured Star Wars-style fixture data with required, optional and enum fields.
-
-**Example / practice.** Create a schema for a character name and affiliation; test invalid enum values.
-
-**My notes:**
-
-### Lesson 359
-
-**Zod: Infer type & safeParse**
-
-**Explanation.** z.infer derives a static type from a schema; safeParse returns a discriminated result with success/data or error.
-
-**Example / practice.** if(result.success) consume(result.data); otherwise handle issues.
-
-**My notes:**
-
-### Lesson 360
-
-**Zod: Coerce & challenge**
-
-**Explanation.** Coercion converts before validation and can surprise: JavaScript Boolean('false') is true. Prefer explicit input mapping for booleans.
-
-**Example / practice.** Test z.coerce.number() against blank strings; enforce an appropriate input policy.
-
-**My notes:**
-
-### Lesson 361
-
-**Zod: Errors**
-
-**Explanation.** Validation errors contain issues with paths and codes; translate them into stable, safe client messages.
-
-**Example / practice.** Test a nested missing field and map its path without exposing stack traces.
-
-**My notes:**
-
-### Lesson 362
-
-**Zod: Error param and challenge**
-
-**Explanation.** Customize schema error messages using the installed Zod version's documented API. Keep internal details out of client errors.
-
-**Example / practice.** Test each validation branch and confirm helpful field-level messages.
-
-**My notes:**
-
-### Lesson 363
-
-**Implement Zod in form**
-
-**Explanation.** Use schema parsing on the server and optionally share compatible rules with the frontend for UX.
-
-**Example / practice.** Submit a deliberately invalid payload directly to the local API.
-
-**My notes:**
-
-### Lesson 364
-
-**Validation middleware, pt. 1**
-
-**Explanation.** Validation middleware parses request data before the controller, stopping invalid requests with a consistent status.
-
-**Example / practice.** Implement safeParse and return 400/422 according to your API contract.
-
-**My notes:**
-
-### Lesson 365
-
-**Validation middleware, pt. 2**
-
-**Explanation.** Pass validated data explicitly or through typed locals rather than relying on unchecked req.body.
-
-**Example / practice.** Test that next is not called for invalid payloads.
-
-**My notes:**
-
-### Lesson 366
-
-**New endpoint**
-
-**Explanation.** Every new endpoint has an independent input contract and authorization requirement.
-
-**Example / practice.** Specify method, fields, limits and error cases before implementing the route.
-
-**My notes:**
-
-### Lesson 367
-
-**Inline schema**
-
-**Explanation.** An inline schema is fine for a small one-off route; extract it when reused or complex.
-
-**Example / practice.** Define a create-item object schema close to the route.
-
-**My notes:**
-
-### Lesson 368
-
-**Finish endpoint**
-
-**Explanation.** Complete the endpoint by validating, authorizing, invoking domain logic and returning consistent errors.
-
-**Example / practice.** Test malformed, valid and forbidden requests.
-
-**My notes:**
-
-### Lesson 369
-
-**Extract schema & infer type**
-
-**Explanation.** Extract schemas into domain/boundary modules and derive types to prevent duplicated contracts drifting.
-
-**Example / practice.** Export schema and type CreateInput=z.infer<typeof schema>.
-
-**My notes:**
-
-### Lesson 370
-
-**Build Out schema, pt. 1**
-
-**Explanation.** Expand schemas with nested constraints, enums, optional fields and bounded arrays.
-
-**Example / practice.** Test each nested path and array length limit.
-
-**My notes:**
-
-### Lesson 371
-
-**Build out schema, pt. 2**
-
-**Explanation.** Add cross-field refinements only when needed; enforce database-dependent invariants in the service/transaction.
-
-**Example / practice.** Reject endDate before startDate; test race-sensitive uniqueness separately.
-
-**My notes:**
-
-### Lesson 372
-
-**Outro**
-
-**Explanation.** Review XSS, injection, resource limits and runtime validation.
-
-**Example / practice.** Explain why validation alone does not replace output encoding or parameterization.
-
-**My notes:**
-
-## Authentication & Identity
-
-### Lesson 373
-
-**Introduction**
-
-**Explanation.** Identity determines who a caller is; permissions determine what they can do. Authentication models affect revocation, storage and scaling.
-
-**Example / practice.** Draw the identity flow for a browser and a service client.
-
-**My notes:**
-
-### Lesson 374
-
-**Who you are and what you can do**
-
-**Explanation.** Authentication answers who; authorization answers whether a specific action on a resource is allowed.
-
-**Example / practice.** Test a valid identity with insufficient permissions.
-
-**My notes:**
-
-### Lesson 375
-
-**Stateful, Stateless, and Delegated**
-
-**Explanation.** Stateful identity looks up server state, self-contained tokens carry claims, delegated identity involves an external authority. Opaque bearer tokens may still require lookup.
-
-**Example / practice.** Compare revocation and trust boundaries for each.
-
-**My notes:**
-
-### Lesson 376
-
-**Stateful identity: Sessions and Cookies**
-
-**Explanation.** Sessions use an opaque identifier in a cookie to retrieve server-side state. Rotate identifiers at authentication and privilege changes.
-
-**Example / practice.** Inspect Set-Cookie and explain HttpOnly, Secure and SameSite.
-
-**My notes:**
-
-### Lesson 377
-
-**Stateful Pitfalls (Cookies)**
-
-**Explanation.** Cookie risks include CSRF, insecure transport and broad scope. HttpOnly reduces script access but does not stop CSRF.
-
-**Example / practice.** Design cookie attributes and a CSRF defense for a state-changing request.
-
-**My notes:**
-
-### Lesson 378
-
-**Stateful Pitfalls (Sessions)**
-
-**Explanation.** Session stores need expiry, revocation, capacity planning and shared access across replicas. Avoid default in-memory stores in production.
-
-**Example / practice.** Explain what happens after an app restart or when requests hit another replica.
-
-**My notes:**
-
-### Lesson 379
-
-**Stateful Challenge**
-
-**Explanation.** Practice session creation, validation, rotation and invalidation using a local app.
-
-**Example / practice.** Verify stale and logged-out sessions cannot access protected routes.
-
-**My notes:**
-
-### Lesson 380
-
-**Stateless Identity: Opaque Bearer Tokens**
-
-**Explanation.** An opaque bearer token is an unstructured credential presented to a resource server; validity may depend on a datastore or introspection.
-
-**Example / practice.** Trace Authorization: Bearer <token> and compare lookup vs self-contained validation.
-
-**My notes:**
-
-### Lesson 381
-
-**Stateless Pitfalls: Opaque Bearer Tokens**
-
-**Explanation.** Bearer tokens grant whoever possesses them the associated access. Protect transport/storage, scope access and enforce expiry/revocation.
-
-**Example / practice.** Explain why tokens must not appear in URLs or logs.
-
-**My notes:**
-
-### Lesson 382
-
-**Stateless Identity: JSON Web Tokens**
-
-**Explanation.** JWTs encode claims and are commonly signed, not encrypted. Verify signature, allowed algorithms, issuer, audience and expiry.
-
-**Example / practice.** Decode a dummy JWT locally; distinguish decoding from verification.
-
-**My notes:**
-
-### Lesson 383
-
-**Stateless Pitfalls: JSON Web Tokens**
-
-**Explanation.** JWT pitfalls include long-lived credentials, key rotation, stale permissions and trusting unverified claims. Revocation requires extra design.
-
-**Example / practice.** Design short access-token lifetime and refresh-token rotation; test wrong audience.
-
-**My notes:**
-
-### Lesson 384
-
-**Stateless Challenge**
-
-**Explanation.** Practice token validation using a trusted library, not custom cryptography.
-
-**Example / practice.** Test expired, malformed and wrong-audience tokens in a local environment.
-
-**My notes:**
-
-### Lesson 385
-
-**Delegated - How OAuth works**
-
-**Explanation.** OAuth 2.0 delegates authorization; OpenID Connect adds identity. Authorization code with PKCE is appropriate for many interactive clients.
-
-**Example / practice.** Draw client, authorization server, resource server and user; identify access vs ID token.
-
-**My notes:**
-
-### Lesson 386
-
-**Delegated pitfalls**
-
-**Explanation.** Delegated flows require redirect URI checks, state/nonce as appropriate, PKCE and issuer validation. Do not equate OAuth access tokens with login proof.
-
-**Example / practice.** Threat-model account linking and login CSRF.
-
-**My notes:**
-
-### Lesson 387
-
-**Delegated Challenge**
-
-**Explanation.** Practice a mock delegated login flow using a trusted identity provider's SDK in a test tenant.
-
-**Example / practice.** Validate callbacks and handle denied consent and expired tokens.
-
-**My notes:**
-
-### Lesson 388
-
-**Putting the three together**
-
-**Explanation.** Apps may combine external identity, local sessions and service credentials. Document each boundary and trust relationship.
-
-**Example / practice.** Sketch OIDC login creating an application session and separate downstream API tokens.
-
-**My notes:**
-
-### Lesson 389
-
-**How to choose**
-
-**Explanation.** Choose based on client type, revocation requirements, scaling, trust boundaries and operational capacity.
-
-**Example / practice.** Compare server-side sessions for web apps with scoped service tokens.
-
-**My notes:**
-
-### Lesson 390
-
-**The "right" identity model challenge**
-
-**Explanation.** There is no universally correct identity model; assess threat model, usability and reliability.
-
-**Example / practice.** Select identity approaches for a web shop, mobile app and internal service; justify trade-offs.
-
-**My notes:**
-
-### Lesson 391
-
-**Outro**
-
-**Explanation.** Review identity, authorization, sessions, bearer tokens, JWT and delegated authorization.
-
-**Example / practice.** Explain revocation and token theft response for each model.
-
-**My notes:**
-
-## Rate limiting & throttling
-
-### Lesson 392
-
-**Introduction**
-
-**Explanation.** Rate limiting caps accepted requests; throttling controls admission rate, delays or concurrency. Protect shared resources and fair use.
-
-**Example / practice.** Define per-client and global budgets for a sample API.
-
-**My notes:**
-
-### Lesson 393
-
-**Fixed Window Counter - Theory**
-
-**Explanation.** Fixed-window counters count requests per discrete interval. They are simple but allow boundary bursts.
-
-**Example / practice.** Show how a 100/min limit can admit almost 200 requests across a window boundary.
-
-**My notes:**
-
-### Lesson 394
-
-**Fixed Window Counter - API setup**
-
-**Explanation.** Set up a local endpoint and deterministic clock for limiter tests.
-
-**Example / practice.** Test normal requests, burst requests and clock advancement without stressing real services.
-
-**My notes:**
-
-### Lesson 395
-
-**Fixed Window Counter - Create the limiter**
-
-**Explanation.** Increment a counter keyed by client and window; make increment/expiry atomic in distributed stores.
-
-**Example / practice.** Use a fake clock to verify allowed and rejected requests; avoid unbounded key growth.
-
-**My notes:**
-
-### Lesson 396
-
-**Fixed Window Counter - Headers, pt. 1**
-
-**Explanation.** Expose limit feedback with documented headers; use HTTP 429 when request limits are exceeded.
-
-**Example / practice.** Verify client-visible remaining budget and status after exhausting a test limit.
-
-**My notes:**
-
-### Lesson 397
-
-**Fixed Window Counter - Headers, pt. 2**
-
-**Explanation.** Retry-After communicates when retrying may be appropriate; reset/remaining values must be consistent with the limiter policy.
-
-**Example / practice.** Test headers at the exact window boundary and on rejected requests.
-
-**My notes:**
-
-### Lesson 398
-
-**Fixed Window Counter - Modify limit challenge**
-
-**Explanation.** Tune limits based on workload and resource cost, not arbitrary numbers.
-
-**Example / practice.** Change a local limit from 5 to 10 and verify acceptance/rejection counts.
-
-**My notes:**
-
-### Lesson 399
-
-**Fixed Window Counter - Client ID: IP Address**
-
-**Explanation.** IP keys can group unrelated users behind NAT and be spoofed if proxy trust is misconfigured.
-
-**Example / practice.** Configure trusted proxies precisely; test that arbitrary forwarded headers cannot bypass local limits.
-
-**My notes:**
-
-### Lesson 400
-
-**Fixed Window Counter - Client ID: User ID**
-
-**Explanation.** Authenticated user IDs provide fairer per-user budgets; add a separate anonymous/IP and global budget.
-
-**Example / practice.** Test two users behind one IP with independent quotas.
-
-**My notes:**
-
-### Lesson 401
-
-**Fixed Window Counter - Client ID: API key / Session ID**
-
-**Explanation.** API keys or session IDs identify callers but must be validated and never logged raw.
-
-**Example / practice.** Use a safe internal ID for limiter keys and test revoked credentials.
-
-**My notes:**
-
-### Lesson 402
-
-**Sliding Window Log - Theory**
-
-**Explanation.** Sliding-window logs store timestamps of accepted requests and prune old entries. They are accurate but memory grows with traffic.
-
-**Example / practice.** Simulate timestamps within a moving 60-second window.
-
-**My notes:**
-
-### Lesson 403
-
-**Sliding Window Counter - Theory, pt. 1**
-
-**Explanation.** Sliding-window counters approximate recent usage using current and previous windows with time weighting.
-
-**Example / practice.** Compute previousCount × remaining fraction + currentCount.
-
-**My notes:**
-
-### Lesson 404
-
-**Sliding Window Counter - Theory, pt. 2**
-
-**Explanation.** Approximation trades memory for accuracy near window boundaries. Distributed updates still need atomicity.
-
-**Example / practice.** Compare estimated count with exact timestamp log on a bursty fixture.
-
-**My notes:**
-
-### Lesson 405
-
-**Token Bucket - Theory**
-
-**Explanation.** Token buckets replenish tokens at a rate up to capacity; requests consume tokens, allowing bounded bursts.
-
-**Example / practice.** Simulate capacity 10, refill 2/sec and request cost 1.
-
-**My notes:**
-
-### Lesson 406
-
-**Token bucket - Game mechanics**
-
-**Explanation.** A game simulation makes burst capacity and refill observable. Keep clock and request events separate from UI.
-
-**Example / practice.** Advance a fake clock and graph available tokens.
-
-**My notes:**
-
-### Lesson 407
-
-**Token bucket - TokenBucket class**
-
-**Explanation.** Implement TokenBucket with capacity, refill rate, current tokens and last refill timestamp. Use monotonic time when possible.
-
-**Example / practice.** Refill using elapsed time, clamp capacity, consume only if enough tokens.
-
-**My notes:**
-
-### Lesson 408
-
-**Token bucket - How many requests to accept & reject?**
-
-**Explanation.** Acceptance depends on available tokens and request cost. A rejection should not accidentally consume a token unless policy specifies it.
-
-**Example / practice.** Test a full bucket, empty bucket and partial refill.
-
-**My notes:**
-
-### Lesson 409
-
-**Token bucket - Modify game parameters**
-
-**Explanation.** Changing capacity and refill rate affects burst tolerance and sustained throughput independently.
-
-**Example / practice.** Compare capacity 20/refill 2 with capacity 10/refill 5 under identical simulated arrivals.
-
-**My notes:**
-
-### Lesson 410
-
-**Leaky Bucket - Theory**
-
-**Explanation.** Leaky bucket smooths output at a fixed rate or models queue drainage; bounded queues prevent infinite waiting.
-
-**Example / practice.** Compare a burst in token bucket vs a bounded leaky queue.
-
-**My notes:**
-
-### Lesson 411
-
-**Throttling - Middleware setup**
-
-**Explanation.** Throttling middleware may delay or reject requests. Avoid unbounded pending timers and queues, and release resources on abort.
-
-**Example / practice.** Implement a bounded local queue with a deadline and cancellation.
-
-**My notes:**
-
-### Lesson 412
-
-**Throttling - Configuration**
-
-**Explanation.** Expose configuration for threshold, delay, maximum queue size and policy. Validate values at startup.
-
-**Example / practice.** Test zero/negative settings and ensure overload behavior is explicit.
-
-**My notes:**
-
-### Lesson 413
-
-**Throttling - Delay time**
-
-**Explanation.** Delay may grow with excess usage, but must be capped and coordinated with request deadlines.
-
-**Example / practice.** Simulate a deterministic delay function and verify maximum wait.
-
-**My notes:**
-
-### Lesson 414
-
-**Throttling - Combined with rate limiter, pt. 1**
-
-**Explanation.** Combine a hard rejection limit with a softer throttling threshold to protect capacity.
-
-**Example / practice.** Define ordering so requests cannot evade hard limits by waiting.
-
-**My notes:**
-
-### Lesson 415
-
-**Throttling - Combined with rate limiter, pt. 2**
-
-**Explanation.** Distributed throttling needs shared coordination or an upstream gateway; local limits multiply across replicas.
-
-**Example / practice.** Compare per-instance limit 100 with a global limit 100 for three instances.
-
-**My notes:**
-
-### Lesson 416
-
-**Throttling - Final challenge, pt. 1**
-
-**Explanation.** Practice building a combined limiter and throttle with fake-clock tests.
-
-**Example / practice.** Cover bursts, normal usage, queue full, disconnect and recovery.
-
-**My notes:**
-
-### Lesson 417
-
-**Throttling - Final challenge, pt. 2**
-
-**Explanation.** Validate final behavior and client feedback under controlled local load.
-
-**Example / practice.** Test latency distribution, 429 responses, resource bounds and clean shutdown.
-
-**My notes:**
-
-### Lesson 418
-
-**Outro**
-
-**Explanation.** Review window counters, sliding windows, token/leaky buckets and throttling.
-
-**Example / practice.** Choose algorithms for login, public API, tenant quota and downstream protection.
 
 **My notes:**
 
