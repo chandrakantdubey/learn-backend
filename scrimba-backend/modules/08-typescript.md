@@ -2,327 +2,538 @@
 
 [Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
 
-32 entries. Independent companion notes based on lesson titles and standard engineering knowledge, not video transcripts. Examples are illustrative; record course-specific differences in your own notes.
+32 lessons. Study the course chapter, then use the numbered lesson explanations and exercises as a detailed topic reference. Only **My notes** is reserved for your additions.
+
+## Course chapter: typed domain models and runtime boundaries
+
+### 1. Setup and type system
+
+TypeScript checks JavaScript programs statically and erases types during compilation. It does not validate network data by itself. Use strict mode, explicit module semantics and runtime checks at trust boundaries.
+
+```bash
+mkdir ts-orders
+cd ts-orders
+npm init -y
+npm install -D typescript @types/node
+npm pkg set type=module
+```
+
+Create tsconfig.json:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src"]
+}
+```
+
+```ts
+// Primitive, object, array and union types
+type Id = number | string;
+type Pizza = { readonly id: number; name: string; priceCents: number };
+type Customer = { id: string; nickname?: string };
+const menu: Pizza[] = [{ id: 1, name: 'Margherita', priceCents: 500 }];
+function normalizeId(id: Id): string {
+  return typeof id === 'number' ? String(id) : id.trim();
+}
+function first<T>(items: readonly T[]): T | undefined { return items[0]; }
+console.log(first(menu)?.name); // Margherita
+```
+
+Type aliases and interfaces model structural contracts. Literal types constrain values; unions represent alternatives; narrowing establishes which alternative is present. Optional properties differ from nullable values. With exactOptionalPropertyTypes, omission differs from explicitly assigning undefined unless the type allows it.
+
+### 2. Complete worked project: typed order service
+
+Create src/orders.ts. The order model uses discriminated unions to ensure required fields match lifecycle state. Runtime validation converts unknown data into a typed value. Business rules live in functions instead of being scattered around the UI.
+
+```ts
+export type Pizza = {
+  readonly id: number;
+  readonly name: string;
+  readonly priceCents: number;
+};
+type NewPizza = Omit<Pizza, 'id'>;
+type OrderBase = {
+  readonly id: number;
+  readonly pizzaId: number;
+  readonly quantity: number;
+  readonly unitPriceCents: number;
+};
+type Pending = OrderBase & { status: 'pending' };
+type Completed = OrderBase & { status: 'completed'; completedAt: Date };
+type Cancelled = OrderBase & { status: 'cancelled'; reason: string };
+export type Order = Pending | Completed | Cancelled;
+type OrderInput = { pizzaId: number; quantity: number };
+
+export function parseOrder(input: unknown): OrderInput {
+  if (typeof input !== 'object' || input === null || Array.isArray(input))
+    throw Error('Expected order object');
+  const candidate = input as Record<string, unknown>;
+  const { pizzaId, quantity } = candidate;
+  if (typeof pizzaId !== 'number' || !Number.isSafeInteger(pizzaId) || pizzaId < 1 ||
+      typeof quantity !== 'number' || !Number.isSafeInteger(quantity) ||
+      quantity < 1 || quantity > 20)
+    throw Error('Invalid order');
+  return { pizzaId, quantity };
+}
+export function byId<T extends { readonly id: number }>(
+  records: readonly T[], id: number
+): T | undefined {
+  return records.find(record => record.id === id);
+}
+export class OrderService {
+  private pizzas: Pizza[] = [];
+  private orders: Order[] = [];
+  private nextPizzaId = 1;
+  private nextOrderId = 1;
+
+  addPizza(input: NewPizza): Pizza {
+    if (!input.name.trim() || !Number.isSafeInteger(input.priceCents) ||
+        input.priceCents < 0 || input.priceCents > 1000000)
+      throw Error('Invalid pizza');
+    const pizza: Pizza = { id: this.nextPizzaId++, name: input.name.trim(),
+      priceCents: input.priceCents };
+    this.pizzas.push(pizza);
+    return { ...pizza };
+  }
+  getPizzaDetail(id: number): Pizza | undefined {
+    const pizza = byId(this.pizzas, id);
+    return pizza ? { ...pizza } : undefined;
+  }
+  updatePizza(id: number, patch: Partial<Pick<Pizza, 'name' | 'priceCents'>>): Pizza {
+    const index = this.pizzas.findIndex(p => p.id === id);
+    const previous = this.pizzas[index];
+    if (!previous) throw Error('Pizza not found');
+    const next = { ...previous, ...patch, id };
+    if (typeof next.name !== 'string' || !next.name.trim() ||
+        !Number.isSafeInteger(next.priceCents) || next.priceCents < 0 ||
+        next.priceCents > 1000000) throw Error('Invalid pizza');
+    this.pizzas[index] = next;
+    return { ...next };
+  }
+  placeOrder(raw: unknown): Pending {
+    const input = parseOrder(raw);
+    const pizza = this.getPizzaDetail(input.pizzaId);
+    if (!pizza) throw Error('Pizza not found');
+    const order: Pending = {
+      id: this.nextOrderId++, pizzaId: pizza.id, quantity: input.quantity,
+      unitPriceCents: pizza.priceCents, status: 'pending'
+    };
+    this.orders.push(order);
+    return { ...order };
+  }
+  completeOrder(id: number): Completed {
+    const index = this.orders.findIndex(o => o.id === id);
+    const order = this.orders[index];
+    if (!order || order.status !== 'pending') throw Error('Order cannot be completed');
+    const completed: Completed = { ...order, status: 'completed', completedAt: new Date() };
+    this.orders[index] = completed;
+    return { ...completed, completedAt: new Date(completed.completedAt) };
+  }
+  cancelOrder(id: number, reason: string): Cancelled {
+    const index = this.orders.findIndex(o => o.id === id);
+    const order = this.orders[index];
+    if (!order || order.status !== 'pending' || !reason.trim())
+      throw Error('Order cannot be cancelled');
+    const cancelled: Cancelled = { ...order, status: 'cancelled', reason };
+    this.orders[index] = cancelled;
+    return { ...cancelled };
+  }
+}
+export function orderTotal(order: Order): number {
+  return order.quantity * order.unitPriceCents;
+}
+export function describe(order: Order): string {
+  switch (order.status) {
+    case 'pending': return 'Waiting';
+    case 'completed': return order.completedAt.toISOString();
+    case 'cancelled': return order.reason;
+    default: {
+      const exhaustive: never = order;
+      return exhaustive;
+    }
+  }
+}
+```
+
+Create src/orders.test.ts:
+
+```ts
+import assert from 'node:assert/strict';
+import { OrderService, orderTotal } from './orders.js';
+const service = new OrderService();
+const pizza = service.addPizza({ name: 'Margherita', priceCents: 500 });
+const order = service.placeOrder({ pizzaId: pizza.id, quantity: 2 });
+assert.equal(orderTotal(order), 1000);
+assert.equal(order.status, 'pending');
+service.updatePizza(pizza.id, { priceCents: 600 });
+assert.equal(orderTotal(order), 1000); // historical unit price
+assert.equal(service.completeOrder(order.id).status, 'completed');
+assert.throws(() => service.completeOrder(order.id));
+assert.throws(() => service.placeOrder({ pizzaId: pizza.id, quantity: -1 }));
+assert.throws(() => service.placeOrder({ pizzaId: '1', quantity: 2 }));
+assert.equal(service.getPizzaDetail(999), undefined);
+console.log('All order tests passed');
+```
+
+Run `npx tsc --noEmit`, then `npx tsc && node dist/orders.test.js`. Expected: the compiler accepts valid contracts and runtime assertions pass. The in-memory service is a local model, not distributed storage; a production service uses database IDs and atomic transitions.
+
+### 3. Utility types, generics and API design
+
+| Type | Meaning | Typical use |
+| --- | --- | --- |
+| Partial<T> | All top-level properties optional | Patch inputs |
+| Pick<T,K> | Only selected properties | Public DTO |
+| Omit<T,K> | Exclude named properties | Create input |
+| Readonly<T> | Readonly top-level properties | Immutable interface |
+| Record<K,V> | Mapping of keys to values | Lookup table |
+| unknown | Any value, narrowing required | External inputs |
+| any | Disables most type checks | Avoid except deliberate integration |
+| never | No possible value | Exhaustive branching |
+
+Utility types do not change runtime objects. Omit<User,'passwordHash'> is not a serializer; create a new explicit response object to actually remove sensitive fields. Generics preserve relationships: a generic lookup constrained by {id:number} returns the specific input entity type, not a broad base type. Type assertions do not validate; use guards or schemas.
+
+### 4. Mastery check and answers
+
+- Why use unknown instead of any? Unknown forces narrowing; any bypasses checking.
+- Why does lookup return T | undefined? Missing records are a real possibility.
+- Why use a discriminated union for status? It ties each state to its required fields and allows exhaustive handling.
+- Why preserve historical order price? A later menu edit should not silently change an existing order.
+- Why cannot TypeScript secure an HTTP endpoint? Types vanish at runtime; validate, authorize and enforce constraints independently.
+
+References: [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html), [TSConfig reference](https://www.typescriptlang.org/tsconfig/).
+
+
+## Numbered lesson guide
 
 ### Lesson 202
 
-**Intro** · 1:17
+**Intro**
 
-**Concept and mental model.** TypeScript adds static analysis to JavaScript and erases types during compilation. It does not validate untrusted data at runtime.
+**Explanation.** TypeScript adds static analysis to JavaScript and erases types during compilation. It does not validate untrusted data at runtime.
 
-**Practice / active recall.** Compare a compiler error with a runtime JSON validation error.
+**Example / practice.** Compare a compiler error with a runtime JSON validation error.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ## TypeScript Fundamentals
 
 ### Lesson 203
 
-**Introduction** · 6:09
+**Introduction**
 
-**Concept and mental model.** TypeScript models allowed program states, catches mismatches and enables tooling. Strict mode reveals nullable and implicit-any assumptions.
+**Explanation.** TypeScript models allowed program states, catches mismatches and enables tooling. Strict mode reveals nullable and implicit-any assumptions.
 
-**Practice / active recall.** Enable strict in tsconfig and inspect errors in a small existing JS function.
+**Example / practice.** Enable strict in tsconfig and inspect errors in a small existing JS function.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 204
 
-**Intro to Pizza app (1)** · 10:08
+**Intro to Pizza app (1)**
 
-**Concept and mental model.** Use a pizza ordering domain to model menu items, order lifecycle and IDs.
+**Explanation.** Use a pizza ordering domain to model menu items, order lifecycle and IDs.
 
-**Practice / active recall.** Sketch types for Pizza and Order before implementation.
+**Example / practice.** Sketch types for Pizza and Order before implementation.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 205
 
-**Move code to TS** · 3:06
+**Move code to TS**
 
-**Concept and mental model.** Incrementally migrate JS to TS, choose tsconfig module/target settings and fix type errors rather than suppressing them.
+**Explanation.** Incrementally migrate JS to TS, choose tsconfig module/target settings and fix type errors rather than suppressing them.
 
-**Practice / active recall.** Rename a practice file to .ts and run tsc --noEmit.
+**Example / practice.** Rename a practice file to .ts and run tsc --noEmit.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 206
 
-**Defensive coding** · 4:34
+**Defensive coding**
 
-**Concept and mental model.** Defensive coding checks assumptions at trust boundaries. Static types cannot guarantee an API response or user input is valid.
+**Explanation.** Defensive coding checks assumptions at trust boundaries. Static types cannot guarantee an API response or user input is valid.
 
-**Practice / active recall.** Accept unknown input, narrow it and reject invalid shape.
+**Example / practice.** Accept unknown input, narrow it and reject invalid shape.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 207
 
-**Obligatory types basics lesson** · 3:50
+**Obligatory types basics lesson**
 
-**Concept and mental model.** Primitive annotations include string, number, boolean; inference handles simple initializers. Use unknown for untrusted values.
+**Explanation.** Primitive annotations include string, number, boolean; inference handles simple initializers. Use unknown for untrusted values.
 
-**Practice / active recall.** Compare let quantity=1 with let quantity:number=1 and assign a string to observe the error.
+**Example / practice.** Compare let quantity=1 with let quantity:number=1 and assign a string to observe the error.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 208
 
-**Add type to orderId** · 1:23
+**Add type to orderId**
 
-**Concept and mental model.** Annotate identifier parameters according to the domain. Distinguish numeric and string IDs; parse external values explicitly.
+**Explanation.** Annotate identifier parameters according to the domain. Distinguish numeric and string IDs; parse external values explicitly.
 
-**Practice / active recall.** function findOrder(orderId:number) { /* lookup */ }.
+**Example / practice.** function findOrder(orderId:number) { /* lookup */ }.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 209
 
-**Defining Custom Types** · 3:46
+**Defining Custom Types**
 
-**Concept and mental model.** Type aliases and interfaces describe structural shapes. They are compile-time contracts, not runtime objects.
+**Explanation.** Type aliases and interfaces describe structural shapes. They are compile-time contracts, not runtime objects.
 
-**Practice / active recall.** type Pizza={id:number;name:string;price:number}; assign an invalid object.
+**Example / practice.** type Pizza={id:number;name:string;price:number}; assign an invalid object.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 210
 
-**Adding a Pizza type** · 4:13
+**Adding a Pizza type**
 
-**Concept and mental model.** Model pizza properties with required fields and immutable identifiers where useful.
+**Explanation.** Model pizza properties with required fields and immutable identifiers where useful.
 
-**Practice / active recall.** Create type Pizza and a typed menu; reject a missing price.
+**Example / practice.** Create type Pizza and a typed menu; reject a missing price.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 211
 
-**Nested object types (5)** · 5:12
+**Nested object types (5)**
 
-**Concept and mental model.** Nested object types compose domain structures rather than duplicating field declarations.
+**Explanation.** Nested object types compose domain structures rather than duplicating field declarations.
 
-**Practice / active recall.** type Order={id:number;pizza:Pizza;quantity:number}; access order.pizza.name.
+**Example / practice.** type Order={id:number;pizza:Pizza;quantity:number}; access order.pizza.name.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 212
 
-**Optional properties (6)** · 2:41
+**Optional properties (6)**
 
-**Concept and mental model.** Optional properties use ? and may be undefined; optional differs from nullable. exactOptionalPropertyTypes further distinguishes absence.
+**Explanation.** Optional properties use ? and may be undefined; optional differs from nullable. exactOptionalPropertyTypes further distinguishes absence.
 
-**Practice / active recall.** type User={nickname?:string}; handle missing nickname with ??.
+**Example / practice.** type User={nickname?:string}; handle missing nickname with ??.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 213
 
-**Adding an Order type** · 1:19
+**Adding an Order type**
 
-**Concept and mental model.** Define the order shape around real lifecycle invariants and avoid inconsistent duplicate state.
+**Explanation.** Define the order shape around real lifecycle invariants and avoid inconsistent duplicate state.
 
-**Practice / active recall.** type Order={id:number;pizzaId:number;status:'ordered'|'completed'}.
+**Example / practice.** type Order={id:number;pizzaId:number;status:'ordered'|'completed'}.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 214
 
-**Typing arrays** · 4:37
+**Typing arrays**
 
-**Concept and mental model.** Array types use T[] or Array<T>. ReadonlyArray<T> prevents mutation through that reference.
+**Explanation.** Array types use T[] or Array<T>. ReadonlyArray<T> prevents mutation through that reference.
 
-**Practice / active recall.** const menu:Pizza[]=[]; try pushing a non-Pizza value.
+**Example / practice.** const menu:Pizza[]=[]; try pushing a non-Pizza value.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 215
 
-**Type orderQueue** · 4:10
+**Type orderQueue**
 
-**Concept and mental model.** A typed queue restricts all stored elements to the order contract. Empty arrays can need an explicit type.
+**Explanation.** A typed queue restricts all stored elements to the order contract. Empty arrays can need an explicit type.
 
-**Practice / active recall.** const orderQueue:Order[]=[]; guard shift() because it can return undefined.
+**Example / practice.** const orderQueue:Order[]=[]; guard shift() because it can return undefined.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 216
 
-**Literal types** · 2:40
+**Literal types**
 
-**Concept and mental model.** Literal types represent exact values rather than broad strings or numbers.
+**Explanation.** Literal types represent exact values rather than broad strings or numbers.
 
-**Practice / active recall.** type Status='ordered'; compare const status='ordered' with let status='ordered'.
+**Example / practice.** type Status='ordered'; compare const status='ordered' with let status='ordered'.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 217
 
-**Unions** · 2:58
+**Unions**
 
-**Concept and mental model.** Union types permit multiple alternatives; operations must be valid for the narrowed member.
+**Explanation.** Union types permit multiple alternatives; operations must be valid for the narrowed member.
 
-**Practice / active recall.** type Id=string|number; use typeof before calling string methods.
+**Example / practice.** type Id=string|number; use typeof before calling string methods.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 218
 
-**Update order status to use literal type unions** · 2:59
+**Update order status to use literal type unions**
 
-**Concept and mental model.** Represent order status with a literal union to prevent invalid values. For complex state transitions, use a discriminated union.
+**Explanation.** Represent order status with a literal union to prevent invalid values. For complex state transitions, use a discriminated union.
 
-**Practice / active recall.** type Status='ordered'|'completed'|'cancelled'; reject 'done'.
+**Example / practice.** type Status='ordered'|'completed'|'cancelled'; reject 'done'.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 219
 
-**Add ids to pizzas** · 2:38
+**Add ids to pizzas**
 
-**Concept and mental model.** Assign stable IDs independently of display names; uniqueness requires runtime enforcement.
+**Explanation.** Assign stable IDs independently of display names; uniqueness requires runtime enforcement.
 
-**Practice / active recall.** Add numeric id to Pizza and test that duplicate IDs are rejected by the data store.
+**Example / practice.** Add numeric id to Pizza and test that duplicate IDs are rejected by the data store.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 220
 
-**Type Narrowing** · 4:56
+**Type Narrowing**
 
-**Concept and mental model.** Narrow unions with typeof, instanceof, in, equality or custom type predicates. Control flow analysis tracks branches.
+**Explanation.** Narrow unions with typeof, instanceof, in, equality or custom type predicates. Control flow analysis tracks branches.
 
-**Practice / active recall.** function format(id:string|number){return typeof id==='number'?id.toString():id.trim()}.
+**Example / practice.** function format(id:string|number){return typeof id==='number'?id.toString():id.trim()}.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 221
 
-**Be explicit whenever you can** · 2:11
+**Be explicit whenever you can**
 
-**Concept and mental model.** Explicit annotations help public boundaries and complex inferred types; avoid noisy redundant local annotations.
+**Explanation.** Explicit annotations help public boundaries and complex inferred types; avoid noisy redundant local annotations.
 
-**Practice / active recall.** Give an exported function a stable return type and use inference inside it.
+**Example / practice.** Give an exported function a stable return type and use inference inside it.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 222
 
-**Function return types** · 2:57
+**Function return types**
 
-**Concept and mental model.** Function return annotations document expected outputs and detect accidental omissions.
+**Explanation.** Function return annotations document expected outputs and detect accidental omissions.
 
-**Practice / active recall.** function total(p:Pizza,n:number):number{return p.price*n}.
+**Example / practice.** function total(p:Pizza,n:number):number{return p.price*n}.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 223
 
-**Void return type** · 1:55
+**Void return type**
 
-**Concept and mental model.** void indicates a caller should not depend on the returned value; it differs from never, which represents no normal return.
+**Explanation.** void indicates a caller should not depend on the returned value; it differs from never, which represents no normal return.
 
-**Practice / active recall.** function logOrder(o:Order):void{console.log(o.id)}.
+**Example / practice.** function logOrder(o:Order):void{console.log(o.id)}.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 224
 
-**TS-specific types: any** · 2:52
+**TS-specific types: any**
 
-**Concept and mental model.** any disables most type checking and can spread through an application. unknown requires narrowing and is safer for external input.
+**Explanation.** any disables most type checking and can spread through an application. unknown requires narrowing and is safer for external input.
 
-**Practice / active recall.** Replace any with unknown and handle a string branch.
+**Example / practice.** Replace any with unknown and handle a string branch.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 225
 
-**Add return type to getPizzaDetail** · 3:19
+**Add return type to getPizzaDetail**
 
-**Concept and mental model.** A lookup can fail; return Pizza | undefined or throw a documented domain error. Avoid claiming every lookup succeeds.
+**Explanation.** A lookup can fail; return Pizza | undefined or throw a documented domain error. Avoid claiming every lookup succeeds.
 
-**Practice / active recall.** function getPizzaDetail(id:number):Pizza|undefined{return menu.find(p=>p.id===id)}.
+**Example / practice.** function getPizzaDetail(id:number):Pizza|undefined{return menu.find(p=>p.id===id)}.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 226
 
-**Add automatic ids to menu items** · 4:19
+**Add automatic ids to menu items**
 
-**Concept and mental model.** Generate IDs centrally and account for concurrency/persistence. In-memory counters reset on restart and are unsuitable across replicas.
+**Explanation.** Generate IDs centrally and account for concurrency/persistence. In-memory counters reset on restart and are unsuitable across replicas.
 
-**Practice / active recall.** Compare a practice counter with database-generated IDs or crypto.randomUUID().
+**Example / practice.** Compare a practice counter with database-generated IDs or crypto.randomUUID().
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 227
 
-**Utility Types & Partial** · 7:04
+**Utility Types & Partial**
 
-**Concept and mental model.** Partial<T> makes every top-level property optional; useful for patches but runtime checks still enforce allowed changes.
+**Explanation.** Partial<T> makes every top-level property optional; useful for patches but runtime checks still enforce allowed changes.
 
-**Practice / active recall.** type PizzaPatch=Partial<Pick<Pizza,'name'|'price'>>.
+**Example / practice.** type PizzaPatch=Partial<Pick<Pizza,'name'|'price'>>.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 228
 
-**Omit Utility Type** · 7:00
+**Omit Utility Type**
 
-**Concept and mental model.** Omit<T,K> constructs a type excluding selected keys; it does not remove those keys from runtime objects.
+**Explanation.** Omit<T,K> constructs a type excluding selected keys; it does not remove those keys from runtime objects.
 
-**Practice / active recall.** type NewPizza=Omit<Pizza,'id'>; compare with destructuring.
+**Example / practice.** type NewPizza=Omit<Pizza,'id'>; compare with destructuring.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 229
 
-**Fix TS warnings with Omit** · 4:07
+**Fix TS warnings with Omit**
 
-**Concept and mental model.** Use Omit to distinguish create-input from stored entity instead of inventing dummy IDs.
+**Explanation.** Use Omit to distinguish create-input from stored entity instead of inventing dummy IDs.
 
-**Practice / active recall.** function createPizza(input:Omit<Pizza,'id'>):Pizza { return {...input,id:1}; }.
+**Example / practice.** function createPizza(input:Omit<Pizza,'id'>):Pizza { return {...input,id:1}; }.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 230
 
-**Generics** · 7:21
+**Generics**
 
-**Concept and mental model.** Generics parameterize types or functions while preserving relationships between input and output. Constraints express required capabilities.
+**Explanation.** Generics parameterize types or functions while preserving relationships between input and output. Constraints express required capabilities.
 
-**Practice / active recall.** function first<T>(items:T[]):T|undefined{return items[0]}.
+**Example / practice.** function first<T>(items:T[]):T|undefined{return items[0]}.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 231
 
-**Generic functions in the pizza restaurant** · 3:23
+**Generic functions in the pizza restaurant**
 
-**Concept and mental model.** Reuse generic functions for similar domain operations, such as selecting by id with a constraint.
+**Explanation.** Reuse generic functions for similar domain operations, such as selecting by id with a constraint.
 
-**Practice / active recall.** function byId<T extends {id:number}>(xs:T[],id:number){return xs.find(x=>x.id===id)}.
+**Example / practice.** function byId<T extends {id:number}>(xs:T[],id:number){return xs.find(x=>x.id===id)}.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 232
 
-**Explicitly type generic function calls** · 4:22
+**Explicitly type generic function calls**
 
-**Concept and mental model.** Type arguments can be inferred or explicitly supplied when inference lacks context. Avoid explicit types that mask an incorrect contract.
+**Explanation.** Type arguments can be inferred or explicitly supplied when inference lacks context. Avoid explicit types that mask an incorrect contract.
 
-**Practice / active recall.** first<Pizza>([]) returns Pizza|undefined; compare first(menu).
+**Example / practice.** first<Pizza>([]) returns Pizza|undefined; compare first(menu).
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 233
 
-**Conclusion... for now** · 1:52
+**Conclusion... for now**
 
-**Concept and mental model.** Review domain models, unions, narrowing, utility types and generics.
+**Explanation.** Review domain models, unions, narrowing, utility types and generics.
 
-**Practice / active recall.** Build a small typed order service and validate external input separately with runtime schemas.
+**Example / practice.** Build a small typed order service and validate external input separately with runtime schemas.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 

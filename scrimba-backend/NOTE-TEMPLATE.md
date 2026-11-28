@@ -1,41 +1,21 @@
-# Lesson note guide
+# Personal notes and mastery
 
-[Overview](README.md) · [Master checklist](LESSONS.md)
+[Course overview](README.md) · [Lesson checklist](LESSONS.md)
 
-Keep notes concise and in your own words. Aim for one concept or observation per lesson, not a transcript. The module files contain independently authored concept explanations and practice/recall prompts for every lesson. Use these as a starting point and add your own observations under **My notes**. They are not transcripts of the Scrimba videos. Where a challenge's exact prompt is unavailable, consult the original exercise before attempting it.
+The course chapters and numbered lessons contain prepared explanations, worked examples, exercises and review material. The only empty section in each lesson is **My notes**. Use it for additional observations, not to recreate the lesson.
 
-## Default template
+## What belongs in My notes?
 
-- **Key concept / takeaway:** What did I learn? State the central idea in one or two sentences.
-- **Why it matters / how it works:** What problem does it solve? Explain the mechanism and constraints.
-- **Code, command, or experiment:** Record the smallest useful example and what you observed.
-- **Pitfall or recall question:** Note an edge case, trade-off, or a question to answer from memory.
+- An insight that changed your mental model.
+- An edge case, error or debugging outcome from executing an example.
+- An alternative implementation or engineering trade-off.
+- A connection to a project or production incident.
+- A question to investigate, or an answer in your own words.
 
-## Adapt the prompts
+For example, after practicing shell pipelines: `grep` returns status 1 when no lines match; a pipeline with pipefail can therefore fail even though the absence of a match is expected. I will handle that case explicitly in scripts.
 
-| Lesson type | What to capture |
-| --- | --- |
-| Concept / explainer | Definition, mental model, practical consequence |
-| Command or API | Syntax, inputs, outputs, failure behavior |
-| Coding challenge | Your approach, edge cases, tests, complexity if relevant |
-| Solution / recap | Compare approaches, identify what to improve |
-| Project | Design decision, implementation, verification, next step |
-| Security | Trust boundary, threat, mitigation, residual risk |
-| DevOps | Workflow, dependencies, failure and rollback behavior |
-| Introduction / outro | Goal or summary; skip unnecessary detail |
+## How to study
 
-## Example (illustrative, not a course transcript)
+Read the explanation, recreate the example in the lab, compare your output with the expected result, then test an edge case. Complete the mastery questions without looking at their answers. Mark the lesson in the checklist when you can reproduce the essential behavior. Revisit difficult concepts after 1, 7 and 30 days.
 
-**Concept:** Shell pipes connect one process's standard output to the next process's standard input.
-
-**Why:** Compose small tools without intermediate files.
-
-```bash
-grep 'ERROR' app.log | wc -l
-```
-
-**Recall:** Does a pipe carry stderr by default? What does `pipefail` change in Bash?
-
-## Review
-
-Review difficult lessons after 1, 7, and 30 days. Try answering your recall question before looking at the notes. Add new observations when you apply a concept in your own backend projects.
+Do not add credentials, production logs or private customer data. Keep executable code in a separate practice workspace, as required by the repository's Markdown-only policy.

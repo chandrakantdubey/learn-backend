@@ -2,375 +2,494 @@
 
 [Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
 
-37 entries. Independent companion notes based on lesson titles and standard engineering knowledge, not video transcripts. Examples are illustrative; record course-specific differences in your own notes.
+37 lessons. Study the course chapter, then use the numbered lesson explanations and exercises as a detailed topic reference. Only **My notes** is reserved for your additions.
+
+## Course chapter: version control and collaboration
+
+### 1. Git's data and state model
+
+Git stores content-addressed objects: blobs hold file content, trees describe directories, commits point to trees and parents, and refs name commits. HEAD usually points to the checked-out branch. The working tree is your editable files; the index is the next commit snapshot; the repository contains history. A remote is a named repository location. Remote-tracking branches such as origin/main are local records updated by fetch.
+
+```mermaid
+flowchart LR
+ W[Working tree] -->|git add| I[Index]
+ I -->|git commit| L[Local branch]
+ L -->|git push| R[Remote branch]
+ R -->|git fetch| T[Remote-tracking ref]
+ T -->|merge or rebase| L
+```
+
+### 2. Reproducible sandbox
+
+The following creates a disposable local remote and working clone, allowing push/fetch practice without changing any real repository.
+
+```bash
+lab=$(mktemp -d)
+git init --bare --initial-branch=main "$lab/remote.git"
+git clone "$lab/remote.git" "$lab/work"
+cd "$lab/work" || exit 1
+git config user.name "Course Student"
+git config user.email "student@example.test"
+printf '# Demo\n' > README.md
+printf 'node_modules/\n.env\ndist/\n' > .gitignore
+git add README.md .gitignore
+git diff --staged
+git commit -m "Initialize demo"
+git push -u origin main
+git status
+git log --oneline
+```
+
+.gitignore applies to untracked paths, not tracked content. If secrets were committed, remove them from use by rotating/revoking them; simply ignoring or deleting the file does not erase history. A profile README and issues/projects help communicate work, but commits and tests are the evidence of engineering ability.
+
+### 3. Branching, staging, PRs and reviews
+
+```bash
+git switch -c feature/docs
+printf '\nUsage: run the application.\n' >> README.md
+git diff
+git add README.md
+git diff --staged
+git commit -m "Document usage"
+git push -u origin feature/docs
+git switch main
+git merge --no-ff feature/docs
+git push origin main
+git log --graph --oneline --all
+```
+
+On GitHub, a pull request proposes changes between branches, enabling review and automated checks. A good PR states the reason, the important behavior changes, test evidence and known trade-offs. Prefer small focused commits. GitHub Desktop and VS Code expose the same underlying state transitions; verify with git status when uncertain.
+
+### 4. Worked merge conflict
+
+In the sandbox, create diverging edits to the same line.
+
+```bash
+printf 'mode=base\n' > config.txt
+git add config.txt && git commit -m "Add config"
+git switch -c feature/config
+printf 'mode=feature\n' > config.txt
+git add config.txt && git commit -m "Set feature config"
+git switch main
+printf 'mode=main\n' > config.txt
+git add config.txt && git commit -m "Set main config"
+git merge feature/config  # expected conflict
+git status
+cat config.txt
+# Decide the correct intended result, then:
+printf 'mode=resolved\n' > config.txt
+git add config.txt
+git commit -m "Resolve config conflict"
+```
+
+Git cannot infer business intent from conflicting lines. Resolve using tests and domain knowledge, not blind acceptance of ours/theirs. If you need to abandon an in-progress merge, git merge --abort is often appropriate.
+
+### 5. Advanced history operations
+
+| Operation | Effect | Appropriate use |
+| --- | --- | --- |
+| fetch | Updates remote-tracking refs, not working tree | Inspect incoming changes |
+| log | Reads history | Find changes and ownership |
+| stash | Temporarily saves working/index changes | Short interruption |
+| revert | Creates a new inverse commit | Undo a shared commit |
+| reset --soft | Moves HEAD, keeps index/tree | Rework private commits |
+| reset --mixed | Moves HEAD, resets index | Re-stage private work |
+| reset --hard | Also changes working tree | Destructive; disposable work only |
+| rebase | Replays commits with new IDs | Integrate changes on private branches |
+
+```bash
+git fetch origin
+git log --oneline HEAD..origin/main
+git log --oneline -- README.md
+printf '\nDraft\n' >> README.md
+git stash push -m "draft documentation"
+git stash list
+git stash apply
+git diff
+# Restore only the known disposable draft
+git restore README.md
+```
+
+Revert is preferable for already shared history. In a disposable branch, make a commit and run git revert HEAD to see the inverse commit. Rebase is useful on private feature branches; avoid rewriting shared branches without coordination. If rewriting your own remote branch is necessary, use a deliberate force-with-lease workflow, not an unconditional force push. Protect main with required checks/review.
+
+### 6. Collaboration exercise
+
+Create a second clone of the sandbox remote; commit an independent change and push it, then fetch in the first clone. Inspect the difference before merging. In real repositories, use issues with reproducible steps and acceptance criteria, link PRs to issues, and use projects to manage work state. Forks create server-side copies while clones create local copies; upstream usually denotes the original repository in a fork workflow.
+
+**Mastery check and answers:** What does git commit record? The staged snapshot. Does fetch modify the working tree? No. What is the safe way to undo a shared bad commit? Revert. What creates a new commit identity during rebase? Replaying a commit onto a different parent. Why does a required review matter? It adds an independent check of behavior, security and maintainability before integration.
+
+References: [Pro Git](https://git-scm.com/book/en/v2), [GitHub documentation](https://docs.github.com/).
+
+
+## Numbered lesson guide
 
 ### Lesson 165
 
-**Git and GitHub Course Intro** · 1:06
+**Git and GitHub Course Intro**
 
-**Concept and mental model.** Git stores local history; GitHub hosts repositories and collaboration metadata. A commit is a snapshot with parents and author information.
+**Explanation.** Git stores local history; GitHub hosts repositories and collaboration metadata. A commit is a snapshot with parents and author information.
 
-**Practice / active recall.** Explain local repository, remote and working tree.
+**Example / practice.** Explain local repository, remote and working tree.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 166
 
-**Introducing Git and GitHub** · 6:53
+**Introducing Git and GitHub**
 
-**Concept and mental model.** Git tracks file changes through snapshots; GitHub supports remotes, pull requests, issues and review.
+**Explanation.** Git tracks file changes through snapshots; GitHub supports remotes, pull requests, issues and review.
 
-**Practice / active recall.** Draw working tree → index → commit → remote.
+**Example / practice.** Draw working tree → index → commit → remote.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 167
 
-**Your first GitHub project** · 4:47
+**Your first GitHub project**
 
-**Concept and mental model.** A GitHub repository holds versioned files; README explains usage and license defines reuse rights.
+**Explanation.** A GitHub repository holds versioned files; README explains usage and license defines reuse rights.
 
-**Practice / active recall.** Create a disposable repository and add README.md.
+**Example / practice.** Create a disposable repository and add README.md.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 168
 
-**NEW: Give it a go** · 0:53
+**NEW: Give it a go**
 
-**Concept and mental model.** Practice creating a repository and a meaningful first commit.
+**Explanation.** Practice creating a repository and a meaningful first commit.
 
-**Practice / active recall.** Clone a test repo, make a change and inspect history.
+**Example / practice.** Clone a test repo, make a change and inspect history.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 169
 
-**Coding locally** · 0:46
+**Coding locally**
 
-**Concept and mental model.** Local editing happens in the working tree. A clone contains Git history and remote configuration.
+**Explanation.** Local editing happens in the working tree. A clone contains Git history and remote configuration.
 
-**Practice / active recall.** git clone <repo-url>; git remote -v; git status.
+**Example / practice.** git clone <repo-url>; git remote -v; git status.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 170
 
-**Git Workflow** · 4:22
+**Git Workflow**
 
-**Concept and mental model.** The normal workflow is edit, inspect, stage, commit and push. Commits should be focused and reversible.
+**Explanation.** The normal workflow is edit, inspect, stage, commit and push. Commits should be focused and reversible.
 
-**Practice / active recall.** git status; git diff; git add file; git diff --staged; git commit.
+**Example / practice.** git status; git diff; git add file; git diff --staged; git commit.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 171
 
-**GitHub Desktop** · 7:50
+**GitHub Desktop**
 
-**Concept and mental model.** GitHub Desktop provides a UI over Git operations. Review staged files and branch before committing.
+**Explanation.** GitHub Desktop provides a UI over Git operations. Review staged files and branch before committing.
 
-**Practice / active recall.** Reproduce a commit in the UI and inspect it using git log -1.
+**Example / practice.** Reproduce a commit in the UI and inspect it using git log -1.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 172
 
-**.gitignore** · 2:08
+**.gitignore**
 
-**Concept and mental model.** .gitignore prevents untracked matching paths from being added; it does not remove already tracked files or erase history.
+**Explanation.** .gitignore prevents untracked matching paths from being added; it does not remove already tracked files or erase history.
 
-**Practice / active recall.** Add node_modules/ and .env; use git check-ignore -v .env; never commit credentials.
+**Example / practice.** Add node_modules/ and .env; use git check-ignore -v .env; never commit credentials.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 173
 
-**Source Control in VS Code** · 5:29
+**Source Control in VS Code**
 
-**Concept and mental model.** VS Code source control exposes changes, staging and diff. Partial staging can isolate independent changes.
+**Explanation.** VS Code source control exposes changes, staging and diff. Partial staging can isolate independent changes.
 
-**Practice / active recall.** Stage one hunk and inspect git diff --staged in the terminal.
+**Example / practice.** Stage one hunk and inspect git diff --staged in the terminal.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 174
 
-**Branching in VS Code** · 4:13
+**Branching in VS Code**
 
-**Concept and mental model.** Branches are movable pointers to commits; switching changes the working tree and HEAD.
+**Explanation.** Branches are movable pointers to commits; switching changes the working tree and HEAD.
 
-**Practice / active recall.** Create a feature branch via VS Code and verify git branch --show-current.
+**Example / practice.** Create a feature branch via VS Code and verify git branch --show-current.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 175
 
-**Pull Requests** · 2:35
+**Pull Requests**
 
-**Concept and mental model.** A pull request proposes integrating a branch and provides review, checks and conversation. A PR is not itself a Git object.
+**Explanation.** A pull request proposes integrating a branch and provides review, checks and conversation. A PR is not itself a Git object.
 
-**Practice / active recall.** Open a small test PR with summary, verification and linked issue.
+**Example / practice.** Open a small test PR with summary, verification and linked issue.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 176
 
-**NEW: Over to you** · 1:03
+**NEW: Over to you**
 
-**Concept and mental model.** Practice the branch-to-PR workflow end to end.
+**Explanation.** Practice the branch-to-PR workflow end to end.
 
-**Practice / active recall.** Make a README correction on a new branch and review the diff before merging.
+**Example / practice.** Make a README correction on a new branch and review the diff before merging.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 177
 
-**Become a Git Pro** · 0:52
+**Become a Git Pro**
 
-**Concept and mental model.** Git fluency means understanding state transitions, not memorizing GUI clicks.
+**Explanation.** Git fluency means understanding state transitions, not memorizing GUI clicks.
 
-**Practice / active recall.** Draw HEAD, index, working tree and remote tracking branches.
+**Example / practice.** Draw HEAD, index, working tree and remote tracking branches.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 178
 
-**Install Git** · 1:23
+**Install Git**
 
-**Concept and mental model.** Install Git from a trusted package manager and configure identity per context.
+**Explanation.** Install Git from a trusted package manager and configure identity per context.
 
-**Practice / active recall.** git --version; git config --get user.name; git config --get user.email.
+**Example / practice.** git --version; git config --get user.name; git config --get user.email.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 179
 
-**git init** · 2:53
+**git init**
 
-**Concept and mental model.** git init creates the local .git metadata directory and an initial branch.
+**Explanation.** git init creates the local .git metadata directory and an initial branch.
 
-**Practice / active recall.** In a sandbox, git init -b main; inspect git status before the first commit.
+**Example / practice.** In a sandbox, git init -b main; inspect git status before the first commit.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 180
 
-**Making changes, staging and committing** · 2:32
+**Making changes, staging and committing**
 
-**Concept and mental model.** git add copies selected content into the index; commit records that index, not every working-tree change.
+**Explanation.** git add copies selected content into the index; commit records that index, not every working-tree change.
 
-**Practice / active recall.** Edit two files, stage one, commit and inspect the remaining modification.
+**Example / practice.** Edit two files, stage one, commit and inspect the remaining modification.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 181
 
-**git diff** · 0:42
+**git diff**
 
-**Concept and mental model.** git diff shows unstaged changes by default; --staged compares index against HEAD.
+**Explanation.** git diff shows unstaged changes by default; --staged compares index against HEAD.
 
-**Practice / active recall.** Modify and stage a file, then edit again; compare both diffs.
+**Example / practice.** Modify and stage a file, then edit again; compare both diffs.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 182
 
-**git push** · 1:41
+**git push**
 
-**Concept and mental model.** git push updates a remote ref if permissions and ancestry allow it. Set upstream when publishing a new branch.
+**Explanation.** git push updates a remote ref if permissions and ancestry allow it. Set upstream when publishing a new branch.
 
-**Practice / active recall.** git push -u origin feature/demo; explain non-fast-forward rejection.
+**Example / practice.** git push -u origin feature/demo; explain non-fast-forward rejection.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 183
 
-**Terminal branching** · 2:55
+**Terminal branching**
 
-**Concept and mental model.** git switch -c creates and switches to a branch; git branch lists refs.
+**Explanation.** git switch -c creates and switches to a branch; git branch lists refs.
 
-**Practice / active recall.** Create a test branch, commit, switch back and compare files.
+**Example / practice.** Create a test branch, commit, switch back and compare files.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 184
 
-**Best practice** · 2:05
+**Best practice**
 
-**Concept and mental model.** Keep branches small, use clear commit messages, avoid secrets and review diffs. Prefer safe operations over history rewriting on shared branches.
+**Explanation.** Keep branches small, use clear commit messages, avoid secrets and review diffs. Prefer safe operations over history rewriting on shared branches.
 
-**Practice / active recall.** Inspect git status and git diff --staged before every commit.
+**Example / practice.** Inspect git status and git diff --staged before every commit.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 185
 
-**NEW: Time to shine** · 1:00
+**NEW: Time to shine**
 
-**Concept and mental model.** Practice terminal Git without relying on UI state.
+**Explanation.** Practice terminal Git without relying on UI state.
 
-**Practice / active recall.** Create a branch, stage a change, commit, push and inspect remote tracking.
+**Example / practice.** Create a branch, stage a change, commit, push and inspect remote tracking.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 186
 
-**Collaboration** · 1:14
+**Collaboration**
 
-**Concept and mental model.** Collaboration needs predictable branches, review and communication about ownership.
+**Explanation.** Collaboration needs predictable branches, review and communication about ownership.
 
-**Practice / active recall.** Agree on a branch naming convention and a definition of done for a sample project.
+**Example / practice.** Agree on a branch naming convention and a definition of done for a sample project.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 187
 
-**Collaborative branching** · 2:21
+**Collaborative branching**
 
-**Concept and mental model.** Multiple collaborators can branch from a common base and merge independently. Fetch and integrate remote changes before final review.
+**Explanation.** Multiple collaborators can branch from a common base and merge independently. Fetch and integrate remote changes before final review.
 
-**Practice / active recall.** Use two local clones of a sandbox remote and practice updating branches.
+**Example / practice.** Use two local clones of a sandbox remote and practice updating branches.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 188
 
-**Code Reviews** · 7:22
+**Code Reviews**
 
-**Concept and mental model.** Code review checks correctness, tests, security and maintainability; explain impact rather than personal preference.
+**Explanation.** Code review checks correctness, tests, security and maintainability; explain impact rather than personal preference.
 
-**Practice / active recall.** Review a sample PR for validation, errors and regression risk.
+**Example / practice.** Review a sample PR for validation, errors and regression risk.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 189
 
-**Merge Conflicts** · 6:48
+**Merge Conflicts**
 
-**Concept and mental model.** Merge conflicts arise when Git cannot reconcile overlapping changes. Inspect both sides, resolve deliberately, test and stage.
+**Explanation.** Merge conflicts arise when Git cannot reconcile overlapping changes. Inspect both sides, resolve deliberately, test and stage.
 
-**Practice / active recall.** Create conflicting edits in a sandbox; git status; resolve markers; git add; complete merge.
+**Example / practice.** Create conflicting edits in a sandbox; git status; resolve markers; git add; complete merge.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 190
 
-**Gits and Pieces** · 1:16
+**Gits and Pieces**
 
-**Concept and mental model.** Advanced commands help inspect, temporarily save and correct changes. Understand whether each operation rewrites history or only the working tree.
+**Explanation.** Advanced commands help inspect, temporarily save and correct changes. Understand whether each operation rewrites history or only the working tree.
 
-**Practice / active recall.** Categorize fetch, stash, revert, reset and rebase by their effects.
+**Example / practice.** Categorize fetch, stash, revert, reset and rebase by their effects.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 191
 
-**git fetch** · 3:36
+**git fetch**
 
-**Concept and mental model.** git fetch downloads remote objects and updates remote-tracking refs without integrating them into the current branch.
+**Explanation.** git fetch downloads remote objects and updates remote-tracking refs without integrating them into the current branch.
 
-**Practice / active recall.** git fetch origin; git log HEAD..origin/main --oneline.
+**Example / practice.** git fetch origin; git log HEAD..origin/main --oneline.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 192
 
-**git log** · 0:38
+**git log**
 
-**Concept and mental model.** git log walks reachable commits; --graph --oneline --all helps visualize branches.
+**Explanation.** git log walks reachable commits; --graph --oneline --all helps visualize branches.
 
-**Practice / active recall.** Find the commit that changed a file using git log -- path.
+**Example / practice.** Find the commit that changed a file using git log -- path.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 193
 
-**git stash** · 2:42
+**git stash**
 
-**Concept and mental model.** git stash temporarily stores tracked working/index changes; -u includes untracked files. Apply preserves the stash; pop removes it on success.
+**Explanation.** git stash temporarily stores tracked working/index changes; -u includes untracked files. Apply preserves the stash; pop removes it on success.
 
-**Practice / active recall.** git stash push -m demo; git stash list; git stash apply.
+**Example / practice.** git stash push -m demo; git stash list; git stash apply.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 194
 
-**git revert** · 2:06
+**git revert**
 
-**Concept and mental model.** git revert creates a new commit that reverses a previous commit, preserving shared history.
+**Explanation.** git revert creates a new commit that reverses a previous commit, preserving shared history.
 
-**Practice / active recall.** Revert a disposable commit and inspect both commits in git log.
+**Example / practice.** Revert a disposable commit and inspect both commits in git log.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 195
 
-**git reset** · 1:49
+**git reset**
 
-**Concept and mental model.** git reset moves HEAD; --soft preserves index and tree, --mixed resets index, --hard also changes working files.
+**Explanation.** git reset moves HEAD; --soft preserves index and tree, --mixed resets index, --hard also changes working files.
 
-**Practice / active recall.** Test only on a sandbox branch; explain why hard reset can discard work.
+**Example / practice.** Test only on a sandbox branch; explain why hard reset can discard work.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 196
 
-**git rebase** · 5:28
+**git rebase**
 
-**Concept and mental model.** git rebase replays commits onto a new base, creating new commit IDs. Avoid rebasing shared history without coordination.
+**Explanation.** git rebase replays commits onto a new base, creating new commit IDs. Avoid rebasing shared history without coordination.
 
-**Practice / active recall.** Rebase a private practice branch onto main, resolve conflicts and compare git log.
+**Example / practice.** Rebase a private practice branch onto main, resolve conflicts and compare git log.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 197
 
-**Other GitHub Features** · 0:23
+**Other GitHub Features**
 
-**Concept and mental model.** GitHub provides profiles, discovery, forks, issues and planning beyond Git itself.
+**Explanation.** GitHub provides profiles, discovery, forks, issues and planning beyond Git itself.
 
-**Practice / active recall.** Identify which features work offline in Git versus require GitHub.
+**Example / practice.** Identify which features work offline in Git versus require GitHub.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 198
 
-**GitHub Profiles** · 2:26
+**GitHub Profiles**
 
-**Concept and mental model.** A profile README can communicate projects, interests and technical evidence. Avoid publishing private contact or credential data.
+**Explanation.** A profile README can communicate projects, interests and technical evidence. Avoid publishing private contact or credential data.
 
-**Practice / active recall.** Create a concise profile README in a sandbox or your username repository.
+**Example / practice.** Create a concise profile README in a sandbox or your username repository.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 199
 
-**Stars, forking and cloning** · 3:54
+**Stars, forking and cloning**
 
-**Concept and mental model.** Stars bookmark/show interest; forks are server-side repository copies; clones are local copies.
+**Explanation.** Stars bookmark/show interest; forks are server-side repository copies; clones are local copies.
 
-**Practice / active recall.** Draw upstream → fork → clone and explain origin versus upstream.
+**Example / practice.** Draw upstream → fork → clone and explain origin versus upstream.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 200
 
-**GitHub Issues** · 2:35
+**GitHub Issues**
 
-**Concept and mental model.** Issues track bugs, tasks and proposals; effective reports contain reproduction, expected/actual behavior and acceptance criteria.
+**Explanation.** Issues track bugs, tasks and proposals; effective reports contain reproduction, expected/actual behavior and acceptance criteria.
 
-**Practice / active recall.** Draft a bug issue with a minimal reproduction.
+**Example / practice.** Draft a bug issue with a minimal reproduction.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 
 ### Lesson 201
 
-**GitHub Projects** · 3:40
+**GitHub Projects**
 
-**Concept and mental model.** GitHub Projects organize work using fields and views across issues/PRs. Keep state and acceptance criteria useful rather than duplicating documentation.
+**Explanation.** GitHub Projects organize work using fields and views across issues/PRs. Keep state and acceptance criteria useful rather than duplicating documentation.
 
-**Practice / active recall.** Create a small board with Todo, In Progress and Done.
+**Example / practice.** Create a small board with Todo, In Progress and Done.
 
-**My notes:** <!-- Add your own observations here. -->
+**My notes:**
 

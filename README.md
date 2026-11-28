@@ -33,7 +33,7 @@ See [docs/resources.md](docs/resources.md) for official language, runtime, proto
 
 This repository contains Markdown learning material only. Copy examples into a separate practice project when running them.
 
-## Scrimba learning track
+## Standalone Node.js backend course
 
-- [Scrimba Backend Developer Path notes](scrimba-backend/README.md) — 617 timed lessons in course order, linked to individual note sections.
-- [Master lesson checklist](scrimba-backend/LESSONS.md) — track your personal notes separately from course progress.
+- [Backend Engineering Course](scrimba-backend/README.md) — 12 complete teaching modules with worked examples, projects, practice tests and 617 numbered lesson entries.
+- [Master lesson checklist](scrimba-backend/LESSONS.md) — track your mastery and personal notes.
