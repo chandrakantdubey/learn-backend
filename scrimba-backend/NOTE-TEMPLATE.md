@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Master checklist](LESSONS.md)
 
-Keep notes concise and in your own words. Aim for one concept or observation per lesson, not a transcript. The module files already contain prompts for each lesson.
+Keep notes concise and in your own words. Aim for one concept or observation per lesson, not a transcript. The module files contain independently authored concept explanations and practice/recall prompts for every lesson. Use these as a starting point and add your own observations under **My notes**. They are not transcripts of the Scrimba videos. Where a challenge's exact prompt is unavailable, consult the original exercise before attempting it.
 
 ## Default template
 

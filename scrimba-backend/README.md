@@ -1,6 +1,6 @@
 # Scrimba — The Backend Developer Path
 
-Personal lesson-by-lesson learning notes for the [Scrimba Backend Developer Path](https://scrimba.com/backend-path-c0tbi0l98f).
+Personal lesson-by-lesson learning notes and independently authored technical companion explanations for the [Scrimba Backend Developer Path](https://scrimba.com/backend-path-c0tbi0l98f).
 
 **Curriculum snapshot:** 617 timed entries across 12 modules, plus the certificate milestone. Includes introductions, outros, projects, quizzes, challenges, solutions, and the 0:00 entries exactly as supplied. The list is based on the pasted course outline, not a claim about unseen lesson content.
 
@@ -26,6 +26,10 @@ Personal lesson-by-lesson learning notes for the [Scrimba Backend Developer Path
 | 10 | Cybersecurity | 83 | [Open notes](modules/10-cybersecurity.md) |
 | 11 | DevOps | 82 | [Open notes](modules/11-devops.md) |
 | 12 | Launching Your Career | 117 | [Open notes](modules/12-launching-your-career.md) |
+
+## Using the companion notes
+
+Each of the 617 timed entries has a concept explanation, a practice or active-recall prompt, and space for your own notes. The course outline supplies the titles and durations, not the video content or exercise specifications. The technical explanations are independent learning material; examples are illustrative and have not been executed in this Markdown repository. Check course-specific details against the lesson, especially exact challenge requirements and project code.
 
 ## Workflow
 
