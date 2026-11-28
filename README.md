@@ -32,3 +32,8 @@ See [docs/resources.md](docs/resources.md) for official language, runtime, proto
 ## Repository policy
 
 This repository contains Markdown learning material only. Copy examples into a separate practice project when running them.
+
+## Scrimba learning track
+
+- [Scrimba Backend Developer Path notes](scrimba-backend/README.md) — 617 timed lessons in course order, linked to individual note sections.
+- [Master lesson checklist](scrimba-backend/LESSONS.md) — track your personal notes separately from course progress.
