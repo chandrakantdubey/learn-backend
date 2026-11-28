@@ -1,8 +1,8 @@
 # 01 — Welcome to the Backend Path
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/01-welcome.md)
 
-1 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+1 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ### Lesson 001
 
@@ -65,6 +65,21 @@ console.log(findProduct(2)); // null
 ```
 
 **Mastery check:** Explain the difference between a transport contract, a business rule and a storage invariant. A transport contract defines how clients communicate; business rules determine allowed operations; storage invariants protect durable state even when multiple clients act concurrently.
+
+#### Deeper understanding
+
+Separate observable API behavior from storage implementation; a client should not need to know whether a record lives in memory or SQL.
+
+#### Practice problem and solution
+
+**Problem:** Design a product lookup contract with a missing ID and storage outage.
+
+<details>
+<summary>Show solution</summary>
+
+Return 404 for missing data, 503 for unavailable storage; do not disguise either as an empty successful result.
+
+</details>
 
 **My notes:**
 

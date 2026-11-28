@@ -1,8 +1,8 @@
 # 06 — Databases
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/06-databases.md)
 
-51 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+51 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ### Lesson 114
 
@@ -19,6 +19,21 @@ Product catalog needs unique product IDs, nonnegative inventory and durable orde
 ```
 
 **Expected result / takeaway:** Storage must enforce invariants even after a crash or concurrent writes.
+
+#### Deeper understanding
+
+Persistence is a design decision about access patterns and invariants, not just storing JSON.
+
+#### Practice problem and solution
+
+**Problem:** Which layer enforces unique email during concurrent registration?
+
+<details>
+<summary>Show solution</summary>
+
+A database UNIQUE constraint; application precheck alone races.
+
+</details>
 
 **My notes:**
 
@@ -39,6 +54,21 @@ Customer(id,email) → Order(id,customer_id) → OrderItem(order_id,product_id,q
 ```
 
 **Expected result / takeaway:** A persistent database provides structured queries, constraints and transactional updates.
+
+#### Deeper understanding
+
+A transaction groups changes into one durable unit; queries read a defined visibility snapshot.
+
+#### Practice problem and solution
+
+**Problem:** What happens when an order insert succeeds but inventory update fails inside one transaction?
+
+<details>
+<summary>Show solution</summary>
+
+Rollback both; no partial order remains.
+
+</details>
 
 **My notes:**
 
@@ -64,6 +94,21 @@ A relational database organizes data into tables with keys, types, constraints a
 
 This lab targets PostgreSQL. Run it in an isolated database; never run destructive examples against production. In a local PostgreSQL installation, create a dedicated course database and connect with psql. Alternatively use the Docker Compose lab in Module 11.
 
+#### Deeper understanding
+
+Relational joins and document embedding trade update cost for read locality.
+
+#### Practice problem and solution
+
+**Problem:** When is embedding order line snapshots useful?
+
+<details>
+<summary>Show solution</summary>
+
+When order reads commonly need them and historical values should remain immutable.
+
+</details>
+
 **My notes:**
 
 ### Lesson 117
@@ -82,6 +127,21 @@ const result=await pool.query('SELECT id,name FROM products WHERE id=$1',[1]);co
 
 **Expected result / takeaway:** A driver binds values separately; pool connections are reused across requests.
 
+#### Deeper understanding
+
+Pools cap concurrent connections, not necessarily queued requests.
+
+#### Practice problem and solution
+
+**Problem:** Four replicas with pools of 10: potential DB connections?
+
+<details>
+<summary>Show solution</summary>
+
+40 plus operational headroom; set global budget.
+
+</details>
+
 **My notes:**
 
 ### Lesson 118
@@ -99,6 +159,21 @@ Managed database: provider operates infrastructure; team still owns schema, acce
 ```
 
 **Expected result / takeaway:** Compare operational cost and recovery requirements, not only instance price.
+
+#### Deeper understanding
+
+Managed backups are not a recovery guarantee until restore is tested.
+
+#### Practice problem and solution
+
+**Problem:** Define two recovery objectives.
+
+<details>
+<summary>Show solution</summary>
+
+RPO maximum acceptable data loss; RTO maximum acceptable recovery time.
+
+</details>
 
 **My notes:**
 
@@ -119,6 +194,21 @@ SELECT name FROM products WHERE stock > 10;
 ```
 
 **Expected result / takeaway:** Notebook and Pen in the chapter fixture; SQL describes desired rows rather than a procedural scan.
+
+#### Deeper understanding
+
+SQL describes result sets; optimizer chooses plan based on statistics and indexes.
+
+#### Practice problem and solution
+
+**Problem:** How inspect a PostgreSQL query plan without executing it?
+
+<details>
+<summary>Show solution</summary>
+
+EXPLAIN SELECT ...; ANALYZE actually executes.
+
+</details>
 
 **My notes:**
 
@@ -199,6 +289,21 @@ erDiagram
  PRODUCTS ||--o{ ORDER_ITEMS : references
 ```
 
+#### Deeper understanding
+
+Fixtures must be deterministic so exercises produce comparable outputs.
+
+#### Practice problem and solution
+
+**Problem:** How verify clean fixture setup?
+
+<details>
+<summary>Show solution</summary>
+
+Count products and categories: 4 and 3 in this course's schema.
+
+</details>
+
 **My notes:**
 
 ### Lesson 121
@@ -257,6 +362,21 @@ ORDER BY category_id;
 
 Logical query processing is approximately FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. Optimizers can rearrange physical execution while preserving semantics.
 
+#### Deeper understanding
+
+SELECT * couples consumers to schema changes and can expose new sensitive columns.
+
+#### Practice problem and solution
+
+**Problem:** Select only public product fields.
+
+<details>
+<summary>Show solution</summary>
+
+SELECT id,name,price_cents FROM products ORDER BY id;
+
+</details>
+
 **My notes:**
 
 ### Lesson 122
@@ -274,6 +394,21 @@ SELECT name,price_cents AS price FROM products ORDER BY id;
 ```
 
 **Expected result / takeaway:** Only two columns are returned; alias names the output price.
+
+#### Deeper understanding
+
+Aliases change result column names, not source data.
+
+#### Practice problem and solution
+
+**Problem:** Alias price_cents as cents.
+
+<details>
+<summary>Show solution</summary>
+
+SELECT price_cents AS cents FROM products;
+
+</details>
 
 **My notes:**
 
@@ -293,6 +428,21 @@ SELECT name FROM products WHERE category_id=1 ORDER BY id;
 
 **Expected result / takeaway:** Notebook and Pen; WHERE filters rows before projection.
 
+#### Deeper understanding
+
+WHERE uses three-valued logic; UNKNOWN rows do not pass.
+
+#### Practice problem and solution
+
+**Problem:** Find rows with missing description.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE description IS NULL, not = NULL.
+
+</details>
+
 **My notes:**
 
 ### Lesson 124
@@ -310,6 +460,21 @@ SELECT name FROM products WHERE price_cents>=1000 AND price_cents<2000;
 ```
 
 **Expected result / takeaway:** Mug; numeric bounds compare values rather than lexicographic text.
+
+#### Deeper understanding
+
+Use numeric types for prices, not lexical comparisons of strings.
+
+#### Practice problem and solution
+
+**Problem:** Find prices at least 500 and below 1200.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE price_cents>=500 AND price_cents<1200; Notebook only.
+
+</details>
 
 **My notes:**
 
@@ -329,6 +494,21 @@ SELECT name FROM products WHERE price_cents<>500 ORDER BY id;
 
 **Expected result / takeaway:** Pen, Mug, Lamp. NULL comparisons would be UNKNOWN rather than unequal.
 
+#### Deeper understanding
+
+<> excludes equal values but also UNKNOWN when NULL.
+
+#### Practice problem and solution
+
+**Problem:** Include NULL prices as different from 500 in PostgreSQL.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE price_cents IS DISTINCT FROM 500.
+
+</details>
+
 **My notes:**
 
 ### Lesson 126
@@ -346,6 +526,21 @@ SELECT name FROM products WHERE name NOT LIKE 'P%' ORDER BY id;
 ```
 
 **Expected result / takeaway:** Notebook, Mug, Lamp; % matches any sequence and _ matches one character.
+
+#### Deeper understanding
+
+LIKE % matches arbitrary sequences; _ matches one character; escaping matters.
+
+#### Practice problem and solution
+
+**Problem:** Find names starting with P.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE name LIKE 'P%'; Pen in fixture.
+
+</details>
 
 **My notes:**
 
@@ -365,6 +560,21 @@ SELECT name FROM products WHERE category_id=1 AND stock>=30;
 
 **Expected result / takeaway:** Pen satisfies both predicates; Notebook fails stock threshold.
 
+#### Deeper understanding
+
+AND binds more tightly than OR; explicit parentheses express intent.
+
+#### Practice problem and solution
+
+**Problem:** Require category 1 and stock at least 20.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE category_id=1 AND stock>=20; Notebook and Pen.
+
+</details>
+
 **My notes:**
 
 ### Lesson 128
@@ -382,6 +592,21 @@ SELECT name FROM products WHERE price_cents BETWEEN 150 AND 500 ORDER BY id;
 ```
 
 **Expected result / takeaway:** Notebook and Pen; BETWEEN includes both endpoints.
+
+#### Deeper understanding
+
+BETWEEN includes both ends; half-open intervals avoid timestamp precision traps.
+
+#### Practice problem and solution
+
+**Problem:** Select all records on Jan 1 UTC.
+
+<details>
+<summary>Show solution</summary>
+
+created_at >= TIMESTAMPTZ '2025-01-01 00:00+00' AND created_at < TIMESTAMPTZ '2025-01-02 00:00+00'.
+
+</details>
 
 **My notes:**
 
@@ -401,6 +626,21 @@ SELECT name FROM products WHERE (category_id=1 OR category_id=2) AND stock>=20 O
 
 **Expected result / takeaway:** Notebook and Pen; parentheses make the intended grouping explicit.
 
+#### Deeper understanding
+
+OR broadens matching rows; grouping changes results.
+
+#### Practice problem and solution
+
+**Problem:** Select home products or stationery priced below 200.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE category_id=2 OR (category_id=1 AND price_cents<200); Mug,Lamp,Pen.
+
+</details>
+
 **My notes:**
 
 ### Lesson 130
@@ -418,6 +658,21 @@ SELECT name FROM products WHERE category_id IN (1,2) ORDER BY id;
 ```
 
 **Expected result / takeaway:** All four fixture products. NOT IN with NULL requires careful handling.
+
+#### Deeper understanding
+
+IN compares against candidates; empty lists should be handled by caller or subquery.
+
+#### Practice problem and solution
+
+**Problem:** What does NOT IN (1,NULL) do for id=2?
+
+<details>
+<summary>Show solution</summary>
+
+UNKNOWN; row filtered out; use NOT EXISTS or remove NULL intentionally.
+
+</details>
 
 **My notes:**
 
@@ -437,6 +692,21 @@ SELECT name FROM products WHERE category_id=2 AND price_cents<2000 ORDER BY id;
 
 **Expected result / takeaway:** Mug is the only matching home product; combine predicates to solve the challenge.
 
+#### Deeper understanding
+
+Build complex predicates incrementally; compare results with a tiny fixture.
+
+#### Practice problem and solution
+
+**Problem:** Find home products with stock >= 10.
+
+<details>
+<summary>Show solution</summary>
+
+SELECT name FROM products WHERE category_id=2 AND stock>=10; Mug.
+
+</details>
+
 **My notes:**
 
 ### Lesson 132
@@ -454,6 +724,21 @@ SELECT name,price_cents FROM products ORDER BY price_cents DESC,id ASC;
 ```
 
 **Expected result / takeaway:** Lamp, Mug, Notebook, Pen. id provides a deterministic tie-breaker.
+
+#### Deeper understanding
+
+ORDER BY tie-breakers keep pagination deterministic.
+
+#### Practice problem and solution
+
+**Problem:** Sort by price descending then ID ascending.
+
+<details>
+<summary>Show solution</summary>
+
+ORDER BY price_cents DESC,id ASC.
+
+</details>
 
 **My notes:**
 
@@ -473,6 +758,21 @@ SELECT name FROM products ORDER BY price_cents DESC,id LIMIT 2;
 
 **Expected result / takeaway:** Lamp and Mug; LIMIT without ORDER BY gives no stable choice of rows.
 
+#### Deeper understanding
+
+Offset pagination can skip/duplicate records under concurrent inserts.
+
+#### Practice problem and solution
+
+**Problem:** Fetch next page after last id=20.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE id>20 ORDER BY id LIMIT 10; ensure matching index/access pattern.
+
+</details>
+
 **My notes:**
 
 ### Lesson 134
@@ -490,6 +790,21 @@ SELECT COUNT(*) AS products,SUM(stock) AS units FROM products;
 ```
 
 **Expected result / takeaway:** products=4, units=84; COUNT(*) counts rows and SUM ignores NULL.
+
+#### Deeper understanding
+
+COUNT(*) counts rows; COUNT(column) ignores NULL; SUM of no rows is NULL.
+
+#### Practice problem and solution
+
+**Problem:** Return zero for empty cart quantity.
+
+<details>
+<summary>Show solution</summary>
+
+SELECT COALESCE(SUM(quantity),0) FROM order_items WHERE order_id=999;
+
+</details>
 
 **My notes:**
 
@@ -509,6 +824,21 @@ SELECT MAX(price_cents),MIN(price_cents),AVG(price_cents) FROM products;
 
 **Expected result / takeaway:** 3500, 150, 1337.5. Aggregates collapse many rows into one.
 
+#### Deeper understanding
+
+AVG computes arithmetic mean over non-NULL values; integer inputs may return numeric.
+
+#### Practice problem and solution
+
+**Problem:** What is average price for category 1?
+
+<details>
+<summary>Show solution</summary>
+
+ (500+150)/2 = 325 cents.
+
+</details>
+
 **My notes:**
 
 ### Lesson 136
@@ -526,6 +856,21 @@ SELECT category_id,COUNT(*) FROM products GROUP BY category_id ORDER BY category
 ```
 
 **Expected result / takeaway:** Category 1 has 2 products, category 2 has 2; empty categories require an outer join.
+
+#### Deeper understanding
+
+Grouping keys define one output row per group; NULLs form a group.
+
+#### Practice problem and solution
+
+**Problem:** Count products by category.
+
+<details>
+<summary>Show solution</summary>
+
+SELECT category_id,COUNT(*) FROM products GROUP BY category_id;
+
+</details>
 
 **My notes:**
 
@@ -545,6 +890,21 @@ SELECT category_id,AVG(price_cents) AS avg_price FROM products GROUP BY category
 
 **Expected result / takeaway:** Category 2 has average 2350; HAVING filters grouped results.
 
+#### Deeper understanding
+
+HAVING filters after grouping, so aggregate conditions belong there.
+
+#### Practice problem and solution
+
+**Problem:** Find categories with total stock above 50.
+
+<details>
+<summary>Show solution</summary>
+
+GROUP BY category_id HAVING SUM(stock)>50; category 1.
+
+</details>
+
 **My notes:**
 
 ### Lesson 138
@@ -562,6 +922,21 @@ SELECT category_id,SUM(stock) AS units FROM products GROUP BY category_id HAVING
 ```
 
 **Expected result / takeaway:** Category 1 has 70 units; category 2 has 14 and is excluded.
+
+#### Deeper understanding
+
+Aggregate calculations can overflow if multiplication occurs before widening.
+
+#### Practice problem and solution
+
+**Problem:** Compute inventory value in cents safely for integer price and stock.
+
+<details>
+<summary>Show solution</summary>
+
+SELECT SUM(price_cents::bigint*stock) FROM products; fixture 43500.
+
+</details>
 
 **My notes:**
 
@@ -609,6 +984,21 @@ ROLLBACK;
 
 Concurrent updates to the same row are serialized by PostgreSQL row locking; the conditional predicate prevents stock from going negative. Multi-row operations need a consistent lock order and appropriate isolation. Transactions provide atomicity, consistency, isolation and durability. Constraints remain important even if application validation is present.
 
+#### Deeper understanding
+
+Transactions let you preview and undo practice mutations.
+
+#### Practice problem and solution
+
+**Problem:** How verify an UPDATE without committing?
+
+<details>
+<summary>Show solution</summary>
+
+BEGIN; UPDATE ... RETURNING ...; ROLLBACK; use an isolated database.
+
+</details>
+
 **My notes:**
 
 ### Lesson 140
@@ -626,6 +1016,21 @@ BEGIN; INSERT INTO products(category_id,name,price_cents,stock) VALUES(1,'Pencil
 ```
 
 **Expected result / takeaway:** A new row receives a generated ID; rollback removes the row but sequence gaps are normal.
+
+#### Deeper understanding
+
+Generated IDs can contain gaps; don't use sequence as a count.
+
+#### Practice problem and solution
+
+**Problem:** Insert a new category and get its ID.
+
+<details>
+<summary>Show solution</summary>
+
+INSERT INTO categories(name) VALUES('garden') RETURNING id; run in rollback transaction for practice.
+
+</details>
 
 **My notes:**
 
@@ -645,6 +1050,21 @@ BEGIN; UPDATE products SET price_cents=600 WHERE id=1 RETURNING name,price_cents
 
 **Expected result / takeaway:** Notebook is returned with 600 before rollback. Missing WHERE would update all rows.
 
+#### Deeper understanding
+
+UPDATE changes all matching rows; check row count for optimistic concurrency.
+
+#### Practice problem and solution
+
+**Problem:** Decrement stock only if enough exists.
+
+<details>
+<summary>Show solution</summary>
+
+UPDATE products SET stock=stock-2 WHERE id=1 AND stock>=2 RETURNING stock;
+
+</details>
+
 **My notes:**
 
 ### Lesson 142
@@ -663,6 +1083,21 @@ BEGIN; DELETE FROM products WHERE id=4 RETURNING name; ROLLBACK;
 
 **Expected result / takeaway:** Lamp is removed within the transaction; rollback restores it. Foreign keys may block deletes.
 
+#### Deeper understanding
+
+Foreign keys may restrict or cascade; deletion policies should match retention requirements.
+
+#### Practice problem and solution
+
+**Problem:** Can product 1 be deleted in fixture?
+
+<details>
+<summary>Show solution</summary>
+
+Not while order_items references it under default foreign-key restriction.
+
+</details>
+
 **My notes:**
 
 ### Lesson 143
@@ -680,6 +1115,21 @@ SELECT category_id,COUNT(*) FROM products WHERE stock>=10 GROUP BY category_id H
 ```
 
 **Expected result / takeaway:** Category 1 only; filter rows first, then group, then filter groups.
+
+#### Deeper understanding
+
+Logical query order matters even when optimizer rearranges operations.
+
+#### Practice problem and solution
+
+**Problem:** Where should stock>=10 and COUNT(*)>=2 appear?
+
+<details>
+<summary>Show solution</summary>
+
+WHERE stock>=10 then GROUP BY category_id HAVING COUNT(*)>=2.
+
+</details>
 
 **My notes:**
 
@@ -701,6 +1151,21 @@ categories 1→many products; orders many↔many products via order_items.
 
 **Expected result / takeaway:** Normalize repeated entities and use foreign keys to preserve relationships.
 
+#### Deeper understanding
+
+Normalization reduces duplication; historical snapshots are intentional denormalization.
+
+#### Practice problem and solution
+
+**Problem:** Why store unit price on order item?
+
+<details>
+<summary>Show solution</summary>
+
+A later product-price update must not change historical order total.
+
+</details>
+
 **My notes:**
 
 ### Lesson 145
@@ -718,6 +1183,21 @@ SELECT COUNT(*) FROM categories; SELECT COUNT(*) FROM products;
 ```
 
 **Expected result / takeaway:** 3 categories and 4 products after executing the clean fixture setup.
+
+#### Deeper understanding
+
+Fixtures should include unmatched parent rows and multiple children.
+
+#### Practice problem and solution
+
+**Problem:** Which category tests LEFT JOIN preservation?
+
+<details>
+<summary>Show solution</summary>
+
+empty; it has no products.
+
+</details>
 
 **My notes:**
 
@@ -737,6 +1217,21 @@ CREATE TEMP TABLE tags(id bigint PRIMARY KEY,name text NOT NULL UNIQUE);
 
 **Expected result / takeaway:** Defines a key, required value and uniqueness constraint; temp table is session-local.
 
+#### Deeper understanding
+
+Primary key, UNIQUE, CHECK and foreign keys enforce distinct invariants.
+
+#### Practice problem and solution
+
+**Problem:** Ensure price cannot be negative.
+
+<details>
+<summary>Show solution</summary>
+
+CHECK(price_cents>=0) plus NOT NULL.
+
+</details>
+
 **My notes:**
 
 ### Lesson 147
@@ -755,6 +1250,21 @@ INSERT INTO tags(id,name) VALUES(1,'sale'),(2,'new'); SELECT * FROM tags ORDER B
 
 **Expected result / takeaway:** Two rows are inserted. Duplicate id or name is rejected by constraints.
 
+#### Deeper understanding
+
+Insert parents before children unless constraints are deliberately deferred.
+
+#### Practice problem and solution
+
+**Problem:** What happens inserting product with category_id=999?
+
+<details>
+<summary>Show solution</summary>
+
+Foreign key rejects missing category.
+
+</details>
+
 **My notes:**
 
 ### Lesson 148
@@ -772,6 +1282,21 @@ ALTER TABLE tags ADD COLUMN description text; UPDATE tags SET description='Promo
 ```
 
 **Expected result / takeaway:** Existing rows receive NULL for the new column until updated.
+
+#### Deeper understanding
+
+ALTER TABLE may lock tables; use additive compatible migrations.
+
+#### Practice problem and solution
+
+**Problem:** Safely introduce required title field.
+
+<details>
+<summary>Show solution</summary>
+
+Add nullable, backfill, update writers/readers, verify, set NOT NULL later.
+
+</details>
 
 **My notes:**
 
@@ -825,6 +1350,21 @@ GROUP BY o.id,c.name ORDER BY o.id;
 
 A one-to-many join multiplies rows. COUNT(*) includes null-extended rows from outer joins; COUNT(child.id) counts actual matches. Conditions on the right table in WHERE can accidentally turn a LEFT JOIN into an inner join; place match restrictions in ON when preservation is intended. Pre-aggregate independent one-to-many relationships before combining them to avoid multiplying totals.
 
+#### Deeper understanding
+
+JOIN predicates define matches; one-to-many joins multiply rows.
+
+#### Practice problem and solution
+
+**Problem:** How many rows for two orders, first with 2 items and second with 1?
+
+<details>
+<summary>Show solution</summary>
+
+3 joined rows.
+
+</details>
+
 **My notes:**
 
 ### Lesson 150
@@ -842,6 +1382,21 @@ SELECT c.name,p.name FROM categories c LEFT JOIN products p ON p.category_id=c.i
 ```
 
 **Expected result / takeaway:** The empty category remains with NULL product name; RIGHT JOIN reverses preservation direction.
+
+#### Deeper understanding
+
+LEFT JOIN preserves unmatched left rows with NULLs.
+
+#### Practice problem and solution
+
+**Problem:** Find customers without orders.
+
+<details>
+<summary>Show solution</summary>
+
+LEFT JOIN orders o ON o.customer_id=c.id WHERE o.id IS NULL; Lee.
+
+</details>
 
 **My notes:**
 
@@ -861,6 +1416,21 @@ SELECT a.id AS x,b.id AS y FROM (VALUES(1),(2)) a(id) FULL JOIN (VALUES(2),(3)) 
 
 **Expected result / takeaway:** Rows (1,NULL),(2,2),(NULL,3), unordered. INNER returns only (2,2); DROP removes a table entirely.
 
+#### Deeper understanding
+
+FULL JOIN preserves both unmatched sides; INNER only matches.
+
+#### Practice problem and solution
+
+**Problem:** Join sets {1,2} and {2,3} on equality with INNER.
+
+<details>
+<summary>Show solution</summary>
+
+Only 2 matches; FULL also retains 1 and 3 with NULL counterpart.
+
+</details>
+
 **My notes:**
 
 ### Lesson 152
@@ -878,6 +1448,21 @@ SELECT c.name,COUNT(p.id) FROM categories c LEFT JOIN products p ON p.category_i
 ```
 
 **Expected result / takeaway:** stationery=2, home=2, empty=0. COUNT(*) would incorrectly count the NULL-extended row.
+
+#### Deeper understanding
+
+COUNT(*) on a LEFT JOIN includes null-extended rows.
+
+#### Practice problem and solution
+
+**Problem:** Count actual orders per customer.
+
+<details>
+<summary>Show solution</summary>
+
+COUNT(o.id), not COUNT(*); Lee has zero.
+
+</details>
 
 **My notes:**
 
@@ -897,6 +1482,21 @@ SELECT o.id,c.name,SUM(i.quantity::bigint*i.unit_price_cents) AS total FROM orde
 
 **Expected result / takeaway:** Ana order=1150; Dev order=1200. Aggregate after following the correct foreign keys.
 
+#### Deeper understanding
+
+Joining independent child collections multiplies counts; aggregate separately before combining.
+
+#### Practice problem and solution
+
+**Problem:** Order with 2 items and 3 events: naive joined rows?
+
+<details>
+<summary>Show solution</summary>
+
+6; pre-aggregate each child by order_id.
+
+</details>
+
 **My notes:**
 
 ### Lesson 154
@@ -914,6 +1514,21 @@ SELECT c.name FROM categories c LEFT JOIN products p ON p.category_id=c.id WHERE
 ```
 
 **Expected result / takeaway:** empty; placing a filter on the preserved side or matching side changes outer-join semantics.
+
+#### Deeper understanding
+
+A right-side WHERE predicate can discard unmatched rows after a LEFT JOIN.
+
+#### Practice problem and solution
+
+**Problem:** Keep all customers but count paid orders only.
+
+<details>
+<summary>Show solution</summary>
+
+LEFT JOIN orders o ON o.customer_id=c.id AND o.status='paid'; COUNT(o.id).
+
+</details>
 
 **My notes:**
 
@@ -968,6 +1583,21 @@ ORDER BY id;
 
 ANY over an empty set is FALSE; ALL over an empty set is TRUE. A NULL comparison can make the result UNKNOWN when neither a decisive TRUE (ANY) nor FALSE (ALL) occurs. CASE evaluates conditions in order and returns the first matching branch.
 
+#### Deeper understanding
+
+Subquery results can be scalar, set-valued or correlated.
+
+#### Practice problem and solution
+
+**Problem:** Find products above overall mean price.
+
+<details>
+<summary>Show solution</summary>
+
+WHERE price_cents>(SELECT AVG(price_cents) FROM products); Lamp.
+
+</details>
+
 **My notes:**
 
 ### Lesson 156
@@ -985,6 +1615,21 @@ SELECT name FROM products WHERE price_cents>ANY(SELECT price_cents FROM products
 ```
 
 **Expected result / takeaway:** Notebook, Mug, Lamp; at least one comparison must be true.
+
+#### Deeper understanding
+
+ANY is true if at least one comparison is true; empty set false.
+
+#### Practice problem and solution
+
+**Problem:** Is 500 > ANY(150,500)?
+
+<details>
+<summary>Show solution</summary>
+
+True because 500>150.
+
+</details>
 
 **My notes:**
 
@@ -1004,6 +1649,21 @@ SELECT name FROM products WHERE price_cents>ALL(SELECT price_cents FROM products
 
 **Expected result / takeaway:** Mug and Lamp; greater than every stationery price.
 
+#### Deeper understanding
+
+ALL requires all comparisons true; empty set true.
+
+#### Practice problem and solution
+
+**Problem:** Is 500 > ALL(150,500)?
+
+<details>
+<summary>Show solution</summary>
+
+False because strict comparison to 500 fails.
+
+</details>
+
 **My notes:**
 
 ### Lesson 158
@@ -1021,6 +1681,21 @@ SELECT c.name FROM customers c WHERE NOT EXISTS(SELECT 1 FROM orders o WHERE o.c
 ```
 
 **Expected result / takeaway:** Lee; EXISTS checks row presence, not selected values.
+
+#### Deeper understanding
+
+EXISTS depends on row presence, not selected expression.
+
+#### Practice problem and solution
+
+**Problem:** Why SELECT 1 in EXISTS?
+
+<details>
+<summary>Show solution</summary>
+
+It communicates that the payload is irrelevant; optimizer evaluates existence.
+
+</details>
 
 **My notes:**
 
@@ -1040,6 +1715,21 @@ SELECT name,CASE WHEN price_cents>=2000 THEN 'premium' WHEN price_cents>=500 THE
 
 **Expected result / takeaway:** Notebook standard, Pen budget, Mug standard, Lamp premium.
 
+#### Deeper understanding
+
+CASE evaluates first matching WHEN; ELSE defaults NULL.
+
+#### Practice problem and solution
+
+**Problem:** Classify price 500 with >=500 standard and >=2000 premium.
+
+<details>
+<summary>Show solution</summary>
+
+standard; put premium condition first.
+
+</details>
+
 **My notes:**
 
 ### Lesson 160
@@ -1057,6 +1747,21 @@ SELECT name FROM products WHERE CASE WHEN category_id=1 THEN stock>=20 ELSE stoc
 ```
 
 **Expected result / takeaway:** Notebook, Pen, Mug. A boolean CASE is usable as a WHERE condition in PostgreSQL.
+
+#### Deeper understanding
+
+A boolean CASE in WHERE can be equivalent to OR predicates.
+
+#### Practice problem and solution
+
+**Problem:** Rewrite CASE WHEN category_id=1 THEN stock>=20 ELSE stock>=10 END.
+
+<details>
+<summary>Show solution</summary>
+
+(category_id=1 AND stock>=20) OR (category_id<>1 AND stock>=10) for non-null category.
+
+</details>
 
 **My notes:**
 
@@ -1076,6 +1781,21 @@ BEGIN; UPDATE products SET price_cents=CASE WHEN category_id=1 THEN price_cents-
 
 **Expected result / takeaway:** Notebook 450 and Pen 100 temporarily; other categories are unchanged.
 
+#### Deeper understanding
+
+CASE inside UPDATE still updates every row satisfying WHERE even if value unchanged.
+
+#### Practice problem and solution
+
+**Problem:** Discount stationery only, in a rollback transaction.
+
+<details>
+<summary>Show solution</summary>
+
+UPDATE products SET price_cents=price_cents-50 WHERE category_id=1 AND price_cents>=50;
+
+</details>
+
 **My notes:**
 
 ### Lesson 162
@@ -1093,6 +1813,21 @@ SELECT name,CASE WHEN stock=0 THEN 'out' WHEN stock<10 THEN 'low' ELSE 'availabl
 ```
 
 **Expected result / takeaway:** Lamp low; other fixture products available. Conditions are evaluated in order.
+
+#### Deeper understanding
+
+Order overlapping CASE predicates from most specific to broadest.
+
+#### Practice problem and solution
+
+**Problem:** Classify stock=0, 4, 10 into out, low (<10), available.
+
+<details>
+<summary>Show solution</summary>
+
+out,low,available; test boundaries.
+
+</details>
 
 **My notes:**
 
@@ -1121,6 +1856,21 @@ SELECT 5>ANY(SELECT 1 WHERE false),5>ALL(SELECT 1 WHERE false);
 - Change a populated table safely: expand, backfill, validate, switch readers, and contract in separate compatible deployments (Module 11).
 
 References: [PostgreSQL SQL documentation](https://www.postgresql.org/docs/current/sql.html), [node-postgres](https://node-postgres.com/).
+
+#### Deeper understanding
+
+NULL and empty sets affect quantifier truth tables.
+
+#### Practice problem and solution
+
+**Problem:** Why is > ALL(empty) different from > MAX(empty)?
+
+<details>
+<summary>Show solution</summary>
+
+ALL is true for empty set; MAX returns NULL and comparison becomes UNKNOWN.
+
+</details>
 
 **My notes:**
 
@@ -1162,6 +1912,21 @@ finally { await pool.end(); }
 ```
 
 Bind values separately; identifiers such as column names need allowlists, not value placeholders. Use one checked-out client for all statements in a transaction and release it in finally. An ORM can provide models, migrations and typed access, but generated queries still have costs. Inspect query plans with EXPLAIN; EXPLAIN ANALYZE executes the query, so use care with writes. Indexes speed selected reads at the cost of writes, storage and maintenance.
+
+#### Deeper understanding
+
+ORM abstraction can hide inefficient queries and transaction scope.
+
+#### Practice problem and solution
+
+**Problem:** How detect N+1 query issue?
+
+<details>
+<summary>Show solution</summary>
+
+Enable safe query metrics/logs; fetch associations in bounded joins/batches; compare query count.
+
+</details>
 
 **My notes:**
 

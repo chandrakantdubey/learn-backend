@@ -1,8 +1,8 @@
 # 10 — Cybersecurity
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/10-cybersecurity.md)
 
-83 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+83 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ### Lesson 336
 
@@ -19,6 +19,21 @@ Local lab: a product edit trusts a body-supplied userId. Invariant: only the aut
 ```
 
 **Expected result / takeaway:** This is an authorization flaw; study it only in a deliberately vulnerable, authorized lab.
+
+#### Deeper understanding
+
+Security exercises belong in isolated authorized labs; the goal is to identify violated invariants.
+
+#### Practice problem and solution
+
+**Problem:** Which boundary fails if a user changes another user's record?
+
+<details>
+<summary>Show solution</summary>
+
+Object-level authorization; require verified owner/tenant scope.
+
+</details>
 
 **My notes:**
 
@@ -37,6 +52,21 @@ UPDATE products SET name=$1 WHERE id=$2 AND owner_id=$3 RETURNING id;
 ```
 
 **Expected result / takeaway:** Bind authenticated user ID as $3. Zero affected rows means the caller cannot update that resource or it does not exist.
+
+#### Deeper understanding
+
+Fix root cause and retain a regression test rather than only blocking one input.
+
+#### Practice problem and solution
+
+**Problem:** How verify owner-scoped update?
+
+<details>
+<summary>Show solution</summary>
+
+Two test identities; only matching owner changes row; check stored data.
+
+</details>
 
 **My notes:**
 
@@ -57,6 +87,21 @@ Assets: user records, credentials, orders, uptime. Entry points: login, API, upl
 ```
 
 **Expected result / takeaway:** List threats against each boundary before choosing controls.
+
+#### Deeper understanding
+
+Threat models identify assets, actors, entry points and trust assumptions.
+
+#### Practice problem and solution
+
+**Problem:** Name three assets in an order API.
+
+<details>
+<summary>Show solution</summary>
+
+Credentials, order records and service availability.
+
+</details>
 
 **My notes:**
 
@@ -103,6 +148,21 @@ Worked example: a cart update must not accept the owner ID from the body. The se
 
 Bug triage report: affected endpoint, preconditions, reproduction in your authorized local environment, expected/actual result, impact, severity rationale, root cause, fix and regression test. OWASP Top 10 is a useful risk-awareness list; ASVS gives more detailed verification requirements.
 
+#### Deeper understanding
+
+STRIDE is a threat taxonomy, not a severity score.
+
+#### Practice problem and solution
+
+**Problem:** Which category describes changing server price via body?
+
+<details>
+<summary>Show solution</summary>
+
+Tampering; calculate authoritative price server-side.
+
+</details>
+
 **My notes:**
 
 ### Lesson 340
@@ -120,6 +180,21 @@ Password reset: attacker learns token, replay occurs, or floods email. Controls:
 ```
 
 **Expected result / takeaway:** Document remaining risk even after mitigation.
+
+#### Deeper understanding
+
+Threat likelihood depends on exposure and preconditions.
+
+#### Practice problem and solution
+
+**Problem:** What evidence improves priority decision?
+
+<details>
+<summary>Show solution</summary>
+
+Affected asset, access required, reproducibility, impact and existing controls.
+
+</details>
 
 **My notes:**
 
@@ -139,6 +214,21 @@ Cancel order: authenticated owner + pending state + atomic update. Threat: anoth
 
 **Expected result / takeaway:** Test correct owner, wrong owner and already-shipped order; each failure has a clear policy.
 
+#### Deeper understanding
+
+Feature changes create new paths through trust boundaries.
+
+#### Practice problem and solution
+
+**Problem:** Threat-model an upload feature.
+
+<details>
+<summary>Show solution</summary>
+
+Limit file size/type, isolate storage, authorize read/write and scan content where appropriate.
+
+</details>
+
 **My notes:**
 
 ### Lesson 342
@@ -156,6 +246,21 @@ Teacher account may update attendance only for assigned class; student role cann
 ```
 
 **Expected result / takeaway:** Role and class membership are separate constraints; check both server-side.
+
+#### Deeper understanding
+
+Role membership and object scope are independent.
+
+#### Practice problem and solution
+
+**Problem:** Can teacher A modify class B by role alone?
+
+<details>
+<summary>Show solution</summary>
+
+No; verify class assignment and action permission.
+
+</details>
 
 **My notes:**
 
@@ -175,6 +280,21 @@ ASVS verification: validate inputs, use parameterized queries, enforce access co
 
 **Expected result / takeaway:** OWASP guidance supports verification; it does not substitute for application-specific threat modeling.
 
+#### Deeper understanding
+
+ASVS offers verification requirements beyond awareness lists.
+
+#### Practice problem and solution
+
+**Problem:** What is the difference from OWASP Top 10?
+
+<details>
+<summary>Show solution</summary>
+
+Top 10 highlights risk categories; ASVS describes testable security controls.
+
+</details>
+
 **My notes:**
 
 ### Lesson 344
@@ -192,6 +312,21 @@ Report: endpoint PATCH /orders/:id; local test user A modifies B's order; expect
 ```
 
 **Expected result / takeaway:** Triage records evidence, impact, root cause, remediation and regression test.
+
+#### Deeper understanding
+
+Triage should distinguish observed behavior from assumed impact.
+
+#### Practice problem and solution
+
+**Problem:** Write one acceptance test for missing ownership.
+
+<details>
+<summary>Show solution</summary>
+
+Authenticated nonowner attempts local update; response denied and row unchanged.
+
+</details>
 
 **My notes:**
 
@@ -211,6 +346,21 @@ Case A: exposed production credential. Case B: unauthorized write. Case C: layou
 
 **Expected result / takeaway:** A/B normally receive higher priority than C; actual severity depends on scope, exploitability and impact.
 
+#### Deeper understanding
+
+Risk severity depends on actual reachability and data sensitivity.
+
+#### Practice problem and solution
+
+**Problem:** Which is urgent: exposed active secret or CSS bug?
+
+<details>
+<summary>Show solution</summary>
+
+Exposed active secret; revoke/rotate, assess usage, fix exposure.
+
+</details>
+
 **My notes:**
 
 ### Lesson 346
@@ -229,6 +379,21 @@ PR acceptance: invalid input rejected; unauthorized access denied; no secrets in
 
 **Expected result / takeaway:** Security becomes part of delivery rather than a final scan.
 
+#### Deeper understanding
+
+Security should be part of design and code review.
+
+#### Practice problem and solution
+
+**Problem:** What tests accompany new admin route?
+
+<details>
+<summary>Show solution</summary>
+
+Unauthenticated, normal user, scoped admin, invalid input and audit result.
+
+</details>
+
 **My notes:**
 
 ### Lesson 347
@@ -246,6 +411,21 @@ Threat → control → test → residual risk. Example: session theft → short 
 ```
 
 **Expected result / takeaway:** Controls need evidence and explicit residual-risk decisions.
+
+#### Deeper understanding
+
+Residual risk remains after mitigation.
+
+#### Practice problem and solution
+
+**Problem:** Does short token lifetime eliminate theft risk?
+
+<details>
+<summary>Show solution</summary>
+
+No; replay remains possible until expiry/revocation.
+
+</details>
 
 **My notes:**
 
@@ -290,6 +470,21 @@ const result = await pool.query(
 
 DoS protection includes request/header/body size limits, query complexity limits, bounded concurrency and bounded memory. Use deadlines and cancellation on upstream calls. A limit on requests per minute is not enough if each allowed request can trigger expensive work.
 
+#### Deeper understanding
+
+External data includes dependencies and webhooks, not only browser input.
+
+#### Practice problem and solution
+
+**Problem:** What validates webhook authenticity?
+
+<details>
+<summary>Show solution</summary>
+
+Provider-specific signature verification over expected raw bytes and replay protection.
+
+</details>
+
 **My notes:**
 
 ### Lesson 349
@@ -307,6 +502,21 @@ DoS protection includes request/header/body size limits, query complexity limits
 ```
 
 **Expected result / takeaway:** Browser validation improves UX but can be bypassed; validate again on the server.
+
+#### Deeper understanding
+
+Browser constraints improve UX but aren't server trust.
+
+#### Practice problem and solution
+
+**Problem:** How test server independently?
+
+<details>
+<summary>Show solution</summary>
+
+Send invalid payload directly to your own local API; expect rejection.
+
+</details>
 
 **My notes:**
 
@@ -326,6 +536,21 @@ const node=document.createElement('div');node.textContent='<b>demo</b>';document
 
 **Expected result / takeaway:** The literal markup appears as text, not interpreted HTML. Use safe DOM sinks.
 
+#### Deeper understanding
+
+XSS depends on execution context, not whether input contains angle brackets.
+
+#### Practice problem and solution
+
+**Problem:** How display a literal <b> tag?
+
+<details>
+<summary>Show solution</summary>
+
+Use textContent or framework escaping; no HTML parsing.
+
+</details>
+
 **My notes:**
 
 ### Lesson 351
@@ -343,6 +568,21 @@ const output=document.querySelector('#output');output.replaceChildren(document.c
 ```
 
 **Expected result / takeaway:** Stored or reflected content remains text even if it contains markup; CSP is additional protection.
+
+#### Deeper understanding
+
+Stored data remains untrusted even after persistence.
+
+#### Practice problem and solution
+
+**Problem:** Why sanitize on input alone insufficient?
+
+<details>
+<summary>Show solution</summary>
+
+Different output contexts need different encoding; use safe sink at render.
+
+</details>
 
 **My notes:**
 
@@ -362,6 +602,21 @@ app.use(express.json({limit:'16kb'}));const deadline=AbortSignal.timeout(3000);
 
 **Expected result / takeaway:** Oversized JSON should return 413; downstream operations should observe deadlines. Do not generate disruptive traffic.
 
+#### Deeper understanding
+
+Overload protection needs limits on CPU, bytes, queue and concurrency.
+
+#### Practice problem and solution
+
+**Problem:** Why request quota alone insufficient?
+
+<details>
+<summary>Show solution</summary>
+
+One permitted request may allocate huge memory or expensive work; bound per-request cost.
+
+</details>
+
 **My notes:**
 
 ### Lesson 353
@@ -379,6 +634,21 @@ const {rows}=await pool.query('SELECT id FROM users WHERE email=$1',[email]);
 ```
 
 **Expected result / takeaway:** Even quote-containing input remains a bound value rather than SQL syntax.
+
+#### Deeper understanding
+
+SQL parameters separate data from statement structure.
+
+#### Practice problem and solution
+
+**Problem:** Can a bound name with apostrophe change query syntax?
+
+<details>
+<summary>Show solution</summary>
+
+No, properly bound values remain data.
+
+</details>
 
 **My notes:**
 
@@ -398,6 +668,21 @@ const columns=new Map([['name','name'],['price','price_cents']]);const column=co
 
 **Expected result / takeaway:** Only a trusted allowlisted identifier is interpolated; data values remain parameterized.
 
+#### Deeper understanding
+
+Identifiers cannot generally be bound as values.
+
+#### Practice problem and solution
+
+**Problem:** How allow sort by price/name?
+
+<details>
+<summary>Show solution</summary>
+
+Map allowed keys to fixed SQL identifiers; reject unknown keys.
+
+</details>
+
 **My notes:**
 
 ### Lesson 355
@@ -415,6 +700,21 @@ import {z} from 'zod';const schema=z.string().min(1);console.log(schema.safePars
 ```
 
 **Expected result / takeaway:** false true. Zod validates actual runtime values.
+
+#### Deeper understanding
+
+Runtime schemas convert unknown data into verified values.
+
+#### Practice problem and solution
+
+**Problem:** What differs between parse and safeParse?
+
+<details>
+<summary>Show solution</summary>
+
+parse throws on failure; safeParse returns discriminated success/error.
+
+</details>
 
 **My notes:**
 
@@ -434,6 +734,21 @@ const schema=z.string().trim().min(1).max(80);console.log(schema.parse(' Pen '))
 
 **Expected result / takeaway:** Pen; empty or oversized text is rejected.
 
+#### Deeper understanding
+
+Length/range rules should reflect domain, not arbitrary cleanup.
+
+#### Practice problem and solution
+
+**Problem:** Validate trimmed name 1–80 characters.
+
+<details>
+<summary>Show solution</summary>
+
+z.string().trim().min(1).max(80); test spaces-only.
+
+</details>
+
 **My notes:**
 
 ### Lesson 357
@@ -451,6 +766,21 @@ const person=z.object({name:z.string(),age:z.number().int().nonnegative()}).stri
 ```
 
 **Expected result / takeaway:** false; strict objects also reject unknown keys.
+
+#### Deeper understanding
+
+Object schema unknown-key policy matters for mass assignment.
+
+#### Practice problem and solution
+
+**Problem:** Reject unexpected admin field.
+
+<details>
+<summary>Show solution</summary>
+
+Use strict object schema and select permitted fields in service.
+
+</details>
 
 **My notes:**
 
@@ -470,6 +800,21 @@ const character=z.object({name:z.string().min(1),faction:z.enum(['rebel','empire
 
 **Expected result / takeaway:** true; an unknown faction or negative age fails.
 
+#### Deeper understanding
+
+Enum restricts accepted values.
+
+#### Practice problem and solution
+
+**Problem:** Validate faction 'unknown' against rebel/empire/neutral.
+
+<details>
+<summary>Show solution</summary>
+
+Reject; use z.enum with explicit allowed choices.
+
+</details>
+
 **My notes:**
 
 ### Lesson 359
@@ -487,6 +832,21 @@ const schema=z.object({id:z.number().int()});type Item=z.infer<typeof schema>;co
 ```
 
 **Expected result / takeaway:** Type narrowing is valid only after successful parsing.
+
+#### Deeper understanding
+
+z.infer derives static type from schema but only parsed values are trusted.
+
+#### Practice problem and solution
+
+**Problem:** When can result.data be used?
+
+<details>
+<summary>Show solution</summary>
+
+After result.success is true.
+
+</details>
 
 **My notes:**
 
@@ -506,6 +866,21 @@ const schema=z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().m
 
 **Expected result / takeaway:** 12 as a number; blanks and '12abc' fail. Boolean('false') is true, so parse booleans explicitly.
 
+#### Deeper understanding
+
+Coercion may silently accept blanks or booleans.
+
+#### Practice problem and solution
+
+**Problem:** Why avoid z.coerce.number() for unrestricted query?
+
+<details>
+<summary>Show solution</summary>
+
+Empty string can become 0; validate text first then transform.
+
+</details>
+
 **My notes:**
 
 ### Lesson 361
@@ -523,6 +898,21 @@ const parsed=z.object({name:z.string().min(1)}).safeParse({name:''});if(!parsed.
 ```
 
 **Expected result / takeaway:** The issue path is name; expose safe field-level error information rather than a stack trace.
+
+#### Deeper understanding
+
+Error paths indicate where nested validation failed.
+
+#### Practice problem and solution
+
+**Problem:** Item 0 quantity invalid: issue path?
+
+<details>
+<summary>Show solution</summary>
+
+items.0.quantity; expose safe stable field-level details.
+
+</details>
 
 **My notes:**
 
@@ -542,6 +932,21 @@ const name=z.string().trim().min(1,{message:'Name is required'});const r=name.sa
 
 **Expected result / takeaway:** Name is required; check the installed Zod version for error customization APIs.
 
+#### Deeper understanding
+
+Custom error messages should not leak internals.
+
+#### Practice problem and solution
+
+**Problem:** What should invalid DB-derived identifier error say?
+
+<details>
+<summary>Show solution</summary>
+
+A safe client-facing validation message, not raw database stack.
+
+</details>
+
 **My notes:**
 
 ### Lesson 363
@@ -560,6 +965,21 @@ const formData=new FormData(document.querySelector('#profile'));const parsed=z.o
 
 **Expected result / takeaway:** The UI can show field errors before sending; server validation remains mandatory.
 
+#### Deeper understanding
+
+Client and server validation may share schema but server remains authoritative.
+
+#### Practice problem and solution
+
+**Problem:** What if JS disabled?
+
+<details>
+<summary>Show solution</summary>
+
+Server still rejects malformed request.
+
+</details>
+
 **My notes:**
 
 ### Lesson 364
@@ -577,6 +997,21 @@ const validate=schema=>(req,res,next)=>{const r=schema.safeParse(req.body);if(!r
 ```
 
 **Expected result / takeaway:** Invalid request stops before controller. Valid parsed values are passed through locals.
+
+#### Deeper understanding
+
+Validation middleware separates parsing from business logic.
+
+#### Practice problem and solution
+
+**Problem:** On failed safeParse, call next?
+
+<details>
+<summary>Show solution</summary>
+
+No; return 400/422 per contract.
+
+</details>
 
 **My notes:**
 
@@ -648,6 +1083,21 @@ app.listen(3000, '127.0.0.1');
 
 Expected behavior: valid positive item quantities pass; unknown keys, invalid nested fields, duplicate product IDs and oversized arrays fail. Missing optional note is valid. Query paid=false becomes boolean false, not true. z.coerce.number() can convert empty string to zero; do not coerce without an explicit input policy. For a character-schema challenge, define an original fixture with name, faction enum and optional bounded age, then reject unknown faction and invalid age using the same pattern.
 
+#### Deeper understanding
+
+Typed parsed locals prevent controllers relying on unchecked req.body.
+
+#### Practice problem and solution
+
+**Problem:** What should middleware pass downstream?
+
+<details>
+<summary>Show solution</summary>
+
+Only validated result.data through explicit typed context.
+
+</details>
+
 **My notes:**
 
 ### Lesson 366
@@ -665,6 +1115,21 @@ POST /orders: authenticated owner, 1–20 items, each positive integer quantity;
 ```
 
 **Expected result / takeaway:** Define request contract and invariants before implementing the handler.
+
+#### Deeper understanding
+
+Each endpoint needs independent limits and permissions.
+
+#### Practice problem and solution
+
+**Problem:** Define create note payload.
+
+<details>
+<summary>Show solution</summary>
+
+Nonempty bounded text, authenticated owner, reject extra fields.
+
+</details>
 
 **My notes:**
 
@@ -684,6 +1149,21 @@ app.post('/notes',(req,res)=>{const r=z.object({text:z.string().min(1).max(200)}
 
 **Expected result / takeaway:** Inline schema is adequate for a tiny local demo; extract reusable contracts as complexity grows.
 
+#### Deeper understanding
+
+Inline schemas are fine for one-off routes; reuse only when semantics match.
+
+#### Practice problem and solution
+
+**Problem:** When extract schema?
+
+<details>
+<summary>Show solution</summary>
+
+When multiple routes/tests share exact contract or logic becomes complex.
+
+</details>
+
 **My notes:**
 
 ### Lesson 368
@@ -701,6 +1181,21 @@ const order=await service.create(res.locals.input,req.user.id);return res.status
 ```
 
 **Expected result / takeaway:** Validate and authorize before service call; persistence must enforce stock and ownership constraints.
+
+#### Deeper understanding
+
+Valid shape does not imply permitted action or available inventory.
+
+#### Practice problem and solution
+
+**Problem:** What should happen after validation?
+
+<details>
+<summary>Show solution</summary>
+
+Authorize, enforce business rules transactionally and return correct outcome.
+
+</details>
 
 **My notes:**
 
@@ -720,6 +1215,21 @@ export const input=z.object({name:z.string(),quantity:z.number().int().positive(
 
 **Expected result / takeaway:** One source of truth for runtime validation and static type; do not duplicate divergent interfaces.
 
+#### Deeper understanding
+
+Derive static types from runtime schema to avoid drift.
+
+#### Practice problem and solution
+
+**Problem:** How infer create-order type?
+
+<details>
+<summary>Show solution</summary>
+
+type CreateOrder = z.infer`<typeof createOrderSchema>`.
+
+</details>
+
 **My notes:**
 
 ### Lesson 370
@@ -737,6 +1247,21 @@ const item=z.object({productId:z.number().int().positive(),quantity:z.number().i
 ```
 
 **Expected result / takeaway:** Nested item errors include paths; empty or oversized item arrays are rejected.
+
+#### Deeper understanding
+
+Nested arrays must have element and length limits.
+
+#### Practice problem and solution
+
+**Problem:** Why bound items array to 20?
+
+<details>
+<summary>Show solution</summary>
+
+Prevents excessive validation and downstream work; policy tied to resource budget.
+
+</details>
 
 **My notes:**
 
@@ -756,6 +1281,21 @@ const schema=z.object({start:z.number(),end:z.number()}).refine(x=>x.end>=x.star
 
 **Expected result / takeaway:** false; cross-field conditions belong in schemas when they do not require DB state.
 
+#### Deeper understanding
+
+Cross-field validation is useful for deterministic local rules.
+
+#### Practice problem and solution
+
+**Problem:** Can schema guarantee unique email in DB?
+
+<details>
+<summary>Show solution</summary>
+
+No; concurrent writes require unique constraint.
+
+</details>
+
 **My notes:**
 
 ### Lesson 372
@@ -773,6 +1313,21 @@ Validation checks shape and constraints; parameterization separates SQL data; ou
 ```
 
 **Expected result / takeaway:** None of these mechanisms replaces the others.
+
+#### Deeper understanding
+
+Validation, parameterization, output encoding and authorization are independent layers.
+
+#### Practice problem and solution
+
+**Problem:** Which protects against SQL injection?
+
+<details>
+<summary>Show solution</summary>
+
+Bound parameters for values and allowlisted identifiers; not HTML escaping.
+
+</details>
 
 **My notes:**
 
@@ -794,6 +1349,21 @@ A user has valid credentials, requests someone else's order, and receives 403.
 
 **Expected result / takeaway:** Authentication succeeded; authorization failed. Identity design is about both boundaries.
 
+#### Deeper understanding
+
+Identity model choice affects latency, storage, revocation and trust.
+
+#### Practice problem and solution
+
+**Problem:** What matters for immediate employee revocation?
+
+<details>
+<summary>Show solution</summary>
+
+Central policy/session lookup or token revocation mechanism.
+
+</details>
+
 **My notes:**
 
 ### Lesson 374
@@ -811,6 +1381,21 @@ function mayCancel(actor,order){return actor.id===order.ownerId&&order.status===
 ```
 
 **Expected result / takeaway:** A logged-in nonowner or an already shipped order fails the policy.
+
+#### Deeper understanding
+
+Authentication and authorization must be checked separately.
+
+#### Practice problem and solution
+
+**Problem:** Valid user requests admin action: outcome?
+
+<details>
+<summary>Show solution</summary>
+
+403 if lacking permission (or policy-consistent 404).
+
+</details>
 
 **My notes:**
 
@@ -830,6 +1415,21 @@ Session: opaque ID → server store. JWT: verified signed claims. Delegated: tru
 
 **Expected result / takeaway:** Different storage, revocation, and trust dependencies; opaque tokens can also require lookup.
 
+#### Deeper understanding
+
+Opaque tokens may be stateful in validation despite lesson grouping.
+
+#### Practice problem and solution
+
+**Problem:** Why introspect opaque token?
+
+<details>
+<summary>Show solution</summary>
+
+Resolve status, subject and scopes from trusted authority/store.
+
+</details>
+
 **My notes:**
 
 ### Lesson 376
@@ -847,6 +1447,21 @@ Set-Cookie: sid=example-placeholder; Path=/; HttpOnly; Secure; SameSite=Lax
 ```
 
 **Expected result / takeaway:** Browser sends the cookie on matching requests; server resolves it to session state. Rotate on authentication.
+
+#### Deeper understanding
+
+Session cookies are scoped by domain/path and attributes.
+
+#### Practice problem and solution
+
+**Problem:** Why rotate session after login?
+
+<details>
+<summary>Show solution</summary>
+
+Prevent fixation using pre-authentication session identifier.
+
+</details>
 
 **My notes:**
 
@@ -866,6 +1481,21 @@ Cross-site POST may carry cookies. Defense: CSRF token + appropriate SameSite an
 
 **Expected result / takeaway:** HttpOnly does not prevent CSRF. Secure cookies require HTTPS.
 
+#### Deeper understanding
+
+HttpOnly restricts script access but cookie may still be sent cross-site.
+
+#### Practice problem and solution
+
+**Problem:** What defends cookie-based CSRF?
+
+<details>
+<summary>Show solution</summary>
+
+Appropriate SameSite, CSRF tokens and origin checks for mutations.
+
+</details>
+
 **My notes:**
 
 ### Lesson 378
@@ -883,6 +1513,21 @@ Two replicas with independent MemoryStore: login on A, next request on B → ses
 ```
 
 **Expected result / takeaway:** Use explicit TTL, revocation and failure policy; avoid local MemoryStore in production.
+
+#### Deeper understanding
+
+Shared session store must handle expiry and outages.
+
+#### Practice problem and solution
+
+**Problem:** What if store unavailable on protected route?
+
+<details>
+<summary>Show solution</summary>
+
+Fail closed for authentication; return safe temporary failure per policy.
+
+</details>
 
 **My notes:**
 
@@ -902,6 +1547,21 @@ Local session exercise: register, login, capture session rotation, fetch /me, lo
 
 **Expected result / takeaway:** After logout the old session must be rejected; compare cookie and server-side state.
 
+#### Deeper understanding
+
+Test session rotation and logout using old cookie.
+
+#### Practice problem and solution
+
+**Problem:** Expected after logout?
+
+<details>
+<summary>Show solution</summary>
+
+Old session no longer authorizes protected requests.
+
+</details>
+
 **My notes:**
 
 ### Lesson 380
@@ -919,6 +1579,21 @@ Authorization: Bearer <opaque-test-token>
 ```
 
 **Expected result / takeaway:** Resource server validates token using a trusted store or introspection; token bytes themselves reveal no claims.
+
+#### Deeper understanding
+
+Bearer token is possession-based, not proof-of-possession.
+
+#### Practice problem and solution
+
+**Problem:** How validate opaque token?
+
+<details>
+<summary>Show solution</summary>
+
+Lookup/introspect securely; check active status, scope and expiry.
+
+</details>
 
 **My notes:**
 
@@ -938,6 +1613,21 @@ Bearer token appears in an application log → anyone with access might replay i
 
 **Expected result / takeaway:** Treat bearer tokens like credentials, not ordinary identifiers.
 
+#### Deeper understanding
+
+Token leakage requires revocation/rotation and investigation.
+
+#### Practice problem and solution
+
+**Problem:** Where never place tokens?
+
+<details>
+<summary>Show solution</summary>
+
+URLs, logs, analytics and public client error messages.
+
+</details>
+
 **My notes:**
 
 ### Lesson 382
@@ -955,6 +1645,21 @@ const tokenParts='header.payload.signature'.split('.');console.log(tokenParts.le
 ```
 
 **Expected result / takeaway:** 3 segments in a compact signed JWT structure; decoding is not verification and this dummy token is invalid.
+
+#### Deeper understanding
+
+Signed JWT claims are readable, not confidential.
+
+#### Practice problem and solution
+
+**Problem:** Can password be embedded in JWT?
+
+<details>
+<summary>Show solution</summary>
+
+No; never include secrets; signature does not encrypt.
+
+</details>
 
 **My notes:**
 
@@ -974,6 +1679,21 @@ JWT checks: expected issuer/audience/algorithm, signature, expiry, subject and r
 
 **Expected result / takeaway:** A correct signature alone does not grant access to this resource.
 
+#### Deeper understanding
+
+Verify issuer, audience, algorithm and key provenance, not only signature.
+
+#### Practice problem and solution
+
+**Problem:** Valid signature wrong audience: outcome?
+
+<details>
+<summary>Show solution</summary>
+
+Reject; token was not issued for this resource.
+
+</details>
+
 **My notes:**
 
 ### Lesson 384
@@ -991,6 +1711,21 @@ import {jwtVerify} from 'jose';const {payload}=await jwtVerify(token,key,{issuer
 ```
 
 **Expected result / takeaway:** Verify with the trusted key; expired or wrong-audience tokens reject. Check scope afterward.
+
+#### Deeper understanding
+
+Use trusted libraries and test negative cases.
+
+#### Practice problem and solution
+
+**Problem:** Name four JWT tests.
+
+<details>
+<summary>Show solution</summary>
+
+Expired, wrong audience, wrong key, missing required scope.
+
+</details>
 
 **My notes:**
 
@@ -1010,6 +1745,21 @@ Authorization code + PKCE: client sends challenge; receives code; exchanges code
 
 **Expected result / takeaway:** The resource server consumes access tokens; an ID token is intended for the client.
 
+#### Deeper understanding
+
+OAuth authorizes access; OIDC defines authentication on top.
+
+#### Practice problem and solution
+
+**Problem:** Which token is sent to resource API?
+
+<details>
+<summary>Show solution</summary>
+
+Access token with intended audience/scope; ID token is for client identity.
+
+</details>
+
 **My notes:**
 
 ### Lesson 386
@@ -1028,6 +1778,21 @@ Redirect URI exact match, state, PKCE, issuer/audience verification and nonce wh
 
 **Expected result / takeaway:** Prevent callback confusion, login CSRF and code interception; use a trusted SDK.
 
+#### Deeper understanding
+
+PKCE binds code exchange to verifier; state binds callback to session.
+
+#### Practice problem and solution
+
+**Problem:** Why exact redirect matching?
+
+<details>
+<summary>Show solution</summary>
+
+Prevent code delivery to unintended redirect targets.
+
+</details>
+
 **My notes:**
 
 ### Lesson 387
@@ -1045,6 +1810,21 @@ Test provider sandbox: successful login, rejected consent, mismatched state, exp
 ```
 
 **Expected result / takeaway:** Failure must not create a logged-in app session; validate callbacks before storing identity.
+
+#### Deeper understanding
+
+Provider callbacks must be validated before creating session.
+
+#### Practice problem and solution
+
+**Problem:** Mismatched state: expected?
+
+<details>
+<summary>Show solution</summary>
+
+Reject callback; no authenticated session created.
+
+</details>
 
 **My notes:**
 
@@ -1123,6 +1903,21 @@ sequenceDiagram
 
 Authorization policies should deny by default and use resource-level checks. Example: allow an owner to modify their own order only if the order is pending; allow a support role to view but not alter payment details. Apply both role and object/state constraints; validate tenant scope in every relevant query.
 
+#### Deeper understanding
+
+Local sessions and downstream service credentials have different scope.
+
+#### Practice problem and solution
+
+**Problem:** Should user token be reused for all service calls?
+
+<details>
+<summary>Show solution</summary>
+
+Only when intended delegated audience/scope; prefer separate workload identity where suitable.
+
+</details>
+
 **My notes:**
 
 ### Lesson 389
@@ -1140,6 +1935,21 @@ Browser shop: session + CSRF. Machine service: scoped short-lived token. Enterpr
 ```
 
 **Expected result / takeaway:** Choose by client type, revocation and trust requirements rather than fashion.
+
+#### Deeper understanding
+
+Trade off centralized lookup latency against immediate revocation.
+
+#### Practice problem and solution
+
+**Problem:** Which model suits same-origin browser shop?
+
+<details>
+<summary>Show solution</summary>
+
+Server session often simplest, with CSRF and shared store.
+
+</details>
 
 **My notes:**
 
@@ -1159,6 +1969,21 @@ Scenario: revoke employee access immediately across replicas. Compare central se
 
 **Expected result / takeaway:** A self-contained JWT can remain valid until expiry unless a revocation mechanism/policy intervenes.
 
+#### Deeper understanding
+
+There is no universal identity architecture.
+
+#### Practice problem and solution
+
+**Problem:** Service-to-service caller with no browser: choice?
+
+<details>
+<summary>Show solution</summary>
+
+Scoped short-lived workload credentials; verify issuer/audience and rotate.
+
+</details>
+
 **My notes:**
 
 ### Lesson 391
@@ -1176,6 +2001,21 @@ Identity review: verify authentication → check permission and object scope →
 ```
 
 **Expected result / takeaway:** A valid token is only one input into authorization.
+
+#### Deeper understanding
+
+Identity review includes audit and object-level access.
+
+#### Practice problem and solution
+
+**Problem:** What must log include without secrets?
+
+<details>
+<summary>Show solution</summary>
+
+Actor internal ID, action, resource, outcome and correlation ID where appropriate.
+
+</details>
 
 **My notes:**
 
@@ -1197,6 +2037,21 @@ Per-user quota 100/min; global concurrency cap 20; queue wait <=100ms; downstrea
 
 **Expected result / takeaway:** Rate, concurrency, queue and deadline controls protect different resource dimensions.
 
+#### Deeper understanding
+
+Rate limits control request admission, concurrency limits in-flight work.
+
+#### Practice problem and solution
+
+**Problem:** What protects slow DB queries?
+
+<details>
+<summary>Show solution</summary>
+
+Bound DB pool/queue, statement deadlines and concurrency budget.
+
+</details>
+
 **My notes:**
 
 ### Lesson 393
@@ -1214,6 +2069,21 @@ Limit 2 per 1s: at 998ms accept 2; at 1000ms accept 2 more.
 ```
 
 **Expected result / takeaway:** Fixed-window counters can admit nearly twice the limit across a boundary.
+
+#### Deeper understanding
+
+Fixed windows can permit boundary bursts.
+
+#### Practice problem and solution
+
+**Problem:** Limit 3/sec: max near boundary?
+
+<details>
+<summary>Show solution</summary>
+
+Up to 6 across adjacent windows if all arrive just before/after boundary.
+
+</details>
 
 **My notes:**
 
@@ -1233,6 +2103,21 @@ app.get('/demo',(_,res)=>res.json({ok:true})); // attach limiter middleware befo
 
 **Expected result / takeaway:** Use a local fixture and deterministic fake-clock limiter tests instead of flooding a service.
 
+#### Deeper understanding
+
+Deterministic clocks make limit tests repeatable without traffic floods.
+
+#### Practice problem and solution
+
+**Problem:** Test window reset at 1000ms.
+
+<details>
+<summary>Show solution</summary>
+
+Use injected timestamps 999 and 1000; observe fresh counter.
+
+</details>
+
 **My notes:**
 
 ### Lesson 395
@@ -1250,6 +2135,21 @@ const limit=new FixedWindow(2,1000);console.log(limit.take(0),limit.take(1),limi
 ```
 
 **Expected result / takeaway:** First two allowed, third rejected; implementation and tests are linked in this module's final challenge.
+
+#### Deeper understanding
+
+Atomic increment and expiry are required for shared limiter.
+
+#### Practice problem and solution
+
+**Problem:** Why separate read/increment unsafe?
+
+<details>
+<summary>Show solution</summary>
+
+Concurrent requests can both observe same count and exceed quota.
+
+</details>
 
 **My notes:**
 
@@ -1273,6 +2173,21 @@ Content-Type: application/json
 
 **Expected result / takeaway:** Retry-After communicates a wait of 2 seconds. Document quota feedback consistently.
 
+#### Deeper understanding
+
+429 means quota exceeded; headers describe policy.
+
+#### Practice problem and solution
+
+**Problem:** Should a global outage always be 429?
+
+<details>
+<summary>Show solution</summary>
+
+No; 503 may be more appropriate for service-wide unavailability.
+
+</details>
+
 **My notes:**
 
 ### Lesson 397
@@ -1291,6 +2206,21 @@ res.set('Retry-After',String(Math.ceil(result.retryMs/1000)));return res.status(
 
 **Expected result / takeaway:** Round wait milliseconds up to seconds; do not return 200 for quota exhaustion.
 
+#### Deeper understanding
+
+Retry-After seconds should round up remaining wait.
+
+#### Practice problem and solution
+
+**Problem:** Remaining 1250ms: header?
+
+<details>
+<summary>Show solution</summary>
+
+2 seconds.
+
+</details>
+
 **My notes:**
 
 ### Lesson 398
@@ -1308,6 +2238,21 @@ const limiter=new FixedWindow(3,1000);console.log([0,1,2,3].map(t=>limiter.take(
 ```
 
 **Expected result / takeaway:** [true,true,true,false]; capacity is explicit and testable.
+
+#### Deeper understanding
+
+Choose limits by cost and legitimate usage patterns.
+
+#### Practice problem and solution
+
+**Problem:** What metrics tune quota?
+
+<details>
+<summary>Show solution</summary>
+
+Rejections, user impact, latency, saturation and downstream resource cost.
+
+</details>
 
 **My notes:**
 
@@ -1328,6 +2273,21 @@ app.set('trust proxy',1);const key=req.ip;
 
 **Expected result / takeaway:** Never enable broad proxy trust without validating topology and ensuring direct access cannot bypass the proxy.
 
+#### Deeper understanding
+
+IP identity can be shared via NAT or spoofed via untrusted forwarded headers.
+
+#### Practice problem and solution
+
+**Problem:** What must proxy trust match?
+
+<details>
+<summary>Show solution</summary>
+
+Actual trusted ingress topology; direct connections must not bypass it.
+
+</details>
+
 **My notes:**
 
 ### Lesson 400
@@ -1345,6 +2305,21 @@ const key='user:'+req.user.id; // req.user comes from trusted authentication
 ```
 
 **Expected result / takeaway:** Two users behind one IP receive separate per-user budgets. Also enforce anonymous/global limits.
+
+#### Deeper understanding
+
+User quota improves fairness but anonymous requests still need protection.
+
+#### Practice problem and solution
+
+**Problem:** What key before login?
+
+<details>
+<summary>Show solution</summary>
+
+Trusted network-derived key plus global budget; also protect account-specific login attempts.
+
+</details>
 
 **My notes:**
 
@@ -1364,6 +2339,21 @@ const key='api-key:'+authenticatedKey.id; // internal ID, never raw secret
 
 **Expected result / takeaway:** Revoked keys are denied during authentication; use a bounded limiter key store.
 
+#### Deeper understanding
+
+API-key limiter should use verified internal ID.
+
+#### Practice problem and solution
+
+**Problem:** Why not raw token as key in logs?
+
+<details>
+<summary>Show solution</summary>
+
+It is a credential; redact and use stable internal ID.
+
+</details>
+
 **My notes:**
 
 ### Lesson 402
@@ -1381,6 +2371,21 @@ Window 1000ms, limit 2, accepted at 0 and 100. At 999 reject; at 1000 the timest
 ```
 
 **Expected result / takeaway:** Sliding log is precise but stores accepted timestamps for each key.
+
+#### Deeper understanding
+
+Sliding log stores accepted timestamps and expires old records.
+
+#### Practice problem and solution
+
+**Problem:** Limit 2/1000ms, accepts at 0,100; at 1000?
+
+<details>
+<summary>Show solution</summary>
+
+Timestamp 0 expires; one new request allowed.
+
+</details>
 
 **My notes:**
 
@@ -1400,6 +2405,21 @@ previous=10, current=2, elapsed fraction=0.25; estimate=10×0.75+2=9.5.
 
 **Expected result / takeaway:** Weighted previous-window count approximates traffic near a moving boundary.
 
+#### Deeper understanding
+
+Sliding counter weights prior window proportionally.
+
+#### Practice problem and solution
+
+**Problem:** Previous 8, current 2, elapsed .5: estimate?
+
+<details>
+<summary>Show solution</summary>
+
+6 requests.
+
+</details>
+
 **My notes:**
 
 ### Lesson 404
@@ -1417,6 +2437,21 @@ const estimate=(prev,current,fraction)=>current+prev*(1-fraction);console.log(es
 ```
 
 **Expected result / takeaway:** 9.5 estimated requests; exact logs can differ depending on event distribution.
+
+#### Deeper understanding
+
+Approximation error depends on clustering of requests.
+
+#### Practice problem and solution
+
+**Problem:** When choose exact sliding log?
+
+<details>
+<summary>Show solution</summary>
+
+When precision matters and per-key memory cost is acceptable.
+
+</details>
 
 **My notes:**
 
@@ -1436,6 +2471,21 @@ Capacity 4, refill 2 tokens/sec. Four simultaneous unit requests pass, fifth fai
 
 **Expected result / takeaway:** Capacity controls burst; refill controls sustained rate.
 
+#### Deeper understanding
+
+Token bucket separates burst capacity from refill rate.
+
+#### Practice problem and solution
+
+**Problem:** Capacity 5, refill 2/s, empty at t=0: tokens at t=1500ms?
+
+<details>
+<summary>Show solution</summary>
+
+3 tokens, bounded by capacity.
+
+</details>
+
 **My notes:**
 
 ### Lesson 406
@@ -1453,6 +2503,21 @@ const bucket=new TokenBucket(3,1);console.log([0,0,0,0,1000].map(t=>bucket.take(
 ```
 
 **Expected result / takeaway:** [true,true,true,false,true]; time is injected for deterministic simulation.
+
+#### Deeper understanding
+
+Game simulation should separate clock from UI animation.
+
+#### Practice problem and solution
+
+**Problem:** How test refill without real sleep?
+
+<details>
+<summary>Show solution</summary>
+
+Inject fake timestamp and assert token balance.
+
+</details>
 
 **My notes:**
 
@@ -1472,6 +2537,21 @@ const tokens=Math.min(capacity,previous+(now-last)*refillPerMs);const allowed=to
 
 **Expected result / takeaway:** Refill with elapsed time, cap at capacity, deduct only admitted cost.
 
+#### Deeper understanding
+
+Refill updates last timestamp even on rejected attempts.
+
+#### Practice problem and solution
+
+**Problem:** Why clamp capacity?
+
+<details>
+<summary>Show solution</summary>
+
+Unused time must not accumulate unbounded burst credit.
+
+</details>
+
 **My notes:**
 
 ### Lesson 408
@@ -1489,6 +2569,21 @@ const bucket=new TokenBucket(2,1);console.log(bucket.take(0),bucket.take(0),buck
 ```
 
 **Expected result / takeaway:** true,true,false,true; rejected request does not consume tokens in this policy.
+
+#### Deeper understanding
+
+Request cost may vary by operation.
+
+#### Practice problem and solution
+
+**Problem:** Bucket has 3 tokens, request cost 4: outcome?
+
+<details>
+<summary>Show solution</summary>
+
+Reject; do not deduct tokens under this policy.
+
+</details>
 
 **My notes:**
 
@@ -1508,6 +2603,21 @@ Bucket A: capacity 10, rate 1/s. B: capacity 2, rate 10/s. Initial burst 5: A ad
 
 **Expected result / takeaway:** Burst capacity and sustained refill are independent tuning knobs.
 
+#### Deeper understanding
+
+Tuning capacity vs rate changes burst/sustained behavior separately.
+
+#### Practice problem and solution
+
+**Problem:** Which knob helps short spikes?
+
+<details>
+<summary>Show solution</summary>
+
+Capacity; refill controls sustained admission.
+
+</details>
+
 **My notes:**
 
 ### Lesson 410
@@ -1525,6 +2635,21 @@ const schedule=new LeakySchedule(100,200);console.log([0,0,0,0].map(t=>schedule.
 ```
 
 **Expected result / takeaway:** 0,100,200,null; schedule spaces admissions and rejects when wait exceeds bound.
+
+#### Deeper understanding
+
+Leaky scheduling spaces admissions and caps wait.
+
+#### Practice problem and solution
+
+**Problem:** Interval 100ms max wait 200ms, four at t=0?
+
+<details>
+<summary>Show solution</summary>
+
+Wait 0,100,200; fourth rejected.
+
+</details>
 
 **My notes:**
 
@@ -1544,6 +2669,21 @@ app.use((req,res,next)=>{const wait=schedule.admit(performance.now());if(wait===
 
 **Expected result / takeaway:** Bounded scheduling delay; disconnect clears pending timer. A production queue also needs explicit concurrency and size caps.
 
+#### Deeper understanding
+
+Delayed middleware must cancel timers and release resources on disconnect.
+
+#### Practice problem and solution
+
+**Problem:** What if client disconnects before admission?
+
+<details>
+<summary>Show solution</summary>
+
+Clear timer and release reserved queue capacity where policy permits.
+
+</details>
+
 **My notes:**
 
 ### Lesson 412
@@ -1561,6 +2701,21 @@ const config={intervalMs:100,maxWaitMs:200};if(config.intervalMs<=0||config.maxW
 ```
 
 **Expected result / takeaway:** Reject invalid configuration at startup, not on every request.
+
+#### Deeper understanding
+
+Configuration must be validated before serving.
+
+#### Practice problem and solution
+
+**Problem:** Reject refill rate zero if policy requires positive rate.
+
+<details>
+<summary>Show solution</summary>
+
+Fail startup with safe config error; avoid divide-by-zero or endless wait.
+
+</details>
 
 **My notes:**
 
@@ -1580,6 +2735,21 @@ const delay=(excess)=>Math.min(200,Math.max(0,excess)*25);console.log(delay(0),d
 
 **Expected result / takeaway:** 0,75,200ms; cap delays below the request deadline.
 
+#### Deeper understanding
+
+Delay growth must be capped below overall deadline.
+
+#### Practice problem and solution
+
+**Problem:** If timeout 500ms and work budget 300ms, maximum wait?
+
+<details>
+<summary>Show solution</summary>
+
+At most 200ms before overhead; use explicit smaller bound.
+
+</details>
+
 **My notes:**
 
 ### Lesson 414
@@ -1597,6 +2767,21 @@ Order: verify identity → hard quota check → bounded throttle/admission → h
 ```
 
 **Expected result / takeaway:** A request over hard quota is rejected immediately; throttling cannot bypass the quota.
+
+#### Deeper understanding
+
+Hard quota should run before soft queue to avoid indefinite backlog.
+
+#### Practice problem and solution
+
+**Problem:** Can delayed request exceed hard quota?
+
+<details>
+<summary>Show solution</summary>
+
+No; reject hard quota failures immediately.
+
+</details>
 
 **My notes:**
 
@@ -1638,6 +2823,21 @@ export function limitRequests(req,res,next) {
 The custom X-RateLimit-Remaining header is explicitly an example contract; use a documented consistent policy and standard headers appropriate to your stack. A 429 communicates client quota exhaustion; 503 can communicate global capacity exhaustion. Retry-After is expressed as seconds or an HTTP date. Clients should back off with jitter and honor the server's retry guidance.
 
 For a delayed throttle, combine a hard rejection limit with a bounded waiting queue. Do not keep unlimited pending requests in memory. Cap wait time below the request deadline, cancel when clients disconnect, and apply concurrency limits around expensive upstream calls. Use separate quotas for anonymous traffic, authenticated users/tenants, and global system capacity. In a replicated service, per-instance limits multiply with replica count unless coordinated.
+
+#### Deeper understanding
+
+Distributed replicas need coordinated global state or gateway.
+
+#### Practice problem and solution
+
+**Problem:** 4 replicas each 100/min: aggregate upper bound?
+
+<details>
+<summary>Show solution</summary>
+
+400/min unless coordinated; local caps still protect instance.
+
+</details>
 
 **My notes:**
 
@@ -1777,6 +2977,21 @@ console.log('Limiter tests passed');
 
 Run node limiters.test.mjs. Expected all assertions pass. The fixed window permits boundary bursts; the sliding log prunes old accepted timestamps; the sliding counter uses weighted previous-window counts; the token bucket refills with elapsed time; the leaky schedule reserves bounded future admission slots.
 
+#### Deeper understanding
+
+Combined limiter tests should isolate rate, delay and cancellation.
+
+#### Practice problem and solution
+
+**Problem:** What test proves queue bound?
+
+<details>
+<summary>Show solution</summary>
+
+Fill admitted slots at fixed fake time; next request rejected without allocating timer.
+
+</details>
+
 **My notes:**
 
 ### Lesson 417
@@ -1794,6 +3009,21 @@ Test matrix: empty/full token bucket, window boundary, repeated identity, queue 
 ```
 
 **Expected result / takeaway:** Check accepted/rejected counts, latency, bounded state and cancellation under controlled local tests.
+
+#### Deeper understanding
+
+Validate behavior under controlled workload and monitor latency.
+
+#### Practice problem and solution
+
+**Problem:** What evidence shows limiter recovery?
+
+<details>
+<summary>Show solution</summary>
+
+After refill/reset, legitimate request accepted; queue depth and memory return to baseline.
+
+</details>
 
 **My notes:**
 
@@ -1825,6 +3055,21 @@ Login: strict per-account + IP limits. Public API: token bucket. Queue: bounded 
 Run security exercises only on your own disposable applications. Review dependencies, secrets, transport, authorization, logging and recovery in every release.
 
 References: [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/), [Zod](https://zod.dev/), [OAuth security best current practice RFC 9700](https://www.rfc-editor.org/rfc/rfc9700).
+
+#### Deeper understanding
+
+Select algorithm based on traffic, fairness, precision and operational constraints.
+
+#### Practice problem and solution
+
+**Problem:** Which for bursty public API?
+
+<details>
+<summary>Show solution</summary>
+
+Token bucket often suitable; pair with global concurrency and resource limits.
+
+</details>
 
 **My notes:**
 

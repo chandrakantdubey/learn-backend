@@ -1,8 +1,8 @@
 # 04 — Async JavaScript & APIs
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/04-async-javascript-and-apis.md)
 
-23 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+23 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ### Lesson 045
 
@@ -19,6 +19,21 @@ console.log('start'); Promise.resolve().then(()=>console.log('async')); console.
 ```
 
 **Expected result / takeaway:** start, end, async; the reaction runs after synchronous work.
+
+#### Deeper understanding
+
+Asynchrony overlaps waiting, not necessarily CPU execution; synchronous loops still block the event loop.
+
+#### Practice problem and solution
+
+**Problem:** Predict log order for sync A, promise B, sync C.
+
+<details>
+<summary>Show solution</summary>
+
+A,C,B; promise reactions run as microtasks.
+
+</details>
 
 **My notes:**
 
@@ -38,6 +53,21 @@ GET /products/1 → 200 {"id":1,"name":"Pen"}; GET /products/999 → 404 {"error
 
 **Expected result / takeaway:** An API contract specifies inputs, outputs, status and error behavior independently of implementation.
 
+#### Deeper understanding
+
+A contract includes error behavior and version compatibility, not only a happy-path JSON shape.
+
+#### Practice problem and solution
+
+**Problem:** Define a lookup with invalid and missing ID.
+
+<details>
+<summary>Show solution</summary>
+
+400 for malformed ID, 404 for valid absent ID, 200 for existing resource.
+
+</details>
+
 **My notes:**
 
 ### Lesson 047
@@ -55,6 +85,21 @@ Browser calls product API; product API calls database or payment service; each o
 ```
 
 **Expected result / takeaway:** One component can be server in one interaction and client in another.
+
+#### Deeper understanding
+
+Client/server roles depend on each interaction; a backend can initiate downstream calls.
+
+#### Practice problem and solution
+
+**Problem:** Set a deadline when API calls inventory service.
+
+<details>
+<summary>Show solution</summary>
+
+Pass AbortSignal.timeout(1000) or equivalent; propagate cancellation and handle failure.
+
+</details>
 
 **My notes:**
 
@@ -77,6 +122,21 @@ Content-Type: application/json
 
 **Expected result / takeaway:** Successful creation commonly returns 201 and Location; request and response bodies are distinct.
 
+#### Deeper understanding
+
+HTTP request methods and headers convey semantics; a body is not always present.
+
+#### Practice problem and solution
+
+**Problem:** What body should a 204 response contain?
+
+<details>
+<summary>Show solution</summary>
+
+None; don't call response.json() on a 204.
+
+</details>
+
 **My notes:**
 
 ### Lesson 049
@@ -94,6 +154,21 @@ console.log(JSON.parse(JSON.stringify({x:undefined, date:new Date('2025-01-01T00
 ```
 
 **Expected result / takeaway:** x is absent; date is an ISO string, not a Date object.
+
+#### Deeper understanding
+
+JSON loses unsupported values and dates become strings; parse external data as unknown.
+
+#### Practice problem and solution
+
+**Problem:** Predict JSON.stringify({x:undefined,y:null}).
+
+<details>
+<summary>Show solution</summary>
+
+{"y":null}; missing and explicit null differ.
+
+</details>
 
 **My notes:**
 
@@ -113,6 +188,21 @@ const u=new URL('https://example.com/items'); u.searchParams.set('q','a & b'); c
 
 **Expected result / takeaway:** a & b is recovered intact; URLSearchParams handles encoding.
 
+#### Deeper understanding
+
+URL encoding prevents reserved characters from changing query structure.
+
+#### Practice problem and solution
+
+**Problem:** Encode q='a&b' without introducing another parameter.
+
+<details>
+<summary>Show solution</summary>
+
+new URLSearchParams({q:'a&b'}).toString() yields q=a%26b.
+
+</details>
+
 **My notes:**
 
 ### Lesson 051
@@ -131,6 +221,21 @@ Promise.resolve('{"id":1}').then(JSON.parse).then(x=>console.log(x.id));
 
 **Expected result / takeaway:** Prints 1; each then receives the prior fulfilled value.
 
+#### Deeper understanding
+
+then returns a new promise, adopting any returned promise's eventual state.
+
+#### Practice problem and solution
+
+**Problem:** Predict Promise.resolve(2).then(x=>x*3).
+
+<details>
+<summary>Show solution</summary>
+
+Fulfills with 6; returning nothing would fulfill with undefined.
+
+</details>
+
 **My notes:**
 
 ### Lesson 052
@@ -148,6 +253,21 @@ const mock=()=>Promise.resolve(new Response('{"items":[1]}')); mock().then(r=>r.
 ```
 
 **Expected result / takeaway:** Prints [1]; replacing JSON with invalid text should reject and reach catch.
+
+#### Deeper understanding
+
+A missing return can detach a dependent operation and hide its rejection.
+
+#### Practice problem and solution
+
+**Problem:** Fix .then(r=>{r.json()}).
+
+<details>
+<summary>Show solution</summary>
+
+Use .then(r=>r.json()) or return r.json() explicitly.
+
+</details>
 
 **My notes:**
 
@@ -228,6 +348,21 @@ fetch('http://localhost:3000/products')
   .catch(err => console.error(err.message));
 ```
 
+#### Deeper understanding
+
+Await pauses one async function, not every request in the process.
+
+#### Practice problem and solution
+
+**Problem:** What does async function f(){return 3} return?
+
+<details>
+<summary>Show solution</summary>
+
+A promise fulfilled with 3; await f() obtains the value.
+
+</details>
+
 **My notes:**
 
 ### Lesson 054
@@ -245,6 +380,21 @@ async function challenge(){try {const r=new Response('nope',{status:404}); if(!r
 ```
 
 **Expected result / takeaway:** HTTP 404; the explicit status check converts HTTP failure into application error.
+
+#### Deeper understanding
+
+try/catch around await handles rejected promises, but detached tasks need their own handling.
+
+#### Practice problem and solution
+
+**Problem:** Why won't try { fetch(url) } catch(e) catch a later rejection?
+
+<details>
+<summary>Show solution</summary>
+
+No await or returned catch; use await fetch(url) inside an async try block.
+
+</details>
 
 **My notes:**
 
@@ -289,6 +439,21 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 await delay(20);
 ```
 
+#### Deeper understanding
+
+A promise executor runs synchronously, handlers run later, and settlement is one-way.
+
+#### Practice problem and solution
+
+**Problem:** Predict new Promise(r=>{r(1);r(2)}).
+
+<details>
+<summary>Show solution</summary>
+
+Fulfills with 1; later resolution is ignored.
+
+</details>
+
 **My notes:**
 
 ### Lesson 056
@@ -306,6 +471,21 @@ const x=await Promise.reject(Error('offline')).catch(()=> 'fallback'); console.l
 ```
 
 **Expected result / takeaway:** fallback; returning a value from catch recovers the chain.
+
+#### Deeper understanding
+
+A catch can recover or rethrow; silent recovery can obscure outages.
+
+#### Practice problem and solution
+
+**Problem:** Preserve error when logging in catch.
+
+<details>
+<summary>Show solution</summary>
+
+.catch(e=>{console.error(e.message);throw e;}); caller still sees rejection.
+
+</details>
 
 **My notes:**
 
@@ -325,6 +505,21 @@ const r=new Response('{}',{status:404}); console.log(r.ok,r.status);
 
 **Expected result / takeaway:** false 404; a response object still exists for a failed HTTP status.
 
+#### Deeper understanding
+
+fetch resolves for most HTTP statuses but rejects on network/abort failures.
+
+#### Practice problem and solution
+
+**Problem:** Distinguish HTTP 500 from connection refusal.
+
+<details>
+<summary>Show solution</summary>
+
+500 yields Response with ok=false; refusal rejects fetch.
+
+</details>
+
 **My notes:**
 
 ### Lesson 058
@@ -342,6 +537,21 @@ POST /orders requires authenticated owner, validated item list, 201 response, co
 ```
 
 **Expected result / takeaway:** API work includes more than fetching; define retry and failure semantics.
+
+#### Deeper understanding
+
+API writes need explicit retry semantics and auth; POST is not automatically idempotent.
+
+#### Practice problem and solution
+
+**Problem:** How avoid duplicate order on retry after timeout?
+
+<details>
+<summary>Show solution</summary>
+
+Use a client idempotency key and atomic server-side deduplication.
+
+</details>
 
 **My notes:**
 
@@ -361,6 +571,21 @@ const body=JSON.stringify({name:'Pen'}); const req=new Request('http://localhost
 
 **Expected result / takeaway:** {name:'Pen'}; setting Content-Type communicates the serialized representation.
 
+#### Deeper understanding
+
+JSON body needs matching Content-Type and serialization; a body stream is normally single-use.
+
+#### Practice problem and solution
+
+**Problem:** Send a product name with fetch.
+
+<details>
+<summary>Show solution</summary>
+
+fetch('/products',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Pen'})}).
+
+</details>
+
 **My notes:**
 
 ### Lesson 060
@@ -378,6 +603,21 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)); await delay(10); c
 ```
 
 **Expected result / takeaway:** done after at least the timer delay; the event loop remains available.
+
+#### Deeper understanding
+
+Promise wrappers must resolve or reject for every outcome; prefer native promise APIs.
+
+#### Practice problem and solution
+
+**Problem:** Wrap a callback read operation.
+
+<details>
+<summary>Show solution</summary>
+
+new Promise((resolve,reject)=>readFile(path,(e,v)=>e?reject(e):resolve(v))); prefer fs/promises.
+
+</details>
 
 **My notes:**
 
@@ -397,6 +637,21 @@ function load(src){return new Promise((ok,fail)=>{const img=new Image();img.onlo
 
 **Expected result / takeaway:** In a browser, successful image load fulfills; invalid path rejects. Register handlers before setting src.
 
+#### Deeper understanding
+
+Image events can complete after a UI changes; track cancellation/stale state.
+
+#### Practice problem and solution
+
+**Problem:** How avoid showing an old image after switching selections?
+
+<details>
+<summary>Show solution</summary>
+
+Associate request with generation ID and ignore stale completion; clean event handlers.
+
+</details>
+
 **My notes:**
 
 ### Lesson 062
@@ -415,6 +670,21 @@ const divide=(a,b)=>new Promise((ok,fail)=>b===0?fail(Error('zero')):ok(a/b)); c
 
 **Expected result / takeaway:** 3; divide(6,0) rejects rather than leaving a pending promise.
 
+#### Deeper understanding
+
+A promise that never settles prevents dependents from finishing.
+
+#### Practice problem and solution
+
+**Problem:** Test both branches of a divide promise.
+
+<details>
+<summary>Show solution</summary>
+
+divide(6,2) fulfills 3; divide(6,0) rejects; assert both.
+
+</details>
+
 **My notes:**
 
 ### Lesson 063
@@ -432,6 +702,21 @@ const get=(v,cb)=>setTimeout(()=>cb(null,v),0); get(1,(e,a)=>{if(e)return;get(a+
 ```
 
 **Expected result / takeaway:** 2; nested error handling grows as more dependent operations are added.
+
+#### Deeper understanding
+
+Callbacks are not inherently wrong; nesting becomes difficult when dependencies and errors accumulate.
+
+#### Practice problem and solution
+
+**Problem:** Identify dependency between user and orders reads.
+
+<details>
+<summary>Show solution</summary>
+
+Load user first, use user.id for orders; propagate either error.
+
+</details>
 
 **My notes:**
 
@@ -482,6 +767,21 @@ const states = await Promise.allSettled([
 console.log(states.map(x => x.status)); // fulfilled, rejected
 ```
 
+#### Deeper understanding
+
+Return a promise from then to maintain dependency and rejection propagation.
+
+#### Practice problem and solution
+
+**Problem:** Convert nested calls to one chain.
+
+<details>
+<summary>Show solution</summary>
+
+loadUser().then(u=>loadOrders(u.id)).then(render).catch(handle).
+
+</details>
+
 **My notes:**
 
 ### Lesson 065
@@ -499,6 +799,21 @@ const work=(v,ms)=>new Promise(r=>setTimeout(()=>r(v),ms)); console.log(await Pr
 ```
 
 **Expected result / takeaway:** ['slow','fast']; order follows input, not completion; a rejection does not cancel peers.
+
+#### Deeper understanding
+
+Promise.all maintains input order and fails early without cancelling remaining operations.
+
+#### Practice problem and solution
+
+**Problem:** If one optional item rejects, which aggregator suits partial results?
+
+<details>
+<summary>Show solution</summary>
+
+Promise.allSettled; inspect status for each item.
+
+</details>
 
 **My notes:**
 
@@ -549,6 +864,21 @@ async function loadMany(urls, concurrency = 3) {
 
 Use local images you own and one nonexistent path. Verify the result order and failures. A production implementation should add per-image deadlines and cancel work when the UI no longer needs it.
 
+#### Deeper understanding
+
+Unbounded concurrent image loads can exhaust sockets/memory; worker pool bounds work.
+
+#### Practice problem and solution
+
+**Problem:** For 10 URLs and concurrency 3, maximum active loads?
+
+<details>
+<summary>Show solution</summary>
+
+3; preserve result order using input index and report individual failures.
+
+</details>
+
 **My notes:**
 
 ### Lesson 067
@@ -574,6 +904,21 @@ Set deadlines, bound concurrency, propagate cancellation and distinguish transie
 **Mastery check:** Why is fetch(404) fulfilled? The transport delivered an HTTP response. Why does Promise.all not imply cancellation? It only aggregates promises. Why is an async function not a background thread? It still executes JavaScript on the event loop when resumed.
 
 References: [MDN Promises](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises), [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API).
+
+#### Deeper understanding
+
+Retries need deadline, capped backoff and idempotency; async patterns alone do not guarantee reliability.
+
+#### Practice problem and solution
+
+**Problem:** Choose sequential or parallel for independent A/B plus C depending on A.
+
+<details>
+<summary>Show solution</summary>
+
+Start A and B together; await A before C; await needed results and handle failures.
+
+</details>
 
 **My notes:**
 

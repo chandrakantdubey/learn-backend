@@ -1,8 +1,8 @@
 # 02 — Command Line Interface
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/02-command-line-interface.md)
 
-23 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+23 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ## Command Line Fundamentals
 
@@ -21,6 +21,21 @@ mkdir -p /tmp/backend-course-demo; cd /tmp/backend-course-demo; pwd
 ```
 
 **Expected result / takeaway:** The printed path is the shell working directory; subsequent relative paths resolve here.
+
+#### Deeper understanding
+
+Repeatability comes from explicit input paths and exit codes, not from memorizing commands.
+
+#### Practice problem and solution
+
+**Problem:** Make a setup command safe to rerun.
+
+<details>
+<summary>Show solution</summary>
+
+Use mkdir -p lab/logs; verify with test -d lab/logs.
+
+</details>
 
 **My notes:**
 
@@ -57,6 +72,21 @@ true && printf 'success\n'
 ```
 
 A command has a name, options and operands. Consult its manual rather than assuming flags are identical between platforms. PATH order matters: inspect command resolution with `type` or `command -v`.
+
+#### Deeper understanding
+
+The shell expands arguments before executing a program; exit status is separate from stdout.
+
+#### Practice problem and solution
+
+**Problem:** Predict the status of false followed by echo "$?".
+
+<details>
+<summary>Show solution</summary>
+
+1; the echo itself then exits successfully.
+
+</details>
 
 **My notes:**
 
@@ -107,6 +137,21 @@ ls -l app/config.backup
 
 The first redirection truncates or creates a file; the second appends. Avoid storing credentials in plain files unless permissions and the secret-management approach are appropriate. Preview paths before deletion, especially recursive operations. Use temporary folders for destructive exercises.
 
+#### Deeper understanding
+
+Directory entries name files; inode metadata describes their type and permissions.
+
+#### Practice problem and solution
+
+**Problem:** List hidden entries without descending into child directories.
+
+<details>
+<summary>Show solution</summary>
+
+ls -la; use find . -maxdepth 1 for a machine-oriented listing on GNU find.
+
+</details>
+
 **My notes:**
 
 ### Lesson 005
@@ -124,6 +169,21 @@ mkdir -p app/logs; cd app/logs; pwd; cd ..; pwd; cd -
 ```
 
 **Expected result / takeaway:** The paths end in app/logs then app; cd - returns to the previous directory.
+
+#### Deeper understanding
+
+A relative path depends on cwd, which is inherited by child processes.
+
+#### Practice problem and solution
+
+**Problem:** Resolve ../config from /app/src.
+
+<details>
+<summary>Show solution</summary>
+
+/app/config; use pwd -P to inspect physical cwd when symlinks matter.
+
+</details>
 
 **My notes:**
 
@@ -143,6 +203,21 @@ touch scratch.txt; printf '%s\n' hello > scratch.txt; rm -i scratch.txt
 
 **Expected result / takeaway:** After confirming deletion, ls scratch.txt reports no such file; rm does not use a recycle bin.
 
+#### Deeper understanding
+
+Unlinking removes a directory entry; an open file may remain accessible to its process.
+
+#### Practice problem and solution
+
+**Problem:** Create a file called -draft safely.
+
+<details>
+<summary>Show solution</summary>
+
+touch -- -draft; rm -- -draft inside a disposable directory.
+
+</details>
+
 **My notes:**
 
 ### Lesson 007
@@ -160,6 +235,21 @@ mkdir -p sandbox/a/b; rmdir sandbox/a/b; rmdir sandbox/a; rmdir sandbox
 ```
 
 **Expected result / takeaway:** Only empty directories are removed; mkdir -p is safe when parents already exist.
+
+#### Deeper understanding
+
+Directory removal requires appropriate parent permissions and emptiness for rmdir.
+
+#### Practice problem and solution
+
+**Problem:** Create nested a/b/c then remove empty ancestors.
+
+<details>
+<summary>Show solution</summary>
+
+mkdir -p a/b/c; rmdir -p a/b/c in a clean lab.
+
+</details>
 
 **My notes:**
 
@@ -179,6 +269,21 @@ printf '%s\n' one > demo.txt; printf '%s\n' two >> demo.txt; cat demo.txt
 
 **Expected result / takeaway:** The file has two lines. A second > would truncate it before writing.
 
+#### Deeper understanding
+
+Redirection is performed by the shell before command execution, so input and output must not be the same file.
+
+#### Practice problem and solution
+
+**Problem:** Append a configuration line without losing earlier lines.
+
+<details>
+<summary>Show solution</summary>
+
+printf '%s\n' 'PORT=3000' >> config.txt; inspect with cat.
+
+</details>
+
 **My notes:**
 
 ### Lesson 009
@@ -196,6 +301,21 @@ printf 'a\nb\nc\n' > demo.txt; head -n 1 demo.txt; tail -n 1 demo.txt
 ```
 
 **Expected result / takeaway:** head prints a; tail prints c. less demo.txt lets you page interactively.
+
+#### Deeper understanding
+
+For large logs, stream a subset instead of reading the whole file into memory.
+
+#### Practice problem and solution
+
+**Problem:** Inspect last 20 lines then follow new output.
+
+<details>
+<summary>Show solution</summary>
+
+tail -n 20 -f app.log; stop with Ctrl-C.
+
+</details>
 
 **My notes:**
 
@@ -225,6 +345,21 @@ mkdir -p recap; printf 'ready\n' > recap/status; cat recap/status; rm recap/stat
 
 References: [GNU coreutils](https://www.gnu.org/software/coreutils/manual/), [Bash manual](https://www.gnu.org/software/bash/manual/).
 
+#### Deeper understanding
+
+A shell workflow should be reproducible from a clean directory.
+
+#### Practice problem and solution
+
+**Problem:** Write a three-step setup, inspect, cleanup sequence.
+
+<details>
+<summary>Show solution</summary>
+
+mkdir -p demo; touch demo/a; ls demo; rm demo/a; rmdir demo.
+
+</details>
+
 **My notes:**
 
 ### Lesson 011
@@ -242,6 +377,21 @@ Community participation: review the course provider's current referral/community
 ```
 
 **Expected result / takeaway:** This is an administrative item, not an engineering prerequisite.
+
+#### Deeper understanding
+
+This entry concerns participation in the original course community, not a technical dependency.
+
+#### Practice problem and solution
+
+**Problem:** Identify which repository material is required for technical progression.
+
+<details>
+<summary>Show solution</summary>
+
+Continue with lesson 012; community activities are optional.
+
+</details>
 
 **My notes:**
 
@@ -262,6 +412,21 @@ printf 'INFO boot\nERROR timeout\nERROR database\n' > app.log; grep '^ERROR' app
 ```
 
 **Expected result / takeaway:** Two error lines are selected without modifying the original file.
+
+#### Deeper understanding
+
+Tools can compose through standard streams even when written in different languages.
+
+#### Practice problem and solution
+
+**Problem:** Choose commands to list only ERROR lines.
+
+<details>
+<summary>Show solution</summary>
+
+grep '^ERROR ' app.log; pipe into sort for deterministic output.
+
+</details>
 
 **My notes:**
 
@@ -314,6 +479,21 @@ printf 'a,10\nb,2\n' | sort -t, -k2,2n
 find app -type f -name '*.txt' -print
 ```
 
+#### Deeper understanding
+
+stderr is independent of stdout; a pipe normally forwards stdout only.
+
+#### Practice problem and solution
+
+**Problem:** Capture normal output and errors separately.
+
+<details>
+<summary>Show solution</summary>
+
+command >output.txt 2>errors.txt; use an actual command in your lab.
+
+</details>
+
 **My notes:**
 
 ### Lesson 014
@@ -331,6 +511,21 @@ command -v bash grep find sed; uname -s
 ```
 
 **Expected result / takeaway:** Each available command prints a resolved location; uname identifies the OS family.
+
+#### Deeper understanding
+
+GNU and BSD utility options differ, so verify available flags before sharing scripts.
+
+#### Practice problem and solution
+
+**Problem:** Check the shell and grep executable.
+
+<details>
+<summary>Show solution</summary>
+
+command -v bash grep; type grep; use man grep for supported options.
+
+</details>
 
 **My notes:**
 
@@ -350,6 +545,21 @@ ls -l -a; ls -la; printf 'demo\n' > ./-example; rm -- -example
 
 **Expected result / takeaway:** Combined flags produce equivalent listing; -- ends option parsing before a dash-prefixed filename.
 
+#### Deeper understanding
+
+Options change behavior while operands identify targets; -- protects dash-prefixed operands.
+
+#### Practice problem and solution
+
+**Problem:** Inspect a file named -n with ls.
+
+<details>
+<summary>Show solution</summary>
+
+ls -- -n in a disposable directory; quoting alone does not stop option interpretation.
+
+</details>
+
 **My notes:**
 
 ### Lesson 016
@@ -367,6 +577,21 @@ mkdir -p src; touch src/app.js src/app.css; find src -type f -name '*.js'
 ```
 
 **Expected result / takeaway:** Only src/app.js matches the quoted pattern and regular-file predicate.
+
+#### Deeper understanding
+
+find evaluates predicates on traversed entries, and shell quoting preserves its glob.
+
+#### Practice problem and solution
+
+**Problem:** Find regular .json files under src only.
+
+<details>
+<summary>Show solution</summary>
+
+find src -type f -name '*.json' -print; avoid unreviewed deletion.
+
+</details>
 
 **My notes:**
 
@@ -401,6 +626,21 @@ kill -TERM "$pid"
 wait "$pid" || true
 ```
 
+#### Deeper understanding
+
+SIGTERM is catchable; SIGKILL is not. A PID must refer to the intended process.
+
+#### Practice problem and solution
+
+**Problem:** Start and stop your own background sleep.
+
+<details>
+<summary>Show solution</summary>
+
+`sleep 30 & pid=$!; kill -TERM "$pid"; wait "$pid" || true`
+
+</details>
+
 **My notes:**
 
 ### Lesson 018
@@ -418,6 +658,21 @@ printf 'data\n' > original.txt; cp -i original.txt copy.txt; mv -i copy.txt rena
 ```
 
 **Expected result / takeaway:** diff produces no output for identical content; original still exists.
+
+#### Deeper understanding
+
+Copy and move have different effects on source existence and metadata.
+
+#### Practice problem and solution
+
+**Problem:** Verify that a copy matches its source.
+
+<details>
+<summary>Show solution</summary>
+
+cp original copy; cmp original copy; exit 0 means identical bytes.
+
+</details>
 
 **My notes:**
 
@@ -437,6 +692,21 @@ printf 'INFO boot\nERROR timeout\nerror retry\n' > app.log; grep -in 'error' app
 
 **Expected result / takeaway:** Case-insensitive search prints lines 2 and 3 with their line numbers.
 
+#### Deeper understanding
+
+grep exit codes distinguish no matches (1) from errors (often 2).
+
+#### Practice problem and solution
+
+**Problem:** Search literally for a string containing a dot.
+
+<details>
+<summary>Show solution</summary>
+
+grep -Fn 'api.example' app.log; -F avoids regex wildcard interpretation.
+
+</details>
+
 **My notes:**
 
 ### Lesson 020
@@ -454,6 +724,21 @@ printf 'dev dev\n' > config.txt; sed 's/dev/prod/g' config.txt > preview.txt; ca
 ```
 
 **Expected result / takeaway:** Output prod prod; original config remains unchanged.
+
+#### Deeper understanding
+
+sed substitution can affect more matches than intended; preview before replacing a file.
+
+#### Practice problem and solution
+
+**Problem:** Replace only the first dev occurrence on each line.
+
+<details>
+<summary>Show solution</summary>
+
+sed 's/dev/prod/' config.txt; g would replace every match.
+
+</details>
 
 **My notes:**
 
@@ -473,6 +758,21 @@ printf 'ERROR ERROR\nINFO\n' > app.log; wc -l < app.log; grep -c ERROR app.log; 
 
 **Expected result / takeaway:** Outputs 2, 1, 2 respectively: lines, matching lines, occurrences.
 
+#### Deeper understanding
+
+wc -l counts newline characters, not logical records without trailing newline.
+
+#### Practice problem and solution
+
+**Problem:** Predict printf 'a\nb' piped to wc -l.
+
+<details>
+<summary>Show solution</summary>
+
+1; use a format-aware parser for records when newline semantics differ.
+
+</details>
+
 **My notes:**
 
 ### Lesson 022
@@ -491,6 +791,21 @@ printf '2\n10\n1\n' | sort; printf '2\n10\n1\n' | sort -n
 
 **Expected result / takeaway:** Lexical order 1,10,2 versus numeric 1,2,10.
 
+#### Deeper understanding
+
+Lexical sorting depends on locale; numeric sorting interprets numeric prefixes.
+
+#### Practice problem and solution
+
+**Problem:** Order 10, 2, 100 numerically.
+
+<details>
+<summary>Show solution</summary>
+
+`printf '%s\n' 10 2 100 | sort -n` — output 2, 10, 100.
+
+</details>
+
 **My notes:**
 
 ### Lesson 023
@@ -508,6 +823,21 @@ printf 'b,2\na,10\nc,1\n' | sort -t, -k2,2n; printf 'b\na\nb\n' | sort | uniq -c
 ```
 
 **Expected result / takeaway:** Numeric field order c,b,a; duplicate count a=1,b=2.
+
+#### Deeper understanding
+
+uniq groups adjacent identical lines; field sort keys must be explicit.
+
+#### Practice problem and solution
+
+**Problem:** Rank repeated status strings by frequency.
+
+<details>
+<summary>Show solution</summary>
+
+`sort status.txt | uniq -c | sort -nr` — inspect ties separately.
+
+</details>
 
 **My notes:**
 
@@ -543,6 +873,21 @@ awk '/^ERROR / {print}' "$1" | sort | uniq -c | sort -nr
 ```
 
 Run `bash analyze.sh app/logs/app.log`. Expected counts are 2 for ERROR timeout and 1 for ERROR database. Check a missing file, a file with spaces in its path, and a file with no errors. The script should exit 2 for invalid input and 0 with no output for no errors.
+
+#### Deeper understanding
+
+A robust pipeline must handle empty inputs and failures without silently losing data.
+
+#### Practice problem and solution
+
+**Problem:** Test the log analyzer with a log containing only INFO.
+
+<details>
+<summary>Show solution</summary>
+
+Expected exit 0 and no error-count rows; awk permits an empty match.
+
+</details>
 
 **My notes:**
 

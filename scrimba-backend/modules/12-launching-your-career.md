@@ -1,8 +1,8 @@
 # 12 — Launching Your Career
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/12-launching-your-career.md)
 
-117 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+117 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ### Lesson 501
 
@@ -19,6 +19,21 @@ Interview approach: clarify contract → brute force → invariant/data structur
 ```
 
 **Expected result / takeaway:** Explain why the code works, not just what algorithm name you recognize.
+
+#### Deeper understanding
+
+Interview preparation rewards explaining assumptions and correctness, not memorizing a solution.
+
+#### Practice problem and solution
+
+**Problem:** How begin an ambiguous array problem?
+
+<details>
+<summary>Show solution</summary>
+
+Ask about input constraints, duplicates, empty input and required output; write examples before code.
+
+</details>
 
 **My notes:**
 
@@ -40,6 +55,21 @@ Array for indexed access; Map for identity lookup; Queue for FIFO work; Heap for
 
 **Expected result / takeaway:** Select by required operations, not familiarity with a structure.
 
+#### Deeper understanding
+
+Select structures by workload and operations; asymptotic cost is only one factor.
+
+#### Practice problem and solution
+
+**Problem:** Which structure for frequent membership checks?
+
+<details>
+<summary>Show solution</summary>
+
+Set, with expected efficient lookup; consider memory overhead.
+
+</details>
+
 **My notes:**
 
 ### Lesson 503
@@ -57,6 +87,21 @@ Dinosaur dataset: ages [8,2,5], friendships A-B and B-C. Tasks: age range, first
 ```
 
 **Expected result / takeaway:** Translate story into precise inputs, outputs and edge cases.
+
+#### Deeper understanding
+
+Translate a narrative problem into a precise mathematical contract.
+
+#### Practice problem and solution
+
+**Problem:** Given ages [5,2,5], define age range as min/max.
+
+<details>
+<summary>Show solution</summary>
+
+{min:2,max:5}; explicitly decide empty input result.
+
+</details>
 
 **My notes:**
 
@@ -94,6 +139,21 @@ For every problem: clarify inputs and outputs, state constraints, show a small e
 
 Example: a loop over n items nested inside another independent n loop takes O(n²). A loop halving n each iteration takes O(log n). Two independent arrays of lengths n and m require O(n+m) for scanning both, not necessarily O(n). Avoid reducing complexity mechanically when the actual number of loop iterations depends on input.
 
+#### Deeper understanding
+
+Big O upper-bounds growth; worst-case and expected complexity are different assumptions.
+
+#### Practice problem and solution
+
+**Problem:** Simplify 5n²+3n+100.
+
+<details>
+<summary>Show solution</summary>
+
+O(n²); the quadratic term dominates asymptotically.
+
+</details>
+
 **My notes:**
 
 ### Lesson 505
@@ -111,6 +171,21 @@ let steps=0;for(let n=16;n>1;n=Math.floor(n/2))steps++;console.log(steps);
 ```
 
 **Expected result / takeaway:** 4 iterations; halving gives O(log n). Compare with an n-item scan.
+
+#### Deeper understanding
+
+Dependent loops may not multiply naïvely.
+
+#### Practice problem and solution
+
+**Problem:** Outer n iterations, inner i iterations: total?
+
+<details>
+<summary>Show solution</summary>
+
+n(n-1)/2, hence O(n²).
+
+</details>
 
 **My notes:**
 
@@ -130,6 +205,21 @@ const a=[1,2,3];const copy=[...a].reverse();console.log(a,copy);
 
 **Expected result / takeaway:** Copy uses O(n) auxiliary space; in-place reverse can use O(1) extra space.
 
+#### Deeper understanding
+
+Space includes auxiliary arrays and recursion stack, not just local variables.
+
+#### Practice problem and solution
+
+**Problem:** Reverse a copied array of n elements: auxiliary space?
+
+<details>
+<summary>Show solution</summary>
+
+O(n); in-place reversal needs O(1) extra excluding input.
+
+</details>
+
 **My notes:**
 
 ### Lesson 507
@@ -147,6 +237,21 @@ const a=[1,2,3];const copy=[...a].reverse();console.log(a,copy);
 ```
 
 **Expected result / takeaway:** Drop constants/lower-order terms, but do not merge independent input sizes.
+
+#### Deeper understanding
+
+Independent sizes must remain independent in complexity expressions.
+
+#### Practice problem and solution
+
+**Problem:** One scan of n records and another of m records.
+
+<details>
+<summary>Show solution</summary>
+
+O(n+m), not necessarily O(n).
+
+</details>
 
 **My notes:**
 
@@ -166,6 +271,21 @@ const a=[10,20,30];a.push(40);console.log(a[1],a.pop(),a);
 
 **Expected result / takeaway:** 20,40,[10,20,30]. Indexing O(1), append amortized O(1), middle insertion may shift items.
 
+#### Deeper understanding
+
+Arrays have efficient index access but shifting elements can cost linear time.
+
+#### Practice problem and solution
+
+**Problem:** Why avoid repeated shift for a large queue?
+
+<details>
+<summary>Show solution</summary>
+
+It may move/reindex elements each time; use a head index or deque.
+
+</details>
+
 **My notes:**
 
 ### Lesson 509
@@ -183,6 +303,21 @@ function ageRange(a){if(!a.length)return null;let min=a[0],max=a[0];for(const x 
 ```
 
 **Expected result / takeaway:** {min:2,max:8}; O(n) time and O(1) extra space, empty input returns null.
+
+#### Deeper understanding
+
+Single-pass extrema maintain min/max invariant after each element.
+
+#### Practice problem and solution
+
+**Problem:** Find range of [-4,-8,-2].
+
+<details>
+<summary>Show solution</summary>
+
+min=-8, max=-2; initialize from first value rather than zero.
+
+</details>
 
 **My notes:**
 
@@ -202,6 +337,21 @@ const s='A🌷';console.log(s.length,[...s].length);
 
 **Expected result / takeaway:** 3 UTF-16 code units, 2 code points. Neither necessarily counts user-perceived graphemes.
 
+#### Deeper understanding
+
+JS strings are UTF-16; code units differ from code points and graphemes.
+
+#### Practice problem and solution
+
+**Problem:** Why is '🌷'.length 2?
+
+<details>
+<summary>Show solution</summary>
+
+The emoji uses a surrogate pair; spread iterates one code point.
+
+</details>
+
 **My notes:**
 
 ### Lesson 511
@@ -219,6 +369,21 @@ function palindrome(s){s=s.toLowerCase().replace(/[^a-z0-9]/g,'');for(let l=0,r=
 ```
 
 **Expected result / takeaway:** true under explicit ASCII normalization; O(n) time, normalization allocates O(n).
+
+#### Deeper understanding
+
+Palindrome normalization depends on contract.
+
+#### Practice problem and solution
+
+**Problem:** Does 'A,b,a' pass ignoring case/punctuation?
+
+<details>
+<summary>Show solution</summary>
+
+Yes; normalized aba. Without normalization it may fail.
+
+</details>
 
 **My notes:**
 
@@ -238,6 +403,21 @@ const a=[4,1,3];console.log(a.includes(3),[...a].sort((x,y)=>x-y));
 
 **Expected result / takeaway:** true and [1,3,4]. Linear search requires no ordering; binary search requires sorted/monotonic input.
 
+#### Deeper understanding
+
+Sorting may be justified when many subsequent searches use the same dataset.
+
+#### Practice problem and solution
+
+**Problem:** Compare q linear scans vs sort plus q binary searches.
+
+<details>
+<summary>Show solution</summary>
+
+O(qn) vs O(n log n+q log n); weigh updates and memory.
+
+</details>
+
 **My notes:**
 
 ### Lesson 513
@@ -256,6 +436,21 @@ function bubbleSort(a){a=[...a];for(let end=a.length-1;end>0;end--){let moved=fa
 
 **Expected result / takeaway:** [1,1,3,4]; worst O(n²), early-exit best O(n), copy uses O(n) extra space.
 
+#### Deeper understanding
+
+Bubble sort swaps adjacent inversions, preserving stability when equals aren't swapped.
+
+#### Practice problem and solution
+
+**Problem:** Trace first pass [3,2,1].
+
+<details>
+<summary>Show solution</summary>
+
+[2,1,3]; largest moves to end.
+
+</details>
+
 **My notes:**
 
 ### Lesson 514
@@ -273,6 +468,21 @@ function factorial(n){if(!Number.isInteger(n)||n<0||n>18)throw Error('Expected i
 ```
 
 **Expected result / takeaway:** 120; recursion must reach base case. O(n) call-stack space (within bounded example).
+
+#### Deeper understanding
+
+Recursion requires progress and base case; stack depth matters.
+
+#### Practice problem and solution
+
+**Problem:** What is factorial(0)?
+
+<details>
+<summary>Show solution</summary>
+
+1; base case must stop recursion there.
+
+</details>
 
 **My notes:**
 
@@ -357,6 +567,21 @@ export function binarySearch(a,target) {
 
 Bubble sort maintains the invariant that the suffix after end is sorted and final. Merge sort combines sorted halves; taking equal values from the left preserves stability. Lower bound searches for the first index whose value is at least target; each iteration shrinks a half-open interval. The exact search returns -1 if that index is absent or unequal. JavaScript strings use UTF-16 code units; spreading iterates code points, not necessarily user-perceived grapheme clusters. The palindrome implementation deliberately accepts only ASCII alphanumerics after lowercasing.
 
+#### Deeper understanding
+
+Merge sort combines sorted halves with two pointers; stable if ties favor left.
+
+#### Practice problem and solution
+
+**Problem:** Merge [1,4] and [2,3].
+
+<details>
+<summary>Show solution</summary>
+
+[1,2,3,4]; linear merge.
+
+</details>
+
 **My notes:**
 
 ### Lesson 516
@@ -374,6 +599,21 @@ function linearSearch(a,t){for(let i=0;i<a.length;i++)if(a[i]===t)return i;retur
 ```
 
 **Expected result / takeaway:** 1,-1; O(n) worst-case, O(1) auxiliary space.
+
+#### Deeper understanding
+
+Linear search requires no ordering.
+
+#### Practice problem and solution
+
+**Problem:** Find first index of 5 in [2,5,5].
+
+<details>
+<summary>Show solution</summary>
+
+1; worst O(n), early exit.
+
+</details>
 
 **My notes:**
 
@@ -393,6 +633,21 @@ function binarySearch(a,t){let l=0,r=a.length-1;while(l<=r){const m=l+Math.floor
 
 **Expected result / takeaway:** 2; each iteration halves the remaining sorted interval, O(log n).
 
+#### Deeper understanding
+
+Binary search requires a monotonic predicate.
+
+#### Practice problem and solution
+
+**Problem:** Search [1,4,9] for 6.
+
+<details>
+<summary>Show solution</summary>
+
+Absent (-1); compare mid and discard impossible half.
+
+</details>
+
 **My notes:**
 
 ### Lesson 518
@@ -410,6 +665,21 @@ const counts=new Map();for(const x of [2,2,3])counts.set(x,(counts.get(x)??0)+1)
 ```
 
 **Expected result / takeaway:** [[2,2],[3,1]]; expected O(n) counting with hash-based lookup.
+
+#### Deeper understanding
+
+Map distinguishes absent key from key mapped to undefined using has().
+
+#### Practice problem and solution
+
+**Problem:** Count [a,b,a] frequencies.
+
+<details>
+<summary>Show solution</summary>
+
+Map a→2,b→1; update with (map.get(x)??0)+1.
+
+</details>
 
 **My notes:**
 
@@ -429,6 +699,21 @@ function twoSum(a,t){const seen=new Map();for(let i=0;i<a.length;i++){if(seen.ha
 
 **Expected result / takeaway:** [0,1]; checking complement before insert avoids reusing the same element.
 
+#### Deeper understanding
+
+Complement search checks prior elements before inserting current.
+
+#### Practice problem and solution
+
+**Problem:** twoSum([2,2],4) returns?
+
+<details>
+<summary>Show solution</summary>
+
+[0,1]; never reuse same index.
+
+</details>
+
 **My notes:**
 
 ### Lesson 520
@@ -446,6 +731,21 @@ const stack=[];stack.push('A');stack.push('B');console.log(stack.pop(),stack.pop
 ```
 
 **Expected result / takeaway:** B,A; last in, first out.
+
+#### Deeper understanding
+
+A stack models nested operations and reverse order.
+
+#### Practice problem and solution
+
+**Problem:** Push A,B,C; pop twice.
+
+<details>
+<summary>Show solution</summary>
+
+C then B; A remains.
+
+</details>
 
 **My notes:**
 
@@ -465,6 +765,21 @@ function validBrackets(s){const close=new Map([[')','('],[']','['],['}','{']]),o
 
 **Expected result / takeaway:** true,false; a stack enforces correct nesting, O(n) time and worst-case O(n) space.
 
+#### Deeper understanding
+
+Bracket matching needs correct opening type and empty final stack.
+
+#### Practice problem and solution
+
+**Problem:** Is '([)]' valid?
+
+<details>
+<summary>Show solution</summary>
+
+No; first closing ')' mismatches top '['.
+
+</details>
+
 **My notes:**
 
 ### Lesson 522
@@ -482,6 +797,21 @@ const queue=['A','B','C'];let head=0;console.log(queue[head++],queue[head++]);
 ```
 
 **Expected result / takeaway:** A,B; head index avoids shifting every element. Compact periodically to release storage.
+
+#### Deeper understanding
+
+Queues preserve FIFO; head-index implementations should release consumed references.
+
+#### Practice problem and solution
+
+**Problem:** Enqueue A,B then dequeue twice.
+
+<details>
+<summary>Show solution</summary>
+
+A then B; empty queue returns explicit absent value.
+
+</details>
 
 **My notes:**
 
@@ -501,6 +831,21 @@ function firstUnique(a){const m=new Map();for(const x of a)m.set(x,(m.get(x)??0)
 
 **Expected result / takeaway:** 3; count first, scan in original order second, expected O(n).
 
+#### Deeper understanding
+
+First unique uses counts followed by original-order scan.
+
+#### Practice problem and solution
+
+**Problem:** Find first unique in [1,2,1,3,3].
+
+<details>
+<summary>Show solution</summary>
+
+2; don't sort if first encounter order matters.
+
+</details>
+
 **My notes:**
 
 ### Lesson 524
@@ -519,6 +864,21 @@ Stack trace for ([()]) : [] → [(] → [(,[] → [(,[,(] → [(,[] → [(] → 
 
 **Expected result / takeaway:** Drawing states exposes nesting and off-by-one errors. Use stack snapshots to reason about invariants.
 
+#### Deeper understanding
+
+Visualization should track invariants rather than just final output.
+
+#### Practice problem and solution
+
+**Problem:** Draw stack after reading '([]'.
+
+<details>
+<summary>Show solution</summary>
+
+Only '(' remains unmatched.
+
+</details>
+
 **My notes:**
 
 ### Lesson 525
@@ -536,6 +896,21 @@ const head={value:'A',next:{value:'B',next:null}};console.log(head.next.value);
 ```
 
 **Expected result / takeaway:** B; linked nodes are navigated by references, not random-access indices.
+
+#### Deeper understanding
+
+Linked list search is O(n); append is O(1) with tail pointer.
+
+#### Practice problem and solution
+
+**Problem:** What happens when inserting first node?
+
+<details>
+<summary>Show solution</summary>
+
+Set both head and tail to same node.
+
+</details>
 
 **My notes:**
 
@@ -614,6 +989,21 @@ export class LinkedList {
 
 A complement map solves unsorted two-sum in expected O(n) time with O(n) extra memory. A stack matches nested delimiters. The queue uses a head index and occasional compaction for amortized constant-time dequeue, clearing references to released items. The linked list's tail makes appends O(1). Empty state needs both head and tail initialized correctly.
 
+#### Deeper understanding
+
+Maintain tail.next=null and consistent size.
+
+#### Practice problem and solution
+
+**Problem:** Append 7 to empty list, then 8.
+
+<details>
+<summary>Show solution</summary>
+
+head.value=7, tail.value=8, head.next===tail.
+
+</details>
+
 **My notes:**
 
 ### Lesson 527
@@ -631,6 +1021,21 @@ Tree: root 4, left child 2, right child 6; 2 has children 1 and 3. Height=2 edge
 ```
 
 **Expected result / takeaway:** Depth counts edges from root; height counts longest downward path.
+
+#### Deeper understanding
+
+Tree height convention must specify edges vs nodes.
+
+#### Practice problem and solution
+
+**Problem:** Root with two leaf children: height in edges?
+
+<details>
+<summary>Show solution</summary>
+
+1; each leaf depth 1.
+
+</details>
 
 **My notes:**
 
@@ -650,6 +1055,21 @@ const root={value:4,left:{value:2,left:null,right:null},right:{value:6,left:null
 
 **Expected result / takeaway:** true; the BST ordering invariant must also hold throughout subtrees, not just immediate children.
 
+#### Deeper understanding
+
+BST global subtree invariant matters, not only immediate children.
+
+#### Practice problem and solution
+
+**Problem:** Why is ascending insertion into plain BST problematic?
+
+<details>
+<summary>Show solution</summary>
+
+Produces chain, height O(n) and slow lookups.
+
+</details>
+
 **My notes:**
 
 ### Lesson 529
@@ -667,6 +1087,21 @@ function has(root,t){while(root){if(root.value===t)return true;root=t<root.value
 ```
 
 **Expected result / takeaway:** true; iterative lookup O(h), where h is tree height; worst case unbalanced O(n).
+
+#### Deeper understanding
+
+Iterative BST search follows one branch based on comparison.
+
+#### Practice problem and solution
+
+**Problem:** Search 3 in root 4 with left 2 and 2.right=3.
+
+<details>
+<summary>Show solution</summary>
+
+Path 4→2→3; found.
+
+</details>
 
 **My notes:**
 
@@ -686,6 +1121,21 @@ const root={value:4,left:{value:2},right:{value:6}};const dfs=n=>n?[n.value,...d
 
 **Expected result / takeaway:** [4,2,6]; preorder DFS visits root then subtrees. BFS visits levels using a queue.
 
+#### Deeper understanding
+
+BFS uses queue and explores layers; DFS explores branches.
+
+#### Practice problem and solution
+
+**Problem:** Which finds shortest path in unweighted graph?
+
+<details>
+<summary>Show solution</summary>
+
+BFS; use visited set.
+
+</details>
+
 **My notes:**
 
 ### Lesson 531
@@ -704,6 +1154,21 @@ const graph=new Map([['A',new Set(['B'])],['B',new Set(['A','C'])],['C',new Set(
 
 **Expected result / takeaway:** 2 neighbors. Adjacency lists store O(V+E) state for a graph.
 
+#### Deeper understanding
+
+Graph edges may be directed, weighted and duplicated; choose representation.
+
+#### Practice problem and solution
+
+**Problem:** Space of adjacency matrix vs list?
+
+<details>
+<summary>Show solution</summary>
+
+O(V²) vs O(V+E); list is suitable for sparse graphs.
+
+</details>
+
 **My notes:**
 
 ### Lesson 532
@@ -721,6 +1186,21 @@ const g=new Map([['A',['B']],['B',['A','C']],['C',['B']]]);let best=null,max=-1;
 ```
 
 **Expected result / takeaway:** B has highest degree; ties go to first-seen vertex under this contract.
+
+#### Deeper understanding
+
+Degree metric needs duplicate/tie policy.
+
+#### Practice problem and solution
+
+**Problem:** A-B,A-C,B-C,C-D: highest-degree vertex?
+
+<details>
+<summary>Show solution</summary>
+
+C has 3 unique neighbors.
+
+</details>
 
 **My notes:**
 
@@ -816,6 +1296,21 @@ export function connected(graph,start,goal) {
 
 BST search takes O(h), which is O(log n) for balanced height and O(n) in the worst skewed case. DFS uses a stack; BFS uses a queue. Tree traversal visits each node once; graph traversal needs a visited set and O(V+E) work for adjacency-list representation. Mark vertices when enqueuing to avoid duplicate work. The friendship graph defines unique neighbors through Sets and returns the first maximum-degree vertex in ties.
 
+#### Deeper understanding
+
+Visited marking at enqueue prevents duplicate queue entries.
+
+#### Practice problem and solution
+
+**Problem:** How detect connection in cyclic graph?
+
+<details>
+<summary>Show solution</summary>
+
+BFS/DFS with visited; stop when target reached; return false when frontier empty.
+
+</details>
+
 **My notes:**
 
 ### Lesson 534
@@ -833,6 +1328,21 @@ Lookup unsorted → scan/map; sorted → binary search; nested delimiters → st
 ```
 
 **Expected result / takeaway:** Select the structure from the required invariant and operation.
+
+#### Deeper understanding
+
+Review by choosing structure from invariant.
+
+#### Practice problem and solution
+
+**Problem:** Need repeated min extraction and insertions.
+
+<details>
+<summary>Show solution</summary>
+
+Min-heap, O(log n) insertion/removal and O(1) peek.
+
+</details>
 
 **My notes:**
 
@@ -854,6 +1364,21 @@ Interview: identify contiguous subarray → consider sliding window/prefix sums;
 
 **Expected result / takeaway:** Start with simple correct reference implementation before optimizing.
 
+#### Deeper understanding
+
+Patterns help only if constraints match.
+
+#### Practice problem and solution
+
+**Problem:** Contiguous sum query vs arbitrary subset?
+
+<details>
+<summary>Show solution</summary>
+
+Prefix sum/window for contiguous; subset is different problem.
+
+</details>
+
 **My notes:**
 
 ### Lesson 536
@@ -871,6 +1396,21 @@ function prefix(a){const p=[0];for(const x of a)p.push(p.at(-1)+x);return p;}con
 ```
 
 **Expected result / takeaway:** [0,1,4,2,6]; range [l,r) sum is p[r]-p[l].
+
+#### Deeper understanding
+
+Prefix sum uses leading zero to simplify boundary cases.
+
+#### Practice problem and solution
+
+**Problem:** Build prefix for [2,-1,4].
+
+<details>
+<summary>Show solution</summary>
+
+[0,2,1,5].
+
+</details>
 
 **My notes:**
 
@@ -890,6 +1430,21 @@ const p=[0,1,4,2,6];console.log(p[3]-p[1],p[2]-p[2]);
 
 **Expected result / takeaway:** 1 and 0; half-open [1,3) contains 3,-2, empty range sums to zero.
 
+#### Deeper understanding
+
+Half-open range [l,r) excludes r.
+
+#### Practice problem and solution
+
+**Problem:** Using [0,2,1,5], sum [1,3)?
+
+<details>
+<summary>Show solution</summary>
+
+5-2=3.
+
+</details>
+
 **My notes:**
 
 ### Lesson 538
@@ -907,6 +1462,21 @@ function maxWindow(a,k){if(!Number.isInteger(k)||k<1||k>a.length)throw Error('In
 ```
 
 **Expected result / takeaway:** 12; add incoming and remove outgoing. O(n) time; initial slice uses O(k), or sum with loop for O(1).
+
+#### Deeper understanding
+
+Fixed window update subtracts outgoing and adds incoming.
+
+#### Practice problem and solution
+
+**Problem:** Max sum length 2 of [2,1,5,2].
+
+<details>
+<summary>Show solution</summary>
+
+7, for [5,2].
+
+</details>
 
 **My notes:**
 
@@ -926,6 +1496,21 @@ const a=[-5,-2,-3],k=2;let sum=a[0]+a[1],best=sum;for(let i=k;i<a.length;i++){su
 
 **Expected result / takeaway:** -5; initializing best=0 would incorrectly favor a nonexistent zero-sum window.
 
+#### Deeper understanding
+
+Window best must initialize from actual first window.
+
+#### Practice problem and solution
+
+**Problem:** Max length-2 sum of [-4,-3,-9]?
+
+<details>
+<summary>Show solution</summary>
+
+-7, not zero.
+
+</details>
+
 **My notes:**
 
 ### Lesson 540
@@ -943,6 +1528,21 @@ function longestAtMost(a,b){let l=0,s=0,best=0;for(let r=0;r<a.length;r++){s+=a[
 ```
 
 **Expected result / takeaway:** 2; the longest valid window is [1,2], [2,1] or [1,1]. This shrinking rule assumes nonnegative values and budget.
+
+#### Deeper understanding
+
+Variable sum window requires monotonicity, e.g. nonnegative inputs.
+
+#### Practice problem and solution
+
+**Problem:** Why can negative numbers invalidate greedy shrinking?
+
+<details>
+<summary>Show solution</summary>
+
+Removing/adding negative values can reverse expected sum direction.
+
+</details>
 
 **My notes:**
 
@@ -962,6 +1562,21 @@ const a=[1,2,3,4];let l=0,r=a.length-1;while(l<r){console.log(a[l],a[r]);l++;r--
 
 **Expected result / takeaway:** Pairs 1,4 then 2,3; both boundaries move according to the invariant.
 
+#### Deeper understanding
+
+Two pointers move based on an invariant; not always both move every iteration.
+
+#### Practice problem and solution
+
+**Problem:** Sorted pair sum too large: move which pointer?
+
+<details>
+<summary>Show solution</summary>
+
+Right pointer left, decreasing candidate sum.
+
+</details>
+
 **My notes:**
 
 ### Lesson 542
@@ -979,6 +1594,21 @@ function unique(a){let w=0;for(const x of a)if(w===0||x!==a[w-1])a[w++]=x;return
 ```
 
 **Expected result / takeaway:** [1,2,3]; sorted duplicates are adjacent, read/write compaction O(n), O(1) extra.
+
+#### Deeper understanding
+
+Sorted duplicate compaction writes unique values in place.
+
+#### Practice problem and solution
+
+**Problem:** Compact [1,1,1,2].
+
+<details>
+<summary>Show solution</summary>
+
+Logical length 2; prefix [1,2].
+
+</details>
 
 **My notes:**
 
@@ -998,6 +1628,21 @@ function pal(s){let l=0,r=s.length-1;while(l<r)if(s[l++]!==s[r--])return false;r
 
 **Expected result / takeaway:** true,false for exact character equality; normalize explicitly if required.
 
+#### Deeper understanding
+
+Compare symmetric pairs and stop at mismatch.
+
+#### Practice problem and solution
+
+**Problem:** Is 'abca' exact palindrome?
+
+<details>
+<summary>Show solution</summary>
+
+No; b differs from c.
+
+</details>
+
 **My notes:**
 
 ### Lesson 544
@@ -1015,6 +1660,21 @@ function sortedTwoSum(a,t){let l=0,r=a.length-1;while(l<r){let s=a[l]+a[r];if(s=
 ```
 
 **Expected result / takeaway:** [1,2]; sortedness justifies discarding one boundary at a time.
+
+#### Deeper understanding
+
+Sortedness justifies discarding one candidate boundary.
+
+#### Practice problem and solution
+
+**Problem:** Pair sum target 6 in [1,2,4,8].
+
+<details>
+<summary>Show solution</summary>
+
+Indices 1,2 (2+4).
+
+</details>
 
 **My notes:**
 
@@ -1034,6 +1694,21 @@ const a=[1,2,2,5];let l=0,r=3;while(l<r&&a[l]+a[r]!==4){if(a[l]+a[r]<4)l++;else 
 
 **Expected result / takeaway:** [1,2]; duplicates are valid as long as indices differ.
 
+#### Deeper understanding
+
+Return distinct indices, define no-solution contract.
+
+#### Practice problem and solution
+
+**Problem:** Target 5 in [1,2,3,4] may have multiple pairs; what to return?
+
+<details>
+<summary>Show solution</summary>
+
+Any valid pair if contract permits, otherwise specify tie rule.
+
+</details>
+
 **My notes:**
 
 ### Lesson 546
@@ -1051,6 +1726,21 @@ function compact(a,k=2){let w=0;for(const x of a)if(w<k||x!==a[w-k])a[w++]=x;ret
 ```
 
 **Expected result / takeaway:** [1,1,2,2,3]; at most two copies, assuming sorted input and positive k.
+
+#### Deeper understanding
+
+At-most-k compaction compares against k-th prior retained value.
+
+#### Practice problem and solution
+
+**Problem:** Retain at most 2 in [1,1,1,2,2,2].
+
+<details>
+<summary>Show solution</summary>
+
+Prefix [1,1,2,2], length 4.
+
+</details>
 
 **My notes:**
 
@@ -1070,6 +1760,21 @@ const a=[2,2,2];let w=0;for(const x of a)if(!w||x!==a[w-1])a[w++]=x;console.log(
 
 **Expected result / takeaway:** 1,[2]. Returned length is logical; array capacity/remaining suffix may be unchanged.
 
+#### Deeper understanding
+
+Logical output length differs from original array size.
+
+#### Practice problem and solution
+
+**Problem:** What should caller inspect after compact returns w?
+
+<details>
+<summary>Show solution</summary>
+
+a.slice(0,w), not the entire original array.
+
+</details>
+
 **My notes:**
 
 ### Lesson 548
@@ -1087,6 +1792,21 @@ function rotate(a){const n=a.length;if(a.some(r=>r.length!==n))throw Error('squa
 ```
 
 **Expected result / takeaway:** [[3,1],[4,2]]; transpose then reverse rows, O(n²) time/O(1) auxiliary space.
+
+#### Deeper understanding
+
+Square rotation uses transpose then row reversal.
+
+#### Practice problem and solution
+
+**Problem:** Rotate [[1,2],[3,4]] clockwise.
+
+<details>
+<summary>Show solution</summary>
+
+[[3,1],[4,2]].
+
+</details>
 
 **My notes:**
 
@@ -1106,6 +1826,21 @@ function lower(a,t){let l=0,r=a.length;while(l<r){const m=l+Math.floor((r-l)/2);
 
 **Expected result / takeaway:** 1; first index with value >= target, or array length if none.
 
+#### Deeper understanding
+
+Lower bound returns first index at least target, including insertion location.
+
+#### Practice problem and solution
+
+**Problem:** lowerBound([1,2,2,5],3)?
+
+<details>
+<summary>Show solution</summary>
+
+3.
+
+</details>
+
 **My notes:**
 
 ### Lesson 550
@@ -1123,6 +1858,21 @@ function upper(a,t){let l=0,r=a.length;while(l<r){const m=l+Math.floor((r-l)/2);
 ```
 
 **Expected result / takeaway:** 3; first index > target; subtract lower bound to count equal values.
+
+#### Deeper understanding
+
+Upper bound returns first index strictly greater than target.
+
+#### Practice problem and solution
+
+**Problem:** upperBound([1,2,2,5],2)?
+
+<details>
+<summary>Show solution</summary>
+
+3; count equal = upper-lower =2.
+
+</details>
 
 **My notes:**
 
@@ -1227,6 +1977,21 @@ export function minCapacity(jobs,k) {
 }
 ```
 
+#### Deeper understanding
+
+Search intervals must shrink and terminate even at empty bounds.
+
+#### Practice problem and solution
+
+**Problem:** Exact binary search on []?
+
+<details>
+<summary>Show solution</summary>
+
+Return -1 immediately; no invalid indexing.
+
+</details>
+
 **My notes:**
 
 ### Lesson 552
@@ -1244,6 +2009,21 @@ const a=[2,1,4,3],stack=[],out=Array(a.length).fill(null);for(let i=0;i<a.length
 ```
 
 **Expected result / takeaway:** [4,4,null,null]; unresolved indices remain on decreasing stack.
+
+#### Deeper understanding
+
+Monotonic stack stores unresolved candidates.
+
+#### Practice problem and solution
+
+**Problem:** Next greater values for [2,1,3]?
+
+<details>
+<summary>Show solution</summary>
+
+[3,3,null].
+
+</details>
 
 **My notes:**
 
@@ -1263,6 +2043,21 @@ const a=[2,2,3],stack=[],out=Array(3).fill(null);for(let i=0;i<a.length;i++){whi
 
 **Expected result / takeaway:** [3,3,null]; strict comparison does not resolve an equal value as greater.
 
+#### Deeper understanding
+
+Strict comparison handles equal values differently from non-strict.
+
+#### Practice problem and solution
+
+**Problem:** Next strictly greater for [2,2,3]?
+
+<details>
+<summary>Show solution</summary>
+
+[3,3,null]; equal 2 doesn't resolve prior 2.
+
+</details>
+
 **My notes:**
 
 ### Lesson 554
@@ -1280,6 +2075,21 @@ For n indices, total pushes ≤ n and total pops ≤ n, even if one iteration po
 ```
 
 **Expected result / takeaway:** Amortized O(n) total stack operations; auxiliary stack may reach n.
+
+#### Deeper understanding
+
+Each index pushed/popped at most once gives amortized linear time.
+
+#### Practice problem and solution
+
+**Problem:** Can nested while still be O(n)?
+
+<details>
+<summary>Show solution</summary>
+
+Yes when total inner operations bounded by n across outer iterations.
+
+</details>
 
 **My notes:**
 
@@ -1299,6 +2109,21 @@ function nextGreater(a){const out=Array(a.length).fill(null),s=[];for(let i=0;i<
 
 **Expected result / takeaway:** [null,3,null]; compare with scanning every suffix as a reference.
 
+#### Deeper understanding
+
+Verify monotonic algorithm against brute force on small fixtures.
+
+#### Practice problem and solution
+
+**Problem:** Next greater for decreasing [3,2,1]?
+
+<details>
+<summary>Show solution</summary>
+
+[null,null,null].
+
+</details>
+
 **My notes:**
 
 ### Lesson 556
@@ -1316,6 +2141,21 @@ const heap=[1,3,2,7,6];const i=1;console.log(heap[i],heap[2*i+1],heap[2*i+2]);
 ```
 
 **Expected result / takeaway:** 3,7,6; parent ≤ children in a min-heap. Array order is not globally sorted.
+
+#### Deeper understanding
+
+Heap parent-child invariant does not mean array globally sorted.
+
+#### Practice problem and solution
+
+**Problem:** For index 3, parent index?
+
+<details>
+<summary>Show solution</summary>
+
+floor((3-1)/2)=1.
+
+</details>
 
 **My notes:**
 
@@ -1335,6 +2175,21 @@ const a=[1,3,2];a.push(0);for(let i=a.length-1;i>0;){let p=Math.floor((i-1)/2);i
 
 **Expected result / takeaway:** [0,1,2,3]; append then sift up restores heap order in O(log n).
 
+#### Deeper understanding
+
+Sift up restores heap after append; sift down after root replacement.
+
+#### Practice problem and solution
+
+**Problem:** Insert 0 into min-heap [1,3,2].
+
+<details>
+<summary>Show solution</summary>
+
+[0,1,2,3] after sift up (one valid representation).
+
+</details>
+
 **My notes:**
 
 ### Lesson 558
@@ -1353,6 +2208,21 @@ function stockSpan(a){const s=[],out=[];for(let i=0;i<a.length;i++){while(s.leng
 
 **Expected result / takeaway:** [1,1,1,2,1,4,6]; pop prices less than or equal to today, O(n).
 
+#### Deeper understanding
+
+Stock span includes consecutive prior prices <= current.
+
+#### Practice problem and solution
+
+**Problem:** Spans for [10,10,5,12]?
+
+<details>
+<summary>Show solution</summary>
+
+[1,2,1,4].
+
+</details>
+
 **My notes:**
 
 ### Lesson 559
@@ -1370,6 +2240,21 @@ To keep k largest: maintain min-heap of at most k items; insert until full, then
 ```
 
 **Expected result / takeaway:** O(n log k) for k≥2, O(k) extra. Bottom-up heapify is O(n).
+
+#### Deeper understanding
+
+Bottom-up heapify O(n) versus repeated insert O(n log n) worst-case.
+
+#### Practice problem and solution
+
+**Problem:** Keep top 2 of [3,1,5,2,4].
+
+<details>
+<summary>Show solution</summary>
+
+[5,4]; min-heap capacity 2.
+
+</details>
 
 **My notes:**
 
@@ -1512,6 +2397,21 @@ console.log('Algorithm tests passed');
 
 Run node algorithms.test.mjs. Add property tests comparing optimized algorithms to simple reference implementations for small random arrays. In an interview, narrate the invariant and complexity rather than merely recalling code.
 
+#### Deeper understanding
+
+Heap tests must include duplicates, one element and empty.
+
+#### Practice problem and solution
+
+**Problem:** Pop twice from heap containing [1].
+
+<details>
+<summary>Show solution</summary>
+
+1 then undefined (for this implementation).
+
+</details>
+
 **My notes:**
 
 ## DSA Practice
@@ -1566,6 +2466,21 @@ The exact private Scrimba problem statements were not included in the supplied o
 | 26 | Anagram groups | Group words with same canonical signature, return only groups of size ≥2 |
 | 27 | Flower bed | Generate rows of repeated emoji, newline between rows |
 
+#### Deeper understanding
+
+Interview challenge contracts are independently authored and must be tested precisely.
+
+#### Practice problem and solution
+
+**Problem:** How compare an optimized solution with a reference?
+
+<details>
+<summary>Show solution</summary>
+
+Generate bounded inputs and assert equivalent results under same tie/normalization policy.
+
+</details>
+
 **My notes:**
 
 ### Lesson 562
@@ -1586,6 +2501,21 @@ The exact private Scrimba problem statements were not included in the supplied o
 
 **Expected result / takeaway:** Uppercase each whitespace-delimited word and append !; empty input becomes empty output. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Whitespace-only input must not create a phantom word.
+
+#### Practice problem and solution
+
+**Problem:** panic('   ')?
+
+<details>
+<summary>Show solution</summary>
+
+Empty string; trim and filter empty tokens.
+
+</details>
+
 **My notes:**
 
 ### Lesson 563
@@ -1604,6 +2534,21 @@ console.log(panic('hello world'));
 ```
 
 **Expected result / takeaway:** Expected 'HELLO!WORLD!'. O(n) time and output space.
+
+#### Deeper understanding
+
+Transform each word once; repeated concatenation can allocate intermediate strings.
+
+#### Practice problem and solution
+
+**Problem:** panic('one  two')?
+
+<details>
+<summary>Show solution</summary>
+
+ONE!TWO!; the contract normalizes whitespace.
+
+</details>
 
 **My notes:**
 
@@ -1625,6 +2570,21 @@ console.log(panic('hello world'));
 
 **Expected result / takeaway:** Trim, lowercase, remove trailing exclamation marks, prefix shh... and a space. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Specify whether to remove only trailing punctuation or all punctuation.
+
+#### Practice problem and solution
+
+**Problem:** whisper(' HI!!! ')?
+
+<details>
+<summary>Show solution</summary>
+
+shh... hi
+
+</details>
+
 **My notes:**
 
 ### Lesson 565
@@ -1643,6 +2603,21 @@ console.log(whisper(' HELLO! '));
 ```
 
 **Expected result / takeaway:** Expected 'shh... hello'. O(n); remove trailing marks only, not internal punctuation.
+
+#### Deeper understanding
+
+Prefix and normalization order affect output; trim first.
+
+#### Practice problem and solution
+
+**Problem:** whisper('A! B!')?
+
+<details>
+<summary>Show solution</summary>
+
+shh... a! b; internal ! preserved.
+
+</details>
 
 **My notes:**
 
@@ -1664,6 +2639,21 @@ console.log(whisper(' HELLO! '));
 
 **Expected result / takeaway:** Uppercase even Unicode code-point indices and lowercase odd ones; spaces count as positions. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Index parity includes spaces under this exercise contract.
+
+#### Practice problem and solution
+
+**Problem:** alternatingCaps('a b')?
+
+<details>
+<summary>Show solution</summary>
+
+A B; space consumes odd position.
+
+</details>
+
 **My notes:**
 
 ### Lesson 567
@@ -1682,6 +2672,21 @@ console.log(alternatingCaps('abcd'));
 ```
 
 **Expected result / takeaway:** Expected 'AbCd'. O(n) code-point traversal; Unicode case expansion can change length.
+
+#### Deeper understanding
+
+Unicode case conversion may expand a code point.
+
+#### Practice problem and solution
+
+**Problem:** alternatingCaps('abCD')?
+
+<details>
+<summary>Show solution</summary>
+
+AbCd; index parity, not prior case, controls transform.
+
+</details>
 
 **My notes:**
 
@@ -1703,6 +2708,21 @@ console.log(alternatingCaps('abcd'));
 
 **Expected result / takeaway:** Normalize whitespace; uppercase first character of each word and lowercase the rest. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Empty tokens must be filtered before indexing first character.
+
+#### Practice problem and solution
+
+**Problem:** titleCase('   ')?
+
+<details>
+<summary>Show solution</summary>
+
+Empty string.
+
+</details>
+
 **My notes:**
 
 ### Lesson 569
@@ -1721,6 +2741,21 @@ console.log(titleCase(' hello WORLD '));
 ```
 
 **Expected result / takeaway:** Expected 'Hello World'. O(n); filter empty tokens before indexing.
+
+#### Deeper understanding
+
+Title casing in this lab is a simple word rule, not locale-aware typography.
+
+#### Practice problem and solution
+
+**Problem:** titleCase('a   BIRD')?
+
+<details>
+<summary>Show solution</summary>
+
+A Bird; repeated spaces normalized.
+
+</details>
 
 **My notes:**
 
@@ -1742,6 +2777,21 @@ console.log(titleCase(' hello WORLD '));
 
 **Expected result / takeaway:** Return Fizz for multiples of 3, Buzz for 5, FizzBuzz for both, otherwise decimal string. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Combined divisibility case must not be swallowed by earlier branch.
+
+#### Practice problem and solution
+
+**Problem:** fizzBuzz(30)?
+
+<details>
+<summary>Show solution</summary>
+
+FizzBuzz.
+
+</details>
+
 **My notes:**
 
 ### Lesson 571
@@ -1760,6 +2810,21 @@ console.log(fizzBuzz(15));
 ```
 
 **Expected result / takeaway:** Expected 'FizzBuzz'. O(1) for fixed-width numeric inputs, plus output length.
+
+#### Deeper understanding
+
+Modulo tests divisibility, while output contract always returns string.
+
+#### Practice problem and solution
+
+**Problem:** fizzBuzz(7) and fizzBuzz(10)?
+
+<details>
+<summary>Show solution</summary>
+
+'7' and 'Buzz'.
+
+</details>
 
 **My notes:**
 
@@ -1781,6 +2846,21 @@ console.log(fizzBuzz(15));
 
 **Expected result / takeaway:** Replace exact whitespace-delimited known words using a provided Map; preserve unknown words. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Match tokens exactly; unknown mapping falls back to original.
+
+#### Practice problem and solution
+
+**Problem:** Map cat→🐱; emojify('cat cats')?
+
+<details>
+<summary>Show solution</summary>
+
+🐱 cats.
+
+</details>
+
 **My notes:**
 
 ### Lesson 573
@@ -1799,6 +2879,21 @@ console.log(emojify('cat dog',new Map([['cat','🐱']])));
 ```
 
 **Expected result / takeaway:** Expected '🐱 dog'. O(n) input/output length assuming expected constant-time map lookup.
+
+#### Deeper understanding
+
+Use Map.get with nullish fallback, not substring replace.
+
+#### Practice problem and solution
+
+**Problem:** Map dog→🐶; emojify('dog dog')?
+
+<details>
+<summary>Show solution</summary>
+
+🐶 🐶.
+
+</details>
 
 **My notes:**
 
@@ -1820,6 +2915,21 @@ console.log(emojify('cat dog',new Map([['cat','🐱']])));
 
 **Expected result / takeaway:** Compare ASCII alphanumeric character multisets ignoring case and punctuation. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Anagrams require equal multiplicities, not just same distinct characters.
+
+#### Practice problem and solution
+
+**Problem:** anagram('aab','abb')?
+
+<details>
+<summary>Show solution</summary>
+
+false.
+
+</details>
+
 **My notes:**
 
 ### Lesson 575
@@ -1839,6 +2949,21 @@ console.log(anagram('Dormitory','Dirty room'));
 ```
 
 **Expected result / takeaway:** Expected true. O(k log k) for similar length k; counts can reduce to O(k) for a bounded alphabet.
+
+#### Deeper understanding
+
+Canonical sorting is simple but O(k log k).
+
+#### Practice problem and solution
+
+**Problem:** anagram('A! b','ba')?
+
+<details>
+<summary>Show solution</summary>
+
+true under defined normalization.
+
+</details>
 
 **My notes:**
 
@@ -1860,6 +2985,21 @@ console.log(anagram('Dormitory','Dirty room'));
 
 **Expected result / takeaway:** Apply a character mapping to a message, leaving unknown symbols unchanged. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+A decoding map may not be invertible if several inputs map to same output.
+
+#### Practice problem and solution
+
+**Problem:** Map a→x; decode('aba')?
+
+<details>
+<summary>Show solution</summary>
+
+xbx; unknown b preserved.
+
+</details>
+
 **My notes:**
 
 ### Lesson 577
@@ -1878,6 +3018,21 @@ console.log(decode('abc',new Map([['a','x']])));
 ```
 
 **Expected result / takeaway:** Expected 'xbc'. O(n) expected; lookup once per character.
+
+#### Deeper understanding
+
+Lookup per character preserves unknown characters.
+
+#### Practice problem and solution
+
+**Problem:** Map a→x,b→y; decode('abc')?
+
+<details>
+<summary>Show solution</summary>
+
+xyc.
+
+</details>
 
 **My notes:**
 
@@ -1899,6 +3054,21 @@ console.log(decode('abc',new Map([['a','x']])));
 
 **Expected result / takeaway:** Ignore non-ASCII-alphanumeric characters and case, then compare symmetric sequence. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Decide normalized alphabet before implementing palindrome.
+
+#### Practice problem and solution
+
+**Problem:** isPalindrome('!')?
+
+<details>
+<summary>Show solution</summary>
+
+true under empty-normalized-string policy.
+
+</details>
+
 **My notes:**
 
 ### Lesson 579
@@ -1917,6 +3087,21 @@ console.log(isPalindrome('Never odd or even'));
 ```
 
 **Expected result / takeaway:** Expected true. O(n) time and extra space; two pointers avoid reverse copy after normalization.
+
+#### Deeper understanding
+
+Reverse copy is easy to inspect; two pointers reduce extra copies.
+
+#### Practice problem and solution
+
+**Problem:** isPalindrome('No lemon, no melon')?
+
+<details>
+<summary>Show solution</summary>
+
+true.
+
+</details>
 
 **My notes:**
 
@@ -1938,6 +3123,21 @@ console.log(isPalindrome('Never odd or even'));
 
 **Expected result / takeaway:** Fictional password-themed string exercise: reverse characters. Never use reversal as password storage. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+This fictional puzzle is not password storage or encryption.
+
+#### Practice problem and solution
+
+**Problem:** reversePuzzle('')?
+
+<details>
+<summary>Show solution</summary>
+
+Empty string.
+
+</details>
+
 **My notes:**
 
 ### Lesson 581
@@ -1956,6 +3156,21 @@ console.log(reversePuzzle('abc'));
 ```
 
 **Expected result / takeaway:** Expected 'cba'. O(n); this is a string transformation, not a security mechanism.
+
+#### Deeper understanding
+
+Code-point reversal preserves surrogate pairs but not necessarily grapheme clusters.
+
+#### Practice problem and solution
+
+**Problem:** reversePuzzle('a🌷')?
+
+<details>
+<summary>Show solution</summary>
+
+🌷a.
+
+</details>
 
 **My notes:**
 
@@ -1977,6 +3192,21 @@ console.log(reversePuzzle('abc'));
 
 **Expected result / takeaway:** Count lowercase ASCII letters, ignoring punctuation and spaces. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Frequency output order follows first encounter when using Map.
+
+#### Practice problem and solution
+
+**Problem:** frequencies('Bob')?
+
+<details>
+<summary>Show solution</summary>
+
+b→2,o→1.
+
+</details>
+
 **My notes:**
 
 ### Lesson 583
@@ -1995,6 +3225,21 @@ console.log(frequencies('Anna!'));
 ```
 
 **Expected result / takeaway:** Expected Map { 'a' => 2, 'n' => 2 }. O(n) expected; at most 26 count keys.
+
+#### Deeper understanding
+
+Normalization and counts are separate stages.
+
+#### Practice problem and solution
+
+**Problem:** frequencies('A a! B')?
+
+<details>
+<summary>Show solution</summary>
+
+a→2,b→1.
+
+</details>
 
 **My notes:**
 
@@ -2016,6 +3261,21 @@ console.log(frequencies('Anna!'));
 
 **Expected result / takeaway:** Return recipe names that contain every required ingredient. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Every required ingredient must be present; empty requirement is vacuously true.
+
+#### Practice problem and solution
+
+**Problem:** Recipes Soup(salt), Salad(lettuce); required []?
+
+<details>
+<summary>Show solution</summary>
+
+Both names.
+
+</details>
+
 **My notes:**
 
 ### Lesson 585
@@ -2034,6 +3294,21 @@ console.log(matchingRecipes([{name:'Soup',ingredients:['salt','water']}],['salt'
 ```
 
 **Expected result / takeaway:** Expected ['Soup']. O(R·K·I) worst case for R recipes, K requirements, I ingredients per recipe; Sets improve repeated membership.
+
+#### Deeper understanding
+
+Set membership can improve repeated ingredient checks.
+
+#### Practice problem and solution
+
+**Problem:** Required salt+water, soup has salt only: match?
+
+<details>
+<summary>Show solution</summary>
+
+No; every required ingredient must be present.
+
+</details>
 
 **My notes:**
 
@@ -2055,6 +3330,21 @@ console.log(matchingRecipes([{name:'Soup',ingredients:['salt','water']}],['salt'
 
 **Expected result / takeaway:** Award gold for ≥90, silver ≥75, bronze ≥60, none below 60. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Thresholds are inclusive and evaluated from highest to lowest.
+
+#### Practice problem and solution
+
+**Problem:** prize(90), prize(60), prize(59)?
+
+<details>
+<summary>Show solution</summary>
+
+gold, bronze, none.
+
+</details>
+
 **My notes:**
 
 ### Lesson 587
@@ -2073,6 +3363,21 @@ console.log(prize(75));
 ```
 
 **Expected result / takeaway:** Expected 'silver'. O(1); check thresholds high to low.
+
+#### Deeper understanding
+
+Order matters when predicates overlap.
+
+#### Practice problem and solution
+
+**Problem:** prize(75), prize(89)?
+
+<details>
+<summary>Show solution</summary>
+
+silver, silver.
+
+</details>
 
 **My notes:**
 
@@ -2094,6 +3399,21 @@ console.log(prize(75));
 
 **Expected result / takeaway:** Count every student record across groups, not distinct identities. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Counting records differs from counting distinct IDs.
+
+#### Practice problem and solution
+
+**Problem:** countStudents([[1,1],[2]])?
+
+<details>
+<summary>Show solution</summary>
+
+3; duplicates count as records.
+
+</details>
+
 **My notes:**
 
 ### Lesson 589
@@ -2112,6 +3432,21 @@ console.log(countStudents([[1,2],[],[3]]));
 ```
 
 **Expected result / takeaway:** Expected 3. O(number of groups); empty groups contribute zero.
+
+#### Deeper understanding
+
+Group lengths can be summed without flattening.
+
+#### Practice problem and solution
+
+**Problem:** countStudents([[],[]])?
+
+<details>
+<summary>Show solution</summary>
+
+0.
+
+</details>
 
 **My notes:**
 
@@ -2133,6 +3468,21 @@ console.log(countStudents([[1,2],[],[3]]));
 
 **Expected result / takeaway:** Compute whole pizzas needed for guests × slices per guest divided by slices per pizza; nonnegative integer counts, positive divisor. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Round up to a whole number of pizzas; reject nonpositive slices per pizza.
+
+#### Practice problem and solution
+
+**Problem:** pizzasNeeded(4,2,8)?
+
+<details>
+<summary>Show solution</summary>
+
+1.
+
+</details>
+
 **My notes:**
 
 ### Lesson 591
@@ -2151,6 +3501,21 @@ console.log(pizzasNeeded(5,3,8));
 ```
 
 **Expected result / takeaway:** Expected 2. O(1); round up and reject invalid/overflowing inputs.
+
+#### Deeper understanding
+
+Avoid silent overflow; check integer counts and product.
+
+#### Practice problem and solution
+
+**Problem:** pizzasNeeded(5,2,8)?
+
+<details>
+<summary>Show solution</summary>
+
+2; 10 slices need 2 pizzas.
+
+</details>
 
 **My notes:**
 
@@ -2172,6 +3537,21 @@ console.log(pizzasNeeded(5,3,8));
 
 **Expected result / takeaway:** Select titles whose priceCents is exactly numeric zero; missing price does not mean free. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Missing price is not equivalent to zero.
+
+#### Practice problem and solution
+
+**Problem:** Records priceCents undefined and 0: which free?
+
+<details>
+<summary>Show solution</summary>
+
+Only exactly zero.
+
+</details>
+
 **My notes:**
 
 ### Lesson 593
@@ -2190,6 +3570,21 @@ console.log(freePodcasts([{title:'Free',priceCents:0},{title:'Paid',priceCents:1
 ```
 
 **Expected result / takeaway:** Expected ['Free']. O(n) time and O(n) output in worst case.
+
+#### Deeper understanding
+
+Strict numeric comparison avoids coercing '0' or null.
+
+#### Practice problem and solution
+
+**Problem:** priceCents='0': free?
+
+<details>
+<summary>Show solution</summary>
+
+No under numeric contract.
+
+</details>
 
 **My notes:**
 
@@ -2211,6 +3606,21 @@ console.log(freePodcasts([{title:'Free',priceCents:0},{title:'Paid',priceCents:1
 
 **Expected result / takeaway:** Apply integer discount percentage to each line total, round each line to minor units, sum. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Discount rounding policy is part of monetary contract.
+
+#### Practice problem and solution
+
+**Problem:** 2 items at 101 cents, 50% discount applied to line total?
+
+<details>
+<summary>Show solution</summary>
+
+101 cents.
+
+</details>
+
 **My notes:**
 
 ### Lesson 595
@@ -2229,6 +3639,21 @@ console.log(candyTotal([{priceCents:100,quantity:2}],25));
 ```
 
 **Expected result / takeaway:** Expected 150. O(n); assume nonnegative safe-integer line totals and intermediates; production currency rounding must be explicit.
+
+#### Deeper understanding
+
+Line-level rounding can differ from total-level rounding.
+
+#### Practice problem and solution
+
+**Problem:** One item 99 cents at 10% off?
+
+<details>
+<summary>Show solution</summary>
+
+89 cents after Math.round(89.1).
+
+</details>
 
 **My notes:**
 
@@ -2250,6 +3675,21 @@ console.log(candyTotal([{priceCents:100,quantity:2}],25));
 
 **Expected result / takeaway:** Sum item price in minor currency units × quantity, with empty cart total 0. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Cart total multiplies unit price by quantity; empty cart identity is zero.
+
+#### Practice problem and solution
+
+**Problem:** 199 cents × 3 and 50 cents × 2?
+
+<details>
+<summary>Show solution</summary>
+
+697 cents.
+
+</details>
+
 **My notes:**
 
 ### Lesson 597
@@ -2268,6 +3708,21 @@ console.log(cartTotal([{priceCents:100,quantity:3}]));
 ```
 
 **Expected result / takeaway:** Expected 300. O(n), O(1) auxiliary; inputs and sum must remain safe integers.
+
+#### Deeper understanding
+
+Check safe integer range in production monetary arithmetic.
+
+#### Practice problem and solution
+
+**Problem:** cartTotal([])?
+
+<details>
+<summary>Show solution</summary>
+
+0.
+
+</details>
 
 **My notes:**
 
@@ -2289,6 +3744,21 @@ console.log(cartTotal([{priceCents:100,quantity:3}]));
 
 **Expected result / takeaway:** Sum quantities of savory items only; category equality is exact. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Category matching is exact in this exercise.
+
+#### Practice problem and solution
+
+**Problem:** savory 2, sweet 7, savory 3: total?
+
+<details>
+<summary>Show solution</summary>
+
+5.
+
+</details>
+
 **My notes:**
 
 ### Lesson 599
@@ -2307,6 +3777,21 @@ console.log(savoryCount([{category:'savory',quantity:2},{category:'sweet',quanti
 ```
 
 **Expected result / takeaway:** Expected 2. O(n), O(1) extra.
+
+#### Deeper understanding
+
+Sum quantity, not number of matching rows.
+
+#### Practice problem and solution
+
+**Problem:** No savory items: result?
+
+<details>
+<summary>Show solution</summary>
+
+0.
+
+</details>
 
 **My notes:**
 
@@ -2328,6 +3813,21 @@ console.log(savoryCount([{category:'savory',quantity:2},{category:'sweet',quanti
 
 **Expected result / takeaway:** Return item names priced at or below a per-item budget inclusive. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Budget applies to each item independently, not sum of basket.
+
+#### Practice problem and solution
+
+**Problem:** Prices 50,100,101; budget 100?
+
+<details>
+<summary>Show solution</summary>
+
+First two items qualify.
+
+</details>
+
 **My notes:**
 
 ### Lesson 601
@@ -2346,6 +3846,21 @@ console.log(affordableGifts([{name:'Pen',priceCents:100}],100));
 ```
 
 **Expected result / takeaway:** Expected ['Pen']. O(n); this is filtering, not knapsack/basket optimization.
+
+#### Deeper understanding
+
+Use inclusive comparison per specified contract.
+
+#### Practice problem and solution
+
+**Problem:** Price exactly budget qualifies?
+
+<details>
+<summary>Show solution</summary>
+
+Yes.
+
+</details>
 
 **My notes:**
 
@@ -2367,6 +3882,21 @@ console.log(affordableGifts([{name:'Pen',priceCents:100}],100));
 
 **Expected result / takeaway:** Flatten genre tags and deduplicate exact strings, preserving first encounter order. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Set preserves insertion order; deduplication does not normalize strings.
+
+#### Practice problem and solution
+
+**Problem:** Tags ['a','b'] and ['b','A']?
+
+<details>
+<summary>Show solution</summary>
+
+['a','b','A'].
+
+</details>
+
 **My notes:**
 
 ### Lesson 603
@@ -2385,6 +3915,21 @@ console.log(genreTags([{tags:['a','b']},{tags:['b','c']}]));
 ```
 
 **Expected result / takeaway:** Expected ['a','b','c']. O(total tags) expected; O(unique tags) plus flattened array storage.
+
+#### Deeper understanding
+
+Flattened input may require extra allocation; streaming nested loops avoid it.
+
+#### Practice problem and solution
+
+**Problem:** Empty tag arrays mixed with ['jazz','jazz']?
+
+<details>
+<summary>Show solution</summary>
+
+['jazz'].
+
+</details>
 
 **My notes:**
 
@@ -2406,6 +3951,21 @@ console.log(genreTags([{tags:['a','b']},{tags:['b','c']}]));
 
 **Expected result / takeaway:** Return name and seat labels in original passenger order. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Output labels preserve source order and field formatting.
+
+#### Practice problem and solution
+
+**Problem:** Passengers A/2B and B/1A: label order?
+
+<details>
+<summary>Show solution</summary>
+
+A — 2B, then B — 1A.
+
+</details>
+
 **My notes:**
 
 ### Lesson 605
@@ -2424,6 +3984,21 @@ console.log(boardingLabels([{name:'A',seat:'2B'}]));
 ```
 
 **Expected result / takeaway:** Expected ['A — 2B']. O(n) plus output string lengths; original array is unchanged.
+
+#### Deeper understanding
+
+Map returns a new array; it doesn't mutate source records.
+
+#### Practice problem and solution
+
+**Problem:** boardingLabels([])?
+
+<details>
+<summary>Show solution</summary>
+
+[].
+
+</details>
 
 **My notes:**
 
@@ -2445,6 +4020,21 @@ console.log(boardingLabels([{name:'A',seat:'2B'}]));
 
 **Expected result / takeaway:** Find the most frequent vote; ties use first-seen name; empty returns null. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Tie rule is first encountered vote, not alphabetical name.
+
+#### Practice problem and solution
+
+**Problem:** Votes B,A,A,B: winner?
+
+<details>
+<summary>Show solution</summary>
+
+B.
+
+</details>
+
 **My notes:**
 
 ### Lesson 607
@@ -2463,6 +4053,21 @@ console.log(winner(['A','B','B','A']));
 ```
 
 **Expected result / takeaway:** Expected 'A'. O(n) expected, O(unique names) memory.
+
+#### Deeper understanding
+
+Build counts first, then choose maximum in encounter order.
+
+#### Practice problem and solution
+
+**Problem:** winner([])?
+
+<details>
+<summary>Show solution</summary>
+
+null.
+
+</details>
 
 **My notes:**
 
@@ -2484,6 +4089,21 @@ console.log(winner(['A','B','B','A']));
 
 **Expected result / takeaway:** Group award names by category, preserving input order within groups. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Grouping preserves insertion order of groups and names.
+
+#### Practice problem and solution
+
+**Problem:** Design/A, Code/B, Design/C?
+
+<details>
+<summary>Show solution</summary>
+
+Design→[A,C], Code→[B].
+
+</details>
+
 **My notes:**
 
 ### Lesson 609
@@ -2502,6 +4122,21 @@ console.log(groupAwards([{category:'Design',name:'A'}]));
 ```
 
 **Expected result / takeaway:** Expected Map { 'Design' => ['A'] }. O(n) expected, O(n) grouped output space.
+
+#### Deeper understanding
+
+Use Map rather than dynamic object keys for arbitrary category names.
+
+#### Practice problem and solution
+
+**Problem:** groupAwards([])?
+
+<details>
+<summary>Show solution</summary>
+
+Empty Map.
+
+</details>
 
 **My notes:**
 
@@ -2523,6 +4158,21 @@ console.log(groupAwards([{category:'Design',name:'A'}]));
 
 **Expected result / takeaway:** Return common day labels, deduplicated and in first-list order. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Use exact day-label equality and first-list order.
+
+#### Practice problem and solution
+
+**Problem:** ['Sun','Sat','Sun'] intersect ['Sat','Sun']?
+
+<details>
+<summary>Show solution</summary>
+
+['Sun','Sat'].
+
+</details>
+
 **My notes:**
 
 ### Lesson 611
@@ -2541,6 +4191,21 @@ console.log(commonDays(['Sat','Sun'],['Sun']));
 ```
 
 **Expected result / takeaway:** Expected ['Sun']. O(n+m) expected; no locale/date parsing for this explicit day-label contract.
+
+#### Deeper understanding
+
+Set lookup deduplicates while preserving source order.
+
+#### Practice problem and solution
+
+**Problem:** Disjoint availability lists?
+
+<details>
+<summary>Show solution</summary>
+
+[].
+
+</details>
 
 **My notes:**
 
@@ -2562,6 +4227,21 @@ console.log(commonDays(['Sat','Sun'],['Sun']));
 
 **Expected result / takeaway:** Group words by case-insensitive ASCII alphanumeric signature; retain only groups of size at least two. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
 
+#### Deeper understanding
+
+Canonical signature groups words with same normalized character counts.
+
+#### Practice problem and solution
+
+**Problem:** ['ab','ba','abc']?
+
+<details>
+<summary>Show solution</summary>
+
+[['ab','ba']].
+
+</details>
+
 **My notes:**
 
 ### Lesson 613
@@ -2582,6 +4262,21 @@ console.log(anagramGroups(['eat','tea','tan','ate','nat','bat']));
 
 **Expected result / takeaway:** Expected [['eat','tea','ate'],['tan','nat']]. O(nk log k) for n words length k; group order is first signature occurrence.
 
+#### Deeper understanding
+
+Only groups size ≥2 retained; preserve signature encounter order.
+
+#### Practice problem and solution
+
+**Problem:** ['a','b','c']?
+
+<details>
+<summary>Show solution</summary>
+
+[]; no anagram pairs.
+
+</details>
+
 **My notes:**
 
 ### Lesson 614
@@ -2601,6 +4296,21 @@ console.log(anagramGroups(['eat','tea','tan','ate','nat','bat']));
 ```
 
 **Expected result / takeaway:** Generate a rows×cols emoji grid with newline separators; nonnegative bounded integer dimensions. Test empty/minimal input, boundary values and repeated elements where applicable; the next lesson supplies the implementation.
+
+#### Deeper understanding
+
+Bound output allocation including row separators; zero dimensions need explicit policy.
+
+#### Practice problem and solution
+
+**Problem:** flowerBed(1,3,'x')?
+
+<details>
+<summary>Show solution</summary>
+
+xxx.
+
+</details>
 
 **My notes:**
 
@@ -2741,6 +4451,21 @@ console.log('Practice tests passed');
 
 Most of these transformations are linear in the amount of input plus output. Sorting canonical signatures makes anagram comparison O(k log k) for length k; grouping n strings of similar length costs O(nk log k). Recipe matching with includes is proportional to recipes × required ingredients × ingredients per recipe; a Set can improve repeated membership checks. For money examples, inputs and products must stay in safe integer ranges; production currency rules require explicit rounding policies. The password-themed task is a fictional string puzzle only, never a credential storage strategy.
 
+#### Deeper understanding
+
+Each row is generated independently; output size dominates cost.
+
+#### Practice problem and solution
+
+**Problem:** flowerBed(2,1,'x')?
+
+<details>
+<summary>Show solution</summary>
+
+x followed by newline then x.
+
+</details>
+
 **My notes:**
 
 ### Lesson 616
@@ -2767,6 +4492,21 @@ Practice explaining trade-offs and demonstrating a working project instead of li
 
 References: [MDN JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript), [Open Data Structures](https://opendatastructures.org/).
 
+#### Deeper understanding
+
+Choose next topic from evidence of skill gaps, not course collecting.
+
+#### Practice problem and solution
+
+**Problem:** What project demonstrates backend mastery?
+
+<details>
+<summary>Show solution</summary>
+
+An inventory reservation API with schema constraints, idempotency, tests, auth and deployed recovery plan.
+
+</details>
+
 **My notes:**
 
 ### Lesson 617
@@ -2784,6 +4524,21 @@ Portfolio entry: project name, problem, architecture diagram, implementation rep
 ```
 
 **Expected result / takeaway:** A certificate shows completion; a working project and explanations demonstrate engineering judgment.
+
+#### Deeper understanding
+
+Portfolio evidence should describe decisions and measurable outcomes.
+
+#### Practice problem and solution
+
+**Problem:** What makes certificate useful alongside projects?
+
+<details>
+<summary>Show solution</summary>
+
+Link it with source code, architecture, test evidence and limitations; don't imply production experience unsupported by the project.
+
+</details>
 
 **My notes:**
 

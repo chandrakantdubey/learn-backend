@@ -1,14 +1,15 @@
 # Backend Engineering Course
 
-A standalone, implementation-first Node.js backend course organized around the lesson sequence of the [Scrimba Backend Developer Path](https://scrimba.com/backend-path-c0tbi0l98f). You can study this course entirely from the Markdown files, using a local practice workspace for code.
+A standalone, implementation-first Node.js backend course organized around the lesson sequence of the [Scrimba Backend Developer Path](https://scrimba.com/backend-path-c0tbi0l98f). Study the Markdown lessons, practice against the existing examples, and build original projects in an isolated workspace.
 
-**Scope:** 12 modules, 617 numbered lesson entries, lesson-specific teaching explanations, worked examples, expected results, practice tasks, SQL fixtures, full project implementations, diagrams, test cases, mastery checks and references. Every original lesson ID is preserved; video durations and preview labels have been removed. The course is independently authored from the supplied syllabus, not an official Scrimba transcript or replacement for its exact proprietary exercise specifications.
+**Scope:** 12 modules, 617 numbered lesson entries, lesson-specific teaching explanations, worked examples, expected results, deeper technical explanations, 617 additional practice problems with revealable solutions, 24 new project briefs, SQL fixtures, full project implementations, diagrams, test cases, mastery checks and references. Every original lesson ID is preserved; video durations and preview labels have been removed. The course is independently authored from the supplied syllabus, not an official Scrimba transcript or replacement for its exact proprietary exercise specifications.
 
 ## Start here
 
 - [Course orientation and lab setup](modules/01-welcome.md)
 - [Complete lesson checklist](LESSONS.md)
 - [Personal note-taking guide](NOTE-TEMPLATE.md)
+- [Project lab: 24 projects](projects/README.md)
 - [Existing backend guides and curriculum](../README.md)
 
 ## Modules
@@ -31,6 +32,8 @@ A standalone, implementation-first Node.js backend course organized around the l
 
 ## Practical projects
 
+Each module has two additional project briefs. Start with the [project index](projects/README.md) and use the linked lesson examples as reference. Every project includes a contract, concrete starting implementation or commands, acceptance tests and stretch work.
+
 | Module | Worked project / exercise |
 | --- | --- |
 | CLI | Shell log analyzer and file/process exercises |
@@ -47,7 +50,7 @@ A standalone, implementation-first Node.js backend course organized around the l
 
 ## How each lesson is organized
 
-All 617 lessons are individually structured. Open one from the checklist and find the explanation, practical exercise, a worked example, its expected result or takeaway, and **My notes** in the same lesson. Extended teaching material and complete project implementations are attached to the relevant numbered lessons rather than collected in a chapter at the top of a module.
+All 617 lessons are individually structured. Open one from the checklist and find the explanation, practical exercise, a worked example, its expected result or takeaway, deeper technical context, an additional problem with a collapsible solution, and **My notes** in the same lesson. Extended teaching material and complete project implementations are attached to the relevant numbered lessons rather than collected in a chapter at the top of a module.
 
 ## Direct links to integrated labs and setup
 
@@ -86,10 +89,10 @@ Short lesson examples can be read independently as illustrations. When an exampl
 
 1. Open a numbered lesson from the checklist.
 2. Read its explanation and work through its specific example.
-3. Compare your output with the expected result, then run the practice or test an edge case.
+3. Compare your output with the expected result; attempt the additional problem without opening its solution, then test an edge case.
 4. Record only additional observations under **My notes**.
 5. Check off the lesson once you can explain and apply it.
-6. Use the integrated labs and [Inventory Reservation API capstone](../projects/01-inventory-reservation-api.md) to combine concepts.
+6. Complete the two [module projects](projects/README.md), then use the integrated labs and [Inventory Reservation API capstone](../projects/01-inventory-reservation-api.md) to combine concepts.
 
 ## Scope and safety
 

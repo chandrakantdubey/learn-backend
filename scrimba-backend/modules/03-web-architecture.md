@@ -1,8 +1,8 @@
 # 03 — Web Architecture Fundamentals
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/03-web-architecture.md)
 
-20 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+20 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ### Lesson 025
 
@@ -42,6 +42,21 @@ sequenceDiagram
 
 IP provides network addressing and routing. TCP provides ordered, reliable byte streams; UDP sends datagrams without those guarantees. HTTP/1.1 and HTTP/2 usually operate over TCP; HTTP/3 operates over QUIC over UDP. TLS authenticates endpoints and protects data in transit. DNS translates domain names into records, so a browser can find a server. Port numbers identify transport endpoints at a given address. HTTP describes application-level semantics, not packet delivery.
 
+#### Deeper understanding
+
+Layers provide distinct contracts; DNS resolution does not imply application availability.
+
+#### Practice problem and solution
+
+**Problem:** Name a diagnostic for DNS and one for HTTP.
+
+<details>
+<summary>Show solution</summary>
+
+dig example.com; curl -I https://example.com.
+
+</details>
+
 **My notes:**
 
 ## How the Internet Works
@@ -62,6 +77,21 @@ ip addr; dig +short example.com A; dig +short example.com AAAA
 
 **Expected result / takeaway:** Interfaces show local addresses; DNS answers may return public IPv4 and IPv6 addresses.
 
+#### Deeper understanding
+
+An IP address locates a network interface; DNS names can map to multiple addresses.
+
+#### Practice problem and solution
+
+**Problem:** Why might two users receive different addresses for one hostname?
+
+<details>
+<summary>Show solution</summary>
+
+Geo-routing, load balancing, cached answers or IPv4/IPv6 differences.
+
+</details>
+
 **My notes:**
 
 ### Lesson 027
@@ -80,6 +110,21 @@ node -e "require('node:http').createServer((q,s)=>s.end('ok')).listen(3000,'127.
 ```
 
 **Expected result / takeaway:** A listening TCP socket on port 3000 returns ok; a different unused port is refused.
+
+#### Deeper understanding
+
+A socket is identified by protocol and endpoint addresses/ports; clients usually use ephemeral source ports.
+
+#### Practice problem and solution
+
+**Problem:** Can TCP and UDP both use port 53?
+
+<details>
+<summary>Show solution</summary>
+
+Yes; they have separate transport namespaces.
+
+</details>
 
 **My notes:**
 
@@ -124,6 +169,21 @@ ss -ltn
 
 For local practice, start a server in the lab using `node -e "require('node:http').createServer((q,s)=>s.end('hello')).listen(3000,'127.0.0.1')"` and inspect the listener in a second terminal. Binding to loopback limits access to the machine; binding to all interfaces requires an explicit exposure decision.
 
+#### Deeper understanding
+
+TTL bounds normal cache reuse but resolver behavior and negative caching matter.
+
+#### Practice problem and solution
+
+**Problem:** Why does a DNS change not reach every user immediately?
+
+<details>
+<summary>Show solution</summary>
+
+Cached old answers remain valid until their TTL expires.
+
+</details>
+
 **My notes:**
 
 ### Lesson 029
@@ -141,6 +201,21 @@ TCP: ordered byte stream with retransmission. UDP: independent datagrams. TLS: a
 ```
 
 **Expected result / takeaway:** TCP does not preserve application message boundaries; HTTP parses them.
+
+#### Deeper understanding
+
+TCP is a byte stream, so one write can arrive in multiple reads.
+
+#### Practice problem and solution
+
+**Problem:** How should a protocol identify message boundaries?
+
+<details>
+<summary>Show solution</summary>
+
+Use an explicit length, delimiter or protocol framing; never assume one read equals one message.
+
+</details>
 
 **My notes:**
 
@@ -189,6 +264,21 @@ Cache-Control: private, no-store
 
 Idempotency means repeated identical requests have the same intended effect, not necessarily identical responses. Status codes should communicate outcomes: 200 OK, 201 Created, 204 No Content, 400 bad input, 401 missing/invalid authentication, 403 forbidden, 404 not found, 409 conflict, 429 rate limit and 503 temporarily unavailable.
 
+#### Deeper understanding
+
+HTTP status, headers and body form a contract independent of the transport version.
+
+#### Practice problem and solution
+
+**Problem:** Which method fits replacing an existing resource representation?
+
+<details>
+<summary>Show solution</summary>
+
+PUT; repeated identical requests have the same intended effect.
+
+</details>
+
 **My notes:**
 
 ### Lesson 031
@@ -206,6 +296,21 @@ DevTools → Network → select request → Headers, Response, Timing; reload on
 ```
 
 **Expected result / takeaway:** You can distinguish transfer delay from application response delay and inspect actual status.
+
+#### Deeper understanding
+
+A waterfall includes queued, connection and server response time; connection reuse can omit phases.
+
+#### Practice problem and solution
+
+**Problem:** How would you compare cached and uncached asset requests?
+
+<details>
+<summary>Show solution</summary>
+
+Inspect status, transferred bytes and timing with cache enabled, then temporarily disabled.
+
+</details>
 
 **My notes:**
 
@@ -233,6 +338,21 @@ A typical deployment places a reverse proxy/load balancer in front of one or mor
 
 References: [HTTP semantics RFC 9110](https://www.rfc-editor.org/rfc/rfc9110), [MDN HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP), [curl documentation](https://curl.se/docs/manpage.html).
 
+#### Deeper understanding
+
+A load balancer distributes traffic but does not automatically scale storage.
+
+#### Practice problem and solution
+
+**Problem:** What happens to DB connections when replicas double?
+
+<details>
+<summary>Show solution</summary>
+
+Potential connections double if pool size stays constant; budget them globally.
+
+</details>
+
 **My notes:**
 
 ### Lesson 033
@@ -251,6 +371,21 @@ Question: DNS resolves but TLS verification fails. Is DNS broken? Answer: not ne
 
 **Expected result / takeaway:** Correct DNS and a reachable port are insufficient for successful HTTPS.
 
+#### Deeper understanding
+
+A 401 is an application-level response, not proof of network failure.
+
+#### Practice problem and solution
+
+**Problem:** DNS works and HTTP returns 401; what next?
+
+<details>
+<summary>Show solution</summary>
+
+Inspect authentication credentials and challenge headers.
+
+</details>
+
 **My notes:**
 
 ### Lesson 034
@@ -268,6 +403,21 @@ DNS works; TCP refused → listener issue. TCP works; HTTP 503 → application o
 ```
 
 **Expected result / takeaway:** Troubleshoot from lower layers upward, using evidence rather than restarting everything.
+
+#### Deeper understanding
+
+Troubleshoot the earliest failed layer to avoid changing healthy components.
+
+#### Practice problem and solution
+
+**Problem:** Connection refused on localhost:3000; what inspect?
+
+<details>
+<summary>Show solution</summary>
+
+ss -ltn and app process logs; ensure correct bind address/port.
+
+</details>
 
 **My notes:**
 
@@ -308,6 +458,21 @@ openssl s_client -connect example.com:443 -servername example.com \
 
 The curl timings are cumulative from request start, not independent phase durations. Use differences for phase estimates. In browser DevTools, inspect request method, response status, payload, timing, initiator and cache headers. Disable cache temporarily only when diagnosing a cache-specific issue.
 
+#### Deeper understanding
+
+Use deadlines so a diagnostic does not hang indefinitely.
+
+#### Practice problem and solution
+
+**Problem:** Request only status code with a 5s total timeout.
+
+<details>
+<summary>Show solution</summary>
+
+curl -sS -o /dev/null -w '%{http_code}\n' --max-time 5 https://example.com.
+
+</details>
+
 **My notes:**
 
 ### Lesson 036
@@ -325,6 +490,21 @@ dig example.com A +noall +answer
 ```
 
 **Expected result / takeaway:** Displays answer records with TTL; +short hides TTL.
+
+#### Deeper understanding
+
+DNS answer sections expose record data and TTL; resolver choice matters.
+
+#### Practice problem and solution
+
+**Problem:** Compare A vs AAAA.
+
+<details>
+<summary>Show solution</summary>
+
+dig example.com A; dig example.com AAAA; the latter contains IPv6 records if configured.
+
+</details>
 
 **My notes:**
 
@@ -344,6 +524,21 @@ dig example.com; ping -c 3 example.com
 
 **Expected result / takeaway:** DNS can succeed while ping fails because ICMP is filtered; test the actual HTTP endpoint too.
 
+#### Deeper understanding
+
+ICMP reachability is neither necessary nor sufficient for HTTP success.
+
+#### Practice problem and solution
+
+**Problem:** Ping fails but curl returns 200; is API down?
+
+<details>
+<summary>Show solution</summary>
+
+No; ICMP may be blocked while HTTPS works.
+
+</details>
+
 **My notes:**
 
 ### Lesson 038
@@ -361,6 +556,21 @@ tracepath example.com # Linux, if installed
 ```
 
 **Expected result / takeaway:** Shows inferred hops and path MTU; gaps do not prove downstream connectivity failure.
+
+#### Deeper understanding
+
+Traceroute samples hop responses; a silent router may forward packets normally.
+
+#### Practice problem and solution
+
+**Problem:** A middle hop shows no reply but destination responds; interpretation?
+
+<details>
+<summary>Show solution</summary>
+
+Do not conclude packet loss from missing hop responses alone.
+
+</details>
 
 **My notes:**
 
@@ -380,6 +590,21 @@ whois example.com # if installed; compare with dig example.com NS
 
 **Expected result / takeaway:** Registration data and nameserver records answer different questions; contact data may be redacted.
 
+#### Deeper understanding
+
+Registration records describe domain delegation/ownership metadata; privacy redaction is normal.
+
+#### Practice problem and solution
+
+**Problem:** Check authoritative nameservers rather than registrar contact details.
+
+<details>
+<summary>Show solution</summary>
+
+dig example.com NS.
+
+</details>
+
 **My notes:**
 
 ### Lesson 040
@@ -398,6 +623,21 @@ curl -I https://example.com; curl -i https://example.com
 
 **Expected result / takeaway:** HEAD requests metadata; -i includes headers with the normal GET body.
 
+#### Deeper understanding
+
+HEAD may omit body while reporting the GET representation metadata; servers can implement it imperfectly.
+
+#### Practice problem and solution
+
+**Problem:** Inspect content type without downloading body.
+
+<details>
+<summary>Show solution</summary>
+
+curl -I https://example.com; compare with GET headers if behavior differs.
+
+</details>
+
 **My notes:**
 
 ### Lesson 041
@@ -415,6 +655,21 @@ ip -brief addr; ip route show default
 ```
 
 **Expected result / takeaway:** The first lists interface addresses; the default route indicates where nonlocal traffic is sent.
+
+#### Deeper understanding
+
+Loopback routes traffic within the same host or network namespace.
+
+#### Practice problem and solution
+
+**Problem:** Why can't another container use localhost to reach your API container?
+
+<details>
+<summary>Show solution</summary>
+
+Its loopback belongs to itself; use the service DNS name and published network.
+
+</details>
 
 **My notes:**
 
@@ -447,6 +702,21 @@ A client reports that an API is unavailable. Start by reproducing with an explic
 | 404 | HTTP routing/resource | method/path |
 | 503 | Service readiness/capacity | logs, metrics, dependency health |
 
+#### Deeper understanding
+
+Connection timeout and HTTP timeout are separate; bound both.
+
+#### Practice problem and solution
+
+**Problem:** Check local server with 2s connect and 5s total timeout.
+
+<details>
+<summary>Show solution</summary>
+
+curl --connect-timeout 2 --max-time 5 http://127.0.0.1:3000.
+
+</details>
+
 **My notes:**
 
 ### Lesson 043
@@ -465,6 +735,21 @@ openssl s_client -connect example.com:443 -servername example.com -verify_hostna
 
 **Expected result / takeaway:** Inspect verification result and certificate chain; SNI selects the appropriate virtual host.
 
+#### Deeper understanding
+
+TLS hostname verification is separate from basic encryption; SNI selects virtual host.
+
+#### Practice problem and solution
+
+**Problem:** Why supply -servername when using openssl s_client?
+
+<details>
+<summary>Show solution</summary>
+
+It requests the intended virtual host certificate; also verify the hostname and trust chain.
+
+</details>
+
 **My notes:**
 
 ### Lesson 044
@@ -482,6 +767,21 @@ Incident: name resolves, curl connects, server returns 503. Next step: inspect r
 ```
 
 **Expected result / takeaway:** Network layers are functioning sufficiently to carry an HTTP response; focus on the service.
+
+#### Deeper understanding
+
+Capture timestamps and request IDs when escalating an incident.
+
+#### Practice problem and solution
+
+**Problem:** TLS succeeds, HTTP 503, DB pool full; choose first mitigation.
+
+<details>
+<summary>Show solution</summary>
+
+Reduce overload or shed traffic, inspect pool saturation and slow queries; do not blindly increase pools.
+
+</details>
 
 **My notes:**
 

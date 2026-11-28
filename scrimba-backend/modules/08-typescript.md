@@ -1,8 +1,8 @@
 # 08 — TypeScript
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/08-typescript.md)
 
-32 lessons. Each lesson includes its explanation, worked example, result, practice and any associated project material. Use a disposable lab; **My notes** is for your own observations.
+32 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 
 ### Lesson 202
 
@@ -19,6 +19,21 @@ const count: number = 3; console.log(count+1);
 ```
 
 **Expected result / takeaway:** Prints 4. TypeScript catches incompatible assignments before runtime.
+
+#### Deeper understanding
+
+Types are erased; runtime JavaScript executes unchanged.
+
+#### Practice problem and solution
+
+**Problem:** Does a type assertion validate JSON?
+
+<details>
+<summary>Show solution</summary>
+
+No; parse unknown with runtime guards/schema.
+
+</details>
 
 **My notes:**
 
@@ -40,6 +55,21 @@ function double(n:number):number{return n*2;} // double('2') is a type error
 
 **Expected result / takeaway:** Types describe allowed operations; compiled JavaScript still needs runtime validation for external data.
 
+#### Deeper understanding
+
+Strict mode catches implicit any and nullable assumptions.
+
+#### Practice problem and solution
+
+**Problem:** Enable compile-only validation.
+
+<details>
+<summary>Show solution</summary>
+
+npx tsc --noEmit with strict enabled.
+
+</details>
+
 **My notes:**
 
 ### Lesson 204
@@ -57,6 +87,21 @@ type Pizza={id:number;name:string;priceCents:number}; type Order={pizzaId:number
 ```
 
 **Expected result / takeaway:** Separate menu identity from order quantity and capture historical price in a stored order.
+
+#### Deeper understanding
+
+Domain types should reflect identity, state and invariants.
+
+#### Practice problem and solution
+
+**Problem:** Model historical pizza price.
+
+<details>
+<summary>Show solution</summary>
+
+Store unitPriceCents on order, not only menu item.
+
+</details>
 
 **My notes:**
 
@@ -121,6 +166,21 @@ console.log(first(menu)?.name); // Margherita
 
 Type aliases and interfaces model structural contracts. Literal types constrain values; unions represent alternatives; narrowing establishes which alternative is present. Optional properties differ from nullable values. With exactOptionalPropertyTypes, omission differs from explicitly assigning undefined unless the type allows it.
 
+#### Deeper understanding
+
+Migration works incrementally; don't blanket cast errors away.
+
+#### Practice problem and solution
+
+**Problem:** Which config checks JS while migrating?
+
+<details>
+<summary>Show solution</summary>
+
+allowJs/checkJs where useful; move modules gradually.
+
+</details>
+
 **My notes:**
 
 ### Lesson 206
@@ -138,6 +198,21 @@ function parseName(x:unknown):string{if(typeof x!=='string'||!x.trim())throw Err
 ```
 
 **Expected result / takeaway:** ' Pen ' becomes Pen; null and numeric input are rejected at runtime.
+
+#### Deeper understanding
+
+Trust boundaries require checks even for typed callers.
+
+#### Practice problem and solution
+
+**Problem:** Parse input that may be null.
+
+<details>
+<summary>Show solution</summary>
+
+Check typeof value === 'object' and value !== null before field inspection.
+
+</details>
 
 **My notes:**
 
@@ -157,6 +232,21 @@ let price=500; const name:string='Pen'; const active:boolean=true; // price='500
 
 **Expected result / takeaway:** Inference derives number from 500; string and boolean annotations document intent.
 
+#### Deeper understanding
+
+Inference works well for local values; annotate public boundaries.
+
+#### Practice problem and solution
+
+**Problem:** Why does let count=1 reject count='1'?
+
+<details>
+<summary>Show solution</summary>
+
+Inferred number type; convert explicitly if input is text.
+
+</details>
+
 **My notes:**
 
 ### Lesson 208
@@ -174,6 +264,21 @@ function findOrder(orderId:number){return {id:orderId};} console.log(findOrder(1
 ```
 
 **Expected result / takeaway:** {id:12}; a string ID requires explicit parsing rather than unsafe casting.
+
+#### Deeper understanding
+
+ID types are domain decisions; avoid mixing unrelated numeric IDs.
+
+#### Practice problem and solution
+
+**Problem:** Distinguish order vs pizza ID structurally.
+
+<details>
+<summary>Show solution</summary>
+
+Use distinct branded types or explicit domain wrappers if accidental interchange matters.
+
+</details>
 
 **My notes:**
 
@@ -193,6 +298,21 @@ type Product={id:number;name:string}; const product:Product={id:1,name:'Pen'};
 
 **Expected result / takeaway:** Object shape is enforced statically; omitting name fails compilation.
 
+#### Deeper understanding
+
+Structural typing matches shapes, not declared names.
+
+#### Practice problem and solution
+
+**Problem:** Can {id:1,name:'Pen',extra:true} be assigned to Product?
+
+<details>
+<summary>Show solution</summary>
+
+Generally yes via an existing variable with required shape; fresh literals may trigger excess-property checks.
+
+</details>
+
 **My notes:**
 
 ### Lesson 210
@@ -210,6 +330,21 @@ type Pizza={id:number;name:string;priceCents:number}; const menu:Pizza[]=[{id:1,
 ```
 
 **Expected result / takeaway:** Every menu record must include the declared fields.
+
+#### Deeper understanding
+
+Readonly prevents assignment through typed reference, not runtime mutation.
+
+#### Practice problem and solution
+
+**Problem:** Make ID readonly.
+
+<details>
+<summary>Show solution</summary>
+
+type Pizza={readonly id:number;name:string}; enforce runtime invariant separately.
+
+</details>
 
 **My notes:**
 
@@ -229,6 +364,21 @@ type Address={city:string;zip:string}; type Customer={id:number;address:Address}
 
 **Expected result / takeaway:** Nested object types model composition; customer.address.city is statically known.
 
+#### Deeper understanding
+
+Compose nested objects instead of repeating declarations.
+
+#### Practice problem and solution
+
+**Problem:** Represent address on customer.
+
+<details>
+<summary>Show solution</summary>
+
+type Customer={id:string;address:Address}; validate address at boundary.
+
+</details>
+
 **My notes:**
 
 ### Lesson 212
@@ -246,6 +396,21 @@ type User={nickname?:string}; const u:User={};console.log(u.nickname??'Anonymous
 ```
 
 **Expected result / takeaway:** Anonymous; optional properties may be absent and require a fallback.
+
+#### Deeper understanding
+
+Optional means absent/undefined, not null unless included.
+
+#### Practice problem and solution
+
+**Problem:** Access optional nickname safely.
+
+<details>
+<summary>Show solution</summary>
+
+user.nickname ?? 'Anonymous'; exactOptionalPropertyTypes changes assignment behavior.
+
+</details>
 
 **My notes:**
 
@@ -265,6 +430,21 @@ type Order={id:number;pizzaId:number;quantity:number;unitPriceCents:number};
 
 **Expected result / takeaway:** Historical unit price belongs to the order, not only to the current menu.
 
+#### Deeper understanding
+
+Discriminated unions encode legal state combinations.
+
+#### Practice problem and solution
+
+**Problem:** Completed order requires completedAt; model it.
+
+<details>
+<summary>Show solution</summary>
+
+type Order=Pending | {status:'completed';completedAt:Date;id:number}; share base fields as needed.
+
+</details>
+
 **My notes:**
 
 ### Lesson 214
@@ -282,6 +462,21 @@ const values:number[]=[1,2,3];const names:ReadonlyArray<string>=['A','B'];
 ```
 
 **Expected result / takeaway:** values accepts numbers; names cannot be mutated through its readonly reference.
+
+#### Deeper understanding
+
+ReadonlyArray blocks mutations through that reference.
+
+#### Practice problem and solution
+
+**Problem:** Can original mutable array change behind readonly alias?
+
+<details>
+<summary>Show solution</summary>
+
+Yes; use defensive copying/freezing if runtime immutability needed.
+
+</details>
 
 **My notes:**
 
@@ -301,6 +496,21 @@ type Order={id:number};const queue:Order[]=[];queue.push({id:1});const order=que
 
 **Expected result / takeaway:** 1; shift can return undefined when the queue is empty.
 
+#### Deeper understanding
+
+Queue pop/shift may return undefined.
+
+#### Practice problem and solution
+
+**Problem:** Handle empty queue without assertion.
+
+<details>
+<summary>Show solution</summary>
+
+const order=queue.shift(); if(!order)return; process(order).
+
+</details>
+
 **My notes:**
 
 ### Lesson 216
@@ -318,6 +528,21 @@ type Status='pending';const status:Status='pending';
 ```
 
 **Expected result / takeaway:** Only the literal pending is valid, not an arbitrary string.
+
+#### Deeper understanding
+
+Literal inference differs for const and mutable bindings.
+
+#### Practice problem and solution
+
+**Problem:** Why may let status='pending' infer string?
+
+<details>
+<summary>Show solution</summary>
+
+It can later change; annotate Status or use const literal.
+
+</details>
 
 **My notes:**
 
@@ -337,6 +562,21 @@ type Id=string|number;function render(id:Id){return typeof id==='number'?String(
 
 **Expected result / takeaway:** Narrowing enables member-specific operations safely.
 
+#### Deeper understanding
+
+Unions require narrowing before member-specific operations.
+
+#### Practice problem and solution
+
+**Problem:** Format string or number ID.
+
+<details>
+<summary>Show solution</summary>
+
+typeof id==='number'?String(id):id.trim().
+
+</details>
+
 **My notes:**
 
 ### Lesson 218
@@ -354,6 +594,21 @@ type Status='pending'|'completed'|'cancelled';const status:Status='completed';
 ```
 
 **Expected result / takeaway:** Invalid status 'done' is a compile error. Use discriminated unions for state-specific fields.
+
+#### Deeper understanding
+
+Discriminant supports exhaustive switches with never.
+
+#### Practice problem and solution
+
+**Problem:** What happens adding a new status to exhaustive switch?
+
+<details>
+<summary>Show solution</summary>
+
+Compiler flags unhandled case if default assigns remaining value to never.
+
+</details>
 
 **My notes:**
 
@@ -373,6 +628,21 @@ const pizzas=[{id:1,name:'Cheese'},{id:2,name:'Veg'}];console.log(pizzas.find(p=
 
 **Expected result / takeaway:** Veg; IDs remain stable when names change. Enforce uniqueness at runtime.
 
+#### Deeper understanding
+
+In-memory counters reset and conflict across replicas.
+
+#### Practice problem and solution
+
+**Problem:** Choose distributed ID strategy.
+
+<details>
+<summary>Show solution</summary>
+
+Database identity/sequence or cryptographic UUID with uniqueness constraint.
+
+</details>
+
 **My notes:**
 
 ### Lesson 220
@@ -390,6 +660,21 @@ function length(x:string|number){if(typeof x==='string')return x.length;return S
 ```
 
 **Expected result / takeaway:** length('abc')=3 and length(42)=2; the branch narrows x.
+
+#### Deeper understanding
+
+Control-flow analysis narrows through guards.
+
+#### Practice problem and solution
+
+**Problem:** Check unknown array.
+
+<details>
+<summary>Show solution</summary>
+
+Array.isArray(x) narrows container; validate individual elements too.
+
+</details>
 
 **My notes:**
 
@@ -409,6 +694,21 @@ export function total(priceCents:number,quantity:number):number{return priceCent
 
 **Expected result / takeaway:** Public return types catch unintended return changes; local inference remains useful.
 
+#### Deeper understanding
+
+Explicit return types stabilize exported contracts.
+
+#### Practice problem and solution
+
+**Problem:** When is local annotation redundant?
+
+<details>
+<summary>Show solution</summary>
+
+When initializer and inference express intended type clearly.
+
+</details>
+
 **My notes:**
 
 ### Lesson 222
@@ -426,6 +726,21 @@ function find(id:number):{id:number}|undefined{return id===1?{id}:undefined;}
 ```
 
 **Expected result / takeaway:** A missing lookup is represented explicitly, so callers must handle it.
+
+#### Deeper understanding
+
+A function can fail to return on some path; noImplicitReturns helps.
+
+#### Practice problem and solution
+
+**Problem:** Return missing lookup explicitly.
+
+<details>
+<summary>Show solution</summary>
+
+function find(id:number):Item|undefined { return items.find(x=>x.id===id); }
+
+</details>
 
 **My notes:**
 
@@ -445,6 +760,21 @@ function audit(message:string):void{console.log(message);}
 
 **Expected result / takeaway:** The caller does not rely on a meaningful return value; void differs from never.
 
+#### Deeper understanding
+
+void means return value is not used in this contract; never means no normal return.
+
+#### Practice problem and solution
+
+**Problem:** Type a function always throwing.
+
+<details>
+<summary>Show solution</summary>
+
+function fail():never {throw Error('failed');}
+
+</details>
+
 **My notes:**
 
 ### Lesson 224
@@ -463,6 +793,21 @@ function safe(x:unknown){if(typeof x==='string')return x.toUpperCase();throw Err
 
 **Expected result / takeaway:** unknown requires narrowing; any would allow arbitrary unsafe calls.
 
+#### Deeper understanding
+
+any bypasses safety and propagates unchecked values.
+
+#### Practice problem and solution
+
+**Problem:** Replace any with safer boundary type.
+
+<details>
+<summary>Show solution</summary>
+
+unknown, then narrow or parse with schema.
+
+</details>
+
 **My notes:**
 
 ### Lesson 225
@@ -480,6 +825,21 @@ type Pizza={id:number;name:string};const menu:Pizza[]=[];function getPizzaDetail
 ```
 
 **Expected result / takeaway:** Missing data produces undefined rather than an invented Pizza.
+
+#### Deeper understanding
+
+Non-null assertions suppress compiler checks, not runtime errors.
+
+#### Practice problem and solution
+
+**Problem:** Handle missing pizza detail.
+
+<details>
+<summary>Show solution</summary>
+
+const p=getPizzaDetail(id); if(!p)throw Error('Missing pizza'); use p afterward.
+
+</details>
 
 **My notes:**
 
@@ -635,6 +995,21 @@ console.log('All order tests passed');
 
 Run `npx tsc --noEmit`, then `npx tsc && node dist/orders.test.js`. Expected: the compiler accepts valid contracts and runtime assertions pass. The in-memory service is a local model, not distributed storage; a production service uses database IDs and atomic transitions.
 
+#### Deeper understanding
+
+IDs generated on the server should not be overwritten by object spread.
+
+#### Practice problem and solution
+
+**Problem:** Which spread ordering is safer?
+
+<details>
+<summary>Show solution</summary>
+
+{...validatedInput,id:nextId++}; select allowed fields explicitly as well.
+
+</details>
+
 **My notes:**
 
 ### Lesson 227
@@ -668,6 +1043,21 @@ type Pizza={id:number;name:string;priceCents:number};type Patch=Partial<Pick<Piz
 
 Utility types do not change runtime objects. Omit<User,'passwordHash'> is not a serializer; create a new explicit response object to actually remove sensitive fields. Generics preserve relationships: a generic lookup constrained by {id:number} returns the specific input entity type, not a broad base type. Type assertions do not validate; use guards or schemas.
 
+#### Deeper understanding
+
+Partial is shallow; nested fields remain their original types.
+
+#### Practice problem and solution
+
+**Problem:** Make only selected patch fields optional.
+
+<details>
+<summary>Show solution</summary>
+
+Partial<Pick`<Pizza,'name'|'priceCents'>`>.
+
+</details>
+
 **My notes:**
 
 ### Lesson 228
@@ -685,6 +1075,21 @@ type StoredUser={id:number;email:string;passwordHash:string};type PublicUser=Omi
 ```
 
 **Expected result / takeaway:** The type excludes passwordHash but does not strip runtime properties; build a safe DTO explicitly.
+
+#### Deeper understanding
+
+Omit does not remove runtime properties.
+
+#### Practice problem and solution
+
+**Problem:** Produce public user safely.
+
+<details>
+<summary>Show solution</summary>
+
+const {id,email}=user; return {id,email}; don't rely on Omit alone.
+
+</details>
 
 **My notes:**
 
@@ -704,6 +1109,21 @@ type Pizza={id:number;name:string};function create(input:Omit<Pizza,'id'>):Pizza
 
 **Expected result / takeaway:** Call create({name:'Pen'}); the service assigns the ID, not the client.
 
+#### Deeper understanding
+
+Create input and persisted entity have distinct contracts.
+
+#### Practice problem and solution
+
+**Problem:** Remove generated ID from input type.
+
+<details>
+<summary>Show solution</summary>
+
+type CreatePizza=Omit`<Pizza,'id'>`; service assigns ID.
+
+</details>
+
 **My notes:**
 
 ### Lesson 230
@@ -721,6 +1141,21 @@ function first<T>(items:readonly T[]):T|undefined{return items[0];}console.log(f
 ```
 
 **Expected result / takeaway:** 10; T is inferred as number and output can be undefined.
+
+#### Deeper understanding
+
+Generic constraints guarantee only specified capabilities.
+
+#### Practice problem and solution
+
+**Problem:** Write generic lookup by id.
+
+<details>
+<summary>Show solution</summary>
+
+function byId`<T extends {id:number}>`(xs:T[],id:number){return xs.find(x=>x.id===id);}
+
+</details>
 
 **My notes:**
 
@@ -740,6 +1175,21 @@ function byId<T extends {id:number}>(xs:T[],id:number):T|undefined{return xs.fin
 
 **Expected result / takeaway:** Works with pizzas and orders while preserving the specific entity type.
 
+#### Deeper understanding
+
+Generics preserve input/output relationships instead of returning broad base types.
+
+#### Practice problem and solution
+
+**Problem:** Why use T[] instead of {id:number}[] return type?
+
+<details>
+<summary>Show solution</summary>
+
+Retains specific Pizza or Order fields for callers.
+
+</details>
+
 **My notes:**
 
 ### Lesson 232
@@ -757,6 +1207,21 @@ function first<T>(xs:T[]):T|undefined{return xs[0];}const x=first<string>([]);
 ```
 
 **Expected result / takeaway:** x is string or undefined; explicit generic arguments help where inference lacks data.
+
+#### Deeper understanding
+
+Inference may need an explicit type for empty inputs.
+
+#### Practice problem and solution
+
+**Problem:** Type first([]) as possibly Pizza.
+
+<details>
+<summary>Show solution</summary>
+
+first`<Pizza>`([]) returns Pizza|undefined.
+
+</details>
 
 **My notes:**
 
@@ -785,6 +1250,21 @@ Review: strict compiler → domain types → runtime parser → service invarian
 - Why cannot TypeScript secure an HTTP endpoint? Types vanish at runtime; validate, authorize and enforce constraints independently.
 
 References: [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html), [TSConfig reference](https://www.typescriptlang.org/tsconfig/).
+
+#### Deeper understanding
+
+Types and runtime schemas complement DB constraints.
+
+#### Practice problem and solution
+
+**Problem:** Name three independent correctness layers.
+
+<details>
+<summary>Show solution</summary>
+
+Static checking, runtime validation/authorization, durable database constraints.
+
+</details>
 
 **My notes:**
 

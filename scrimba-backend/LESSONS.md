@@ -1,8 +1,8 @@
 # Master lesson checklist
 
-[Original syllabus](https://scrimba.com/backend-path-c0tbi0l98f) · [Overview](README.md) · [Note-taking guide](NOTE-TEMPLATE.md)
+[Original syllabus](https://scrimba.com/backend-path-c0tbi0l98f) · [Overview](README.md) · [Note-taking guide](NOTE-TEMPLATE.md) · [Project lab](projects/README.md)
 
-617 numbered lessons in the original syllabus order. Every link opens the corresponding lesson containing its own explanation, worked example, expected result or takeaway, practical exercise and **My notes**. Project-length code appears in the relevant project/recap lesson, not in a separate chapter above the lessons. Check a lesson when you can explain and apply it.
+617 numbered lessons in the original syllabus order. Every link opens the corresponding lesson containing its own explanation, worked example, expected result or takeaway, practical exercise, deeper explanation, additional problem with revealable solution, and **My notes**. Two project briefs per module are available from the project lab. Project-length code appears in the relevant project/recap lesson, not in a separate chapter above the lessons. Check a lesson when you can explain and apply it.
 
 ## 1. Welcome to the Backend Path
 

@@ -8,7 +8,7 @@ This path is for developers who know basic programming and want to build reliabl
 
 ## Learning path
 
-1. [Set up a local practice service](docs/environment-setup.md) with Express or FastAPI outside this Markdown-only course repository.
+1. [Set up a local practice service](docs/environment-setup.md) with Express or FastAPI in an isolated practice workspace.
 2. [Language and runtime course](curriculum/16-week-learning-plan.md) — ordered 16-week progression and project milestones.
 3. [Backend guides](guides/README.md) — focused notes on HTTP contracts, data integrity, access control, async work, testing and operations.
 4. [Node.js runtime](guides/node-runtime-guide.md) and [raw HTTP server](guides/node-http-server-guide.md) — understand the platform below the framework.
@@ -31,9 +31,10 @@ See [docs/resources.md](docs/resources.md) for official language, runtime, proto
 
 ## Repository policy
 
-This repository contains Markdown learning material only. Copy examples into a separate practice project when running them.
+This repository contains learning material and existing practice code. Use isolated lab directories for new experiments, avoid committing secrets or generated dependencies, and keep examples reproducible.
 
 ## Standalone Node.js backend course
 
-- [Backend Engineering Course](scrimba-backend/README.md) — 12 teaching modules and 617 individually structured lessons with explanations, worked examples, expected results, exercises and personal notes.
+- [Backend Engineering Course](scrimba-backend/README.md) — 12 teaching modules and 617 individually structured lessons with explanations, worked examples, deeper technical context, practice problems with solutions, and personal notes.
 - [Master lesson checklist](scrimba-backend/LESSONS.md) — track your mastery and personal notes.
+- [Project lab](scrimba-backend/projects/README.md) — 24 module-specific projects with reference examples, implementation milestones, acceptance tests, and extensions.
