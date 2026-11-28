@@ -1,6 +1,6 @@
 # Project lab: build, test, extend
 
-Two progressive projects per module (24 total). Each brief specifies inputs, implementation guidance, acceptance tests and an optional extension. Use the existing lesson examples as reference, but try implementing before reading the solutions. Run destructive or security exercises only in disposable local workspaces.
+Two progressive projects per module, plus four additional Node.js projects (28 total). Each brief specifies inputs, implementation guidance, acceptance tests and an optional extension. Use the existing lesson examples as reference, but try implementing before reading the solutions. Run destructive or security exercises only in disposable local workspaces.
 
 | Module | Project lab | Projects |
 | --- | --- | ---: |
@@ -8,7 +8,7 @@ Two progressive projects per module (24 total). Each brief specifies inputs, imp
 | 02 | [Shell automation](02-command-line-interface.md) | 2 |
 | 03 | [Network diagnosis](03-web-architecture.md) | 2 |
 | 04 | [Asynchronous workflows](04-async-javascript-and-apis.md) | 2 |
-| 05 | [HTTP services](05-nodejs.md) | 2 |
+| 05 | [HTTP services, core modules and general-purpose tools](05-nodejs.md) | 6 |
 | 06 | [Relational data](06-databases.md) | 2 |
 | 07 | [Version control](07-git-and-github.md) | 2 |
 | 08 | [Typed application design](08-typescript.md) | 2 |

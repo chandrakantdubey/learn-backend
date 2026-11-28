@@ -31,10 +31,12 @@ See [docs/resources.md](docs/resources.md) for official language, runtime, proto
 
 ## Repository policy
 
-This repository contains learning material and existing practice code. Use isolated lab directories for new experiments, avoid committing secrets or generated dependencies, and keep examples reproducible.
+This repository contains learning material and existing practice code. Use the executable labs and isolated lab directories for new experiments, avoid committing secrets or generated dependencies, and keep examples reproducible.
 
 ## Standalone Node.js backend course
 
-- [Backend Engineering Course](scrimba-backend/README.md) — 12 teaching modules and 617 individually structured lessons with explanations, worked examples, deeper technical context, practice problems with solutions, and personal notes.
+- [Backend Engineering Course](scrimba-backend/README.md) — 12 teaching modules, 617 original lessons and 29 supplemental Node.js lessons (646 total) with explanations, worked examples, deeper technical context, practice problems with solutions, and personal notes.
 - [Master lesson checklist](scrimba-backend/LESSONS.md) — track your mastery and personal notes.
-- [Project lab](scrimba-backend/projects/README.md) — 24 module-specific projects with reference examples, implementation milestones, acceptance tests, and extensions.
+- [Project lab](scrimba-backend/projects/README.md) — 28 module-specific projects with reference examples, implementation milestones, acceptance tests, and extensions.
+- [Executable learning labs](scrimba-backend/labs/README.md) — runnable code for all modules, including a dependency-free Node.js toolbox, HTTP/SSE API and automated tests.
+- [Expanded Node.js track](scrimba-backend/modules/05-nodejs.md) — 75 lessons on runtime, built-in modules and general-purpose programming.

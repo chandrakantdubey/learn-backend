@@ -1,0 +1,12 @@
+{
+  "name": "backend-foundations-labs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/foundations.test.mjs",
+    "check": "node 01-runtime-check.mjs"
+  }
+}

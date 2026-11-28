@@ -1,8 +1,8 @@
 # Master lesson checklist
 
-[Original syllabus](https://scrimba.com/backend-path-c0tbi0l98f) · [Overview](README.md) · [Note-taking guide](NOTE-TEMPLATE.md) · [Project lab](projects/README.md)
+[Original syllabus](https://scrimba.com/backend-path-c0tbi0l98f) · [Overview](README.md) · [Note-taking guide](NOTE-TEMPLATE.md) · [Project lab](projects/README.md) · [Executable labs](labs/README.md)
 
-617 numbered lessons in the original syllabus order. Every link opens the corresponding lesson containing its own explanation, worked example, expected result or takeaway, practical exercise, deeper explanation, additional problem with revealable solution, and **My notes**. Two project briefs per module are available from the project lab. Project-length code appears in the relevant project/recap lesson, not in a separate chapter above the lessons. Check a lesson when you can explain and apply it.
+617 original numbered lessons in syllabus order, plus 29 supplemental Node.js lessons (646 total). Original Node.js titles are retained inside their lessons; checklist titles describe the actual concepts. Every link opens the corresponding lesson containing its own explanation, worked example, expected result or takeaway, practical exercise, deeper explanation, additional problem with revealable solution, and **My notes**. Project briefs are available from the project lab (six for Node.js, two for each other module). Project-length code appears in the relevant project/recap lesson, not in a separate chapter above the lessons. Check a lesson when you can explain and apply it.
 
 ## 1. Welcome to the Backend Path
 
@@ -97,58 +97,58 @@
 
 ## 5. Node
 
-- [ ] [068 — Intro](modules/05-nodejs.md#lesson-068)
+- [ ] [068 — Node.js runtime: V8, libuv and the event loop](modules/05-nodejs.md#lesson-068)
 
 ### Build a REST API
 
-- [ ] [069 — Wild Horizons Intro](modules/05-nodejs.md#lesson-069)
-- [ ] [070 — The package.json file](modules/05-nodejs.md#lesson-070)
-- [ ] [071 — Aside: The HTTP module](modules/05-nodejs.md#lesson-071)
-- [ ] [072 — Recreate the server](modules/05-nodejs.md#lesson-072)
-- [ ] [073 — Recap the current code](modules/05-nodejs.md#lesson-073)
-- [ ] [074 — Aside: The Request/Response Cycle](modules/05-nodejs.md#lesson-074)
-- [ ] [075 — Routing and the req object](modules/05-nodejs.md#lesson-075)
-- [ ] [076 — Aside: JSON and APIs (new)](modules/05-nodejs.md#lesson-076)
-- [ ] [077 — Serve stringified JSON](modules/05-nodejs.md#lesson-077)
-- [ ] [078 — Adding Content-Type](modules/05-nodejs.md#lesson-078)
-- [ ] [079 — Route Not Found](modules/05-nodejs.md#lesson-079)
-- [ ] [080 — Add Path Parameters](modules/05-nodejs.md#lesson-080)
-- [ ] [081 — Modularise the Code 1](modules/05-nodejs.md#lesson-081)
-- [ ] [082 — Modularise the Code 2](modules/05-nodejs.md#lesson-082)
-- [ ] [083 — Aside: Query Parameters](modules/05-nodejs.md#lesson-083)
-- [ ] [084 — Get the Query Parameters](modules/05-nodejs.md#lesson-084)
-- [ ] [085 — Filter by Query Parameters](modules/05-nodejs.md#lesson-085)
-- [ ] [086 — CORS](modules/05-nodejs.md#lesson-086)
-- [ ] [087 — Wrapping Things Up](modules/05-nodejs.md#lesson-087)
+- [ ] [069 — Wild Horizons: define the wildlife API contract](modules/05-nodejs.md#lesson-069)
+- [ ] [070 — Package metadata, npm scripts, dependencies and lockfiles](modules/05-nodejs.md#lesson-070)
+- [ ] [071 — The built-in HTTP module and server lifecycle](modules/05-nodejs.md#lesson-071)
+- [ ] [072 — Implement a minimal HTTP server from scratch](modules/05-nodejs.md#lesson-072)
+- [ ] [073 — Recap: separate startup, request handler and application state](modules/05-nodejs.md#lesson-073)
+- [ ] [074 — HTTP request and response streams, headers and lifecycle](modules/05-nodejs.md#lesson-074)
+- [ ] [075 — Route requests by HTTP method and parsed pathname](modules/05-nodejs.md#lesson-075)
+- [ ] [076 — JSON serialization and API representations](modules/05-nodejs.md#lesson-076)
+- [ ] [077 — Serve JSON collections and bounded responses](modules/05-nodejs.md#lesson-077)
+- [ ] [078 — HTTP Content-Type, Accept and character encoding](modules/05-nodejs.md#lesson-078)
+- [ ] [079 — Handle unknown routes, unsupported methods and safe errors](modules/05-nodejs.md#lesson-079)
+- [ ] [080 — Path parameters: parsing, validation and resource identity](modules/05-nodejs.md#lesson-080)
+- [ ] [081 — Modularization I: ESM imports, exports and data modules](modules/05-nodejs.md#lesson-081)
+- [ ] [082 — Modularization II: routing, services, repositories and pure filters](modules/05-nodejs.md#lesson-082)
+- [ ] [083 — Query parameters, repeated values and URLSearchParams](modules/05-nodejs.md#lesson-083)
+- [ ] [084 — Extract and validate query parameters](modules/05-nodejs.md#lesson-084)
+- [ ] [085 — Filter collections, sort deterministically and paginate](modules/05-nodejs.md#lesson-085)
+- [ ] [086 — CORS, same-origin policy and preflight](modules/05-nodejs.md#lesson-086)
+- [ ] [087 — REST API checkpoint: contract and integration testing](modules/05-nodejs.md#lesson-087)
 
 ### Routes & Paths
 
-- [ ] [088 — Intro](modules/05-nodejs.md#lesson-088)
-- [ ] [089 — Setting up the project](modules/05-nodejs.md#lesson-089)
-- [ ] [090 — A Diversion into writeHead()](modules/05-nodejs.md#lesson-090)
-- [ ] [091 — Routing and Paths](modules/05-nodejs.md#lesson-091)
-- [ ] [092 — Aside: Path Module](modules/05-nodejs.md#lesson-092)
-- [ ] [093 — Get Path to Resource](modules/05-nodejs.md#lesson-093)
-- [ ] [094 — Aside: FS Module](modules/05-nodejs.md#lesson-094)
-- [ ] [095 — Serve index.html](modules/05-nodejs.md#lesson-095)
-- [ ] [096 — global vars in node](modules/05-nodejs.md#lesson-096)
-- [ ] [097 — Aside: Serve Multiple Assets](modules/05-nodejs.md#lesson-097)
-- [ ] [098 — serve the frontend](modules/05-nodejs.md#lesson-098)
-- [ ] [099 — Getting the JSON Data](modules/05-nodejs.md#lesson-099)
-- [ ] [100 — Wire up the API](modules/05-nodejs.md#lesson-100)
-- [ ] [101 — Explainer: Adding POST](modules/05-nodejs.md#lesson-101)
-- [ ] [102 — Incoming Body Parse](modules/05-nodejs.md#lesson-102)
-- [ ] [103 — parseJSONBody](modules/05-nodejs.md#lesson-103)
-- [ ] [104 — Handling POST Part 1](modules/05-nodejs.md#lesson-104)
-- [ ] [105 — Handling POST part 2](modules/05-nodejs.md#lesson-105)
-- [ ] [106 — Aside: Sanitization](modules/05-nodejs.md#lesson-106)
-- [ ] [107 — sanitizeInput](modules/05-nodejs.md#lesson-107)
-- [ ] [108 — Aside: EventEmitter](modules/05-nodejs.md#lesson-108)
-- [ ] [109 — Add an Event Emitter](modules/05-nodejs.md#lesson-109)
-- [ ] [110 — Aside: Server-Sent Events](modules/05-nodejs.md#lesson-110)
-- [ ] [111 — Server-Sent Events Challenge](modules/05-nodejs.md#lesson-111)
-- [ ] [112 — Intro to Nodemon](modules/05-nodejs.md#lesson-112)
-- [ ] [113 — outro](modules/05-nodejs.md#lesson-113)
+- [ ] [088 — Static frontend plus API: architecture and public assets](modules/05-nodejs.md#lesson-088)
+- [ ] [089 — Set up a Node.js full-stack project workspace](modules/05-nodejs.md#lesson-089)
+- [ ] [090 — Response status and headers with writeHead and setHeader](modules/05-nodejs.md#lesson-090)
+- [ ] [091 — Routing static assets and API paths](modules/05-nodejs.md#lesson-091)
+- [ ] [092 — node:path: platform-aware paths and path operations](modules/05-nodejs.md#lesson-092)
+- [ ] [093 — Resolve requested resources safely and consistently](modules/05-nodejs.md#lesson-093)
+- [ ] [094 — node:fs and fs/promises: file reads, writes and errors](modules/05-nodejs.md#lesson-094)
+- [ ] [095 — Serve HTML with correct MIME type and file errors](modules/05-nodejs.md#lesson-095)
+- [ ] [096 — Node globals: process, Buffer, globalThis and module locations](modules/05-nodejs.md#lesson-096)
+- [ ] [097 — Serve multiple assets with MIME mappings and caching](modules/05-nodejs.md#lesson-097)
+- [ ] [098 — Connect the frontend to the Node server](modules/05-nodejs.md#lesson-098)
+- [ ] [099 — Read and parse JSON fixture data from disk](modules/05-nodejs.md#lesson-099)
+- [ ] [100 — Wire data access into the HTTP API](modules/05-nodejs.md#lesson-100)
+- [ ] [101 — POST requests, creation semantics and idempotency](modules/05-nodejs.md#lesson-101)
+- [ ] [102 — Read incoming request bodies as bounded streams](modules/05-nodejs.md#lesson-102)
+- [ ] [103 — Parse JSON bodies and distinguish transport from validation errors](modules/05-nodejs.md#lesson-103)
+- [ ] [104 — POST handling I: validate payload and enforce domain rules](modules/05-nodejs.md#lesson-104)
+- [ ] [105 — POST handling II: persist, respond and handle concurrency](modules/05-nodejs.md#lesson-105)
+- [ ] [106 — Input validation, normalization and context-specific encoding](modules/05-nodejs.md#lesson-106)
+- [ ] [107 — Implement reusable input validation and sanitization](modules/05-nodejs.md#lesson-107)
+- [ ] [108 — node:events: EventEmitter and listener lifecycle](modules/05-nodejs.md#lesson-108)
+- [ ] [109 — Publish application events after successful state changes](modules/05-nodejs.md#lesson-109)
+- [ ] [110 — Server-sent events: framing, reconnection and streaming behavior](modules/05-nodejs.md#lesson-110)
+- [ ] [111 — Build and test a live SSE event stream](modules/05-nodejs.md#lesson-111)
+- [ ] [112 — Development server reload: node --watch and Nodemon](modules/05-nodejs.md#lesson-112)
+- [ ] [113 — Node.js checkpoint: architecture, security and reliability](modules/05-nodejs.md#lesson-113)
 
 ## 6. Databases
 
@@ -744,3 +744,43 @@
 ## Course completion milestone
 
 - [ ] Certificate of Completion (original syllabus milestone; not a lesson)
+
+## Supplemental Node.js learning checklist
+
+These 29 lessons extend the original syllabus without changing IDs 001–617. Complete them alongside the runnable Node labs.
+
+### Node.js core modules
+
+- [ ] [CORE-01 — Module systems: CommonJS, ESM, resolution and exports](modules/05-nodejs.md#core-01)
+- [ ] [CORE-02 — node:fs and node:fs/promises — filesystem operations](modules/05-nodejs.md#core-02)
+- [ ] [CORE-03 — node:path and node:url — portable paths and URLs](modules/05-nodejs.md#core-03)
+- [ ] [CORE-04 — node:os and node:process — runtime environment](modules/05-nodejs.md#core-04)
+- [ ] [CORE-05 — node:buffer — binary data, encodings and byte limits](modules/05-nodejs.md#core-05)
+- [ ] [CORE-06 — node:events — event-driven components](modules/05-nodejs.md#core-06)
+- [ ] [CORE-07 — node:stream — readable, writable, duplex and transform](modules/05-nodejs.md#core-07)
+- [ ] [CORE-08 — node:zlib — gzip, compression and resource trade-offs](modules/05-nodejs.md#core-08)
+- [ ] [CORE-09 — node:crypto — hashing, randomness and integrity](modules/05-nodejs.md#core-09)
+- [ ] [CORE-10 — node:util and node:assert — argument parsing, helpers and invariants](modules/05-nodejs.md#core-10)
+- [ ] [CORE-11 — node:timers/promises and AbortController — deadlines and cancellation](modules/05-nodejs.md#core-11)
+- [ ] [CORE-12 — node:http, node:https, node:net and node:dns — network foundations](modules/05-nodejs.md#core-12)
+- [ ] [CORE-13 — node:readline — interactive and line-oriented I/O](modules/05-nodejs.md#core-13)
+- [ ] [CORE-14 — node:child_process — subprocess automation](modules/05-nodejs.md#core-14)
+- [ ] [CORE-15 — node:worker_threads and cluster — parallel execution](modules/05-nodejs.md#core-15)
+- [ ] [CORE-16 — node:perf_hooks and node:async_hooks — observability context](modules/05-nodejs.md#core-16)
+- [ ] [CORE-17 — node:test — automated tests and test isolation](modules/05-nodejs.md#core-17)
+
+### Node.js for general-purpose programming
+
+- [ ] [GEN-01 — JavaScript as a general-purpose language on Node.js](modules/05-nodejs.md#gen-01)
+- [ ] [GEN-02 — CLI commands, flags, exit codes and Unix composition](modules/05-nodejs.md#gen-02)
+- [ ] [GEN-03 — File automation and safe batch operations](modules/05-nodejs.md#gen-03)
+- [ ] [GEN-04 — Text processing: logs, regular expressions and streaming](modules/05-nodejs.md#gen-04)
+- [ ] [GEN-05 — JSON, NDJSON, CSV and data transformation](modules/05-nodejs.md#gen-05)
+- [ ] [GEN-06 — Batch work and bounded concurrency](modules/05-nodejs.md#gen-06)
+- [ ] [GEN-07 — Local persistent tools and atomic file replacement](modules/05-nodejs.md#gen-07)
+- [ ] [GEN-08 — HTTP clients, downloading and API automation](modules/05-nodejs.md#gen-08)
+- [ ] [GEN-09 — Scheduling, background jobs and cooperative shutdown](modules/05-nodejs.md#gen-09)
+- [ ] [GEN-10 — System tools: subprocesses and cross-platform automation](modules/05-nodejs.md#gen-10)
+- [ ] [GEN-11 — Reusable libraries, packages and distribution](modules/05-nodejs.md#gen-11)
+- [ ] [GEN-12 — General-purpose capstone: developer toolbox](modules/05-nodejs.md#gen-12)
+

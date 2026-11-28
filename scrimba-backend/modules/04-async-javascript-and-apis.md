@@ -1,6 +1,6 @@
 # 04 — Async JavaScript & APIs
 
-[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/04-async-javascript-and-apis.md)
+[Overview](../README.md) · [Master checklist](../LESSONS.md) · [Note-taking guide](../NOTE-TEMPLATE.md) · [Module projects](../projects/04-async-javascript-and-apis.md) · [Runnable example](../labs/foundations/04-async-pipeline.mjs)
 
 23 lessons. Each lesson includes its explanation, worked example, result, deeper understanding, a practice problem with solution, and any associated project material. Use a disposable lab; **My notes** is for your own observations.
 

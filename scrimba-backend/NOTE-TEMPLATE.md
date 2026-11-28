@@ -1,6 +1,6 @@
 # Personal notes and lesson mastery
 
-[Course overview](README.md) · [Lesson checklist](LESSONS.md) · [Project lab](projects/README.md)
+[Course overview](README.md) · [Lesson checklist](LESSONS.md) · [Project lab](projects/README.md) · [Executable labs](labs/README.md)
 
 Each numbered lesson now contains its teaching material in one place:
 
@@ -23,4 +23,4 @@ Record a surprising result, a debugging observation, a trade-off, an additional 
 
 ## Review workflow
 
-Reproduce the example, check the expected behavior, test an edge case and explain the underlying concept without reading. Mark the lesson complete only after doing so. Revisit challenging material after 1, 7 and 30 days. Keep experiments isolated, use disposable fixtures, and never commit credentials. Complete the two module projects after studying the lessons.
+Reproduce the example, check the expected behavior, test an edge case and explain the underlying concept without reading. Mark the lesson complete only after doing so. Revisit challenging material after 1, 7 and 30 days. Keep experiments isolated, use disposable fixtures, and never commit credentials. Complete the module projects after studying the lessons.
