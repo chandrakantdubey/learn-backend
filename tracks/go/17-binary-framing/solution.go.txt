@@ -1,0 +1,44 @@
+package lesson
+
+import (
+	"encoding/binary"
+	"errors"
+)
+
+var ErrFrameTooLarge = errors.New("frame too large")
+
+type Decoder struct {
+	max int
+	buf []byte
+}
+
+func EncodeFrame(payload []byte) []byte {
+	out := make([]byte, 4+len(payload))
+	binary.BigEndian.PutUint32(out, uint32(len(payload)))
+	copy(out[4:], payload)
+	return out
+}
+
+func NewDecoder(maxSize int) *Decoder {
+	if maxSize == 0 {
+		maxSize = 1 << 20
+	}
+	return &Decoder{max: maxSize}
+}
+
+func (d *Decoder) Feed(data []byte) ([][]byte, error) {
+	d.buf = append(d.buf, data...)
+	var frames [][]byte
+	for len(d.buf) >= 4 {
+		size := int(binary.BigEndian.Uint32(d.buf))
+		if size > d.max {
+			return frames, ErrFrameTooLarge
+		}
+		if len(d.buf) < 4+size {
+			break
+		}
+		frames = append(frames, append([]byte{}, d.buf[4:4+size]...))
+		d.buf = d.buf[4+size:]
+	}
+	return frames, nil
+}

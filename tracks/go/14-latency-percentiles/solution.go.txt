@@ -1,0 +1,93 @@
+package lesson
+
+import (
+	"math"
+	"sort"
+)
+
+func rank(p float64, n int) int {
+	r := int(math.Ceil(p / 100 * float64(n)))
+	if r < 1 {
+		r = 1
+	}
+	if r > n {
+		r = n
+	}
+	return r
+}
+
+func Percentile(sorted []float64, p float64) (float64, bool) {
+	if len(sorted) == 0 {
+		return 0, false
+	}
+	return sorted[rank(p, len(sorted))-1], true
+}
+
+type Histogram struct {
+	base   float64
+	counts map[int]int
+	total  int
+}
+
+func NewHistogram(base float64) *Histogram {
+	return &Histogram{base: base, counts: map[int]int{}}
+}
+
+func (h *Histogram) Record(v float64) {
+	index := int(math.Ceil(math.Log(v) / math.Log(h.base)))
+	if index < 0 {
+		index = 0
+	}
+	h.counts[index]++
+	h.total++
+}
+
+func (h *Histogram) Percentile(p float64) (float64, bool) {
+	if h.total == 0 {
+		return 0, false
+	}
+	want := rank(p, h.total)
+	indexes := make([]int, 0, len(h.counts))
+	for i := range h.counts {
+		indexes = append(indexes, i)
+	}
+	sort.Ints(indexes)
+	seen := 0
+	for _, i := range indexes {
+		seen += h.counts[i]
+		if seen >= want {
+			return math.Pow(h.base, float64(i)), true
+		}
+	}
+	return 0, false
+}
+
+func (h *Histogram) Merge(other *Histogram) {
+	for i, n := range other.counts {
+		h.counts[i] += n
+		h.total += n
+	}
+}
+
+func (h *Histogram) Count() int { return h.total }
+
+func (h *Histogram) Buckets() map[int]int {
+	out := make(map[int]int, len(h.counts))
+	for i, n := range h.counts {
+		out[i] = n
+	}
+	return out
+}
+
+func CorrectOmission(samples []float64, interval float64) []float64 {
+	out := []float64{}
+	for _, s := range samples {
+		out = append(out, s)
+		if s > interval {
+			for v := s - interval; v >= interval; v -= interval {
+				out = append(out, v)
+			}
+		}
+	}
+	return out
+}

@@ -1,0 +1,97 @@
+package lesson
+
+import (
+	"crypto/sha1"
+	"encoding/binary"
+	"fmt"
+	"sort"
+)
+
+type point struct {
+	pos  uint32
+	node string
+}
+
+type Ring struct {
+	vnodes  int
+	members map[string]bool
+	points  []point
+}
+
+func NewRing(vnodes int) *Ring { return &Ring{vnodes: vnodes, members: map[string]bool{}} }
+
+func hash(s string) uint32 {
+	sum := sha1.Sum([]byte(s))
+	return binary.BigEndian.Uint32(sum[:4])
+}
+
+func (r *Ring) rebuild() {
+	r.points = r.points[:0]
+	for name := range r.members {
+		for i := 0; i < r.vnodes; i++ {
+			r.points = append(r.points, point{hash(fmt.Sprintf("%s#%d", name, i)), name})
+		}
+	}
+	sort.Slice(r.points, func(i, j int) bool {
+		if r.points[i].pos != r.points[j].pos {
+			return r.points[i].pos < r.points[j].pos
+		}
+		return r.points[i].node < r.points[j].node
+	})
+}
+
+func (r *Ring) AddNode(name string) {
+	if !r.members[name] {
+		r.members[name] = true
+		r.rebuild()
+	}
+}
+
+func (r *Ring) RemoveNode(name string) {
+	if r.members[name] {
+		delete(r.members, name)
+		r.rebuild()
+	}
+}
+
+func (r *Ring) start(key string) int {
+	h := hash(key)
+	i := sort.Search(len(r.points), func(i int) bool { return r.points[i].pos >= h })
+	if i == len(r.points) {
+		return 0
+	}
+	return i
+}
+
+func (r *Ring) GetNode(key string) (string, bool) {
+	if len(r.points) == 0 {
+		return "", false
+	}
+	return r.points[r.start(key)].node, true
+}
+
+func (r *Ring) GetNodes(key string, n int) []string {
+	out := []string{}
+	if len(r.points) == 0 {
+		return out
+	}
+	seen := map[string]bool{}
+	start := r.start(key)
+	for i := 0; i < len(r.points) && len(out) < n; i++ {
+		node := r.points[(start+i)%len(r.points)].node
+		if !seen[node] {
+			seen[node] = true
+			out = append(out, node)
+		}
+	}
+	return out
+}
+
+func (r *Ring) Nodes() []string {
+	out := make([]string, 0, len(r.members))
+	for n := range r.members {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}

@@ -2,7 +2,7 @@
 
 The same backend ideas as the Node.js lessons, written in Python and in Go. Each lesson has a README with the task, a starter file with stubs, a hidden-nothing test file, and a reference solution. Make the tests pass, then compare with the solution.
 
-The ten lessons are the building blocks that appear in almost every service, chosen so you can compare idioms across languages.
+The eighteen lessons are the building blocks that appear in almost every service, chosen so you can compare idioms across languages.
 
 | # | Lesson | Idea | Node.js version |
 |---|---|---|---|
@@ -16,6 +16,14 @@ The ten lessons are the building blocks that appear in almost every service, cho
 | 08 | Circuit breaker | closed, open, half-open, single probe | [09.02](../lessons/09-reliability/02-circuit-breaker/README.md) |
 | 09 | Cursor pagination | keyset cursors, stable under inserts | [05.02](../lessons/05-api-design/02-pagination/README.md) |
 | 10 | Bounded concurrency | worker pool, ordered results, first error | [02.02](../lessons/02-async/02-bounded-concurrency/README.md) |
+| 11 | Consistent hashing | hash ring, virtual nodes, replica owners | [11.01](../lessons/11-distributed/01-consistent-hashing/README.md) |
+| 12 | Bloom filter | bit array, optimal sizing, double hashing | [11.02](../lessons/11-distributed/02-bloom-filter/README.md) |
+| 13 | Logical clocks | Lamport and vector clocks, concurrency detection | [11.03](../lessons/11-distributed/03-logical-clocks/README.md) |
+| 14 | Latency percentiles | nearest rank, histograms, coordinated omission | [12.01](../lessons/12-performance/01-latency-percentiles/README.md) |
+| 15 | Signed webhooks | HMAC with timestamp, replay window, key rotation | [07.07](../lessons/07-security/07-signed-webhooks/README.md) |
+| 16 | HTTP request parser | incremental parsing, Content-Length, pipelining | [04.01](../lessons/04-http/01-http-messages/README.md) |
+| 17 | Binary framing | length prefix, partial reads, size limits | [03.05](../lessons/03-node/05-binary-framing/README.md) |
+| 18 | Job queue | visibility timeout, backoff, dead letters | [09.01](../lessons/09-reliability/01-job-queue/README.md) |
 
 ## Python
 
@@ -43,7 +51,7 @@ Or without npm: `cd tracks/go/01-routing && go test .`. Edit `exercise.go`. The 
 
 The concurrency lessons run with the race detector in `npm run verify` (`go test -race`). Run with `-race` yourself when you are done.
 
-## Why these ten
+## Why these eighteen
 
 They cover the failure-prone parts of a service: input at the boundary, identity, load control, caching, partial failure and concurrency. The language changes the shape of the solution (Go returns errors and uses goroutines and channels, Python raises exceptions and uses `asyncio`), but the contract and the tests are the same.
 

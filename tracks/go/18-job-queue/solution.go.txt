@@ -1,0 +1,115 @@
+package lesson
+
+import (
+	"errors"
+	"math"
+	"sort"
+)
+
+var ErrNotReserved = errors.New("job is not reserved")
+
+type Job struct {
+	ID       int
+	Payload  string
+	Attempts int
+}
+
+type DeadJob struct {
+	ID       int
+	Payload  string
+	Attempts int
+	Error    string
+}
+
+type entry struct {
+	payload     string
+	attempts    int
+	reserved    bool
+	availableAt float64
+	deadline    float64
+}
+
+type JobQueue struct {
+	max              int
+	base, visibility float64
+	now              func() float64
+	next             int
+	jobs             map[int]*entry
+	dead             []DeadJob
+}
+
+func NewJobQueue(maxAttempts int, baseDelay, visibility float64, now func() float64) *JobQueue {
+	return &JobQueue{max: maxAttempts, base: baseDelay, visibility: visibility, now: now, next: 1, jobs: map[int]*entry{}, dead: []DeadJob{}}
+}
+
+func (q *JobQueue) Enqueue(payload string) int {
+	id := q.next
+	q.next++
+	q.jobs[id] = &entry{payload: payload}
+	return id
+}
+
+func (q *JobQueue) ids() []int {
+	ids := make([]int, 0, len(q.jobs))
+	for id := range q.jobs {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	return ids
+}
+
+func (q *JobQueue) kill(id int, reason string) {
+	e := q.jobs[id]
+	q.dead = append(q.dead, DeadJob{id, e.payload, e.attempts, reason})
+	delete(q.jobs, id)
+}
+
+func (q *JobQueue) Reserve() (Job, bool) {
+	t := q.now()
+	for _, id := range q.ids() {
+		e := q.jobs[id]
+		if e.reserved && t >= e.deadline {
+			if e.attempts >= q.max {
+				q.kill(id, "timeout")
+			} else {
+				e.reserved, e.availableAt = false, t
+			}
+		}
+	}
+	for _, id := range q.ids() {
+		e := q.jobs[id]
+		if !e.reserved && e.availableAt <= t {
+			e.reserved = true
+			e.attempts++
+			e.deadline = t + q.visibility
+			return Job{id, e.payload, e.attempts}, true
+		}
+	}
+	return Job{}, false
+}
+
+func (q *JobQueue) Ack(id int) error {
+	if e, ok := q.jobs[id]; !ok || !e.reserved {
+		return ErrNotReserved
+	}
+	delete(q.jobs, id)
+	return nil
+}
+
+func (q *JobQueue) Nack(id int, reason string) error {
+	e, ok := q.jobs[id]
+	if !ok || !e.reserved {
+		return ErrNotReserved
+	}
+	if e.attempts >= q.max {
+		q.kill(id, reason)
+		return nil
+	}
+	e.reserved = false
+	e.availableAt = q.now() + q.base*math.Pow(2, float64(e.attempts-1))
+	return nil
+}
+
+func (q *JobQueue) Dead() []DeadJob { return append([]DeadJob{}, q.dead...) }
+
+func (q *JobQueue) Pending() int { return len(q.jobs) }

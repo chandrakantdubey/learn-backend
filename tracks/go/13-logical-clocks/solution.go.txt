@@ -1,0 +1,70 @@
+package lesson
+
+type Lamport struct{ time int }
+
+func (l *Lamport) Tick() int { l.time++; return l.time }
+func (l *Lamport) Send() int { return l.Tick() }
+func (l *Lamport) Receive(remote int) int {
+	if remote > l.time {
+		l.time = remote
+	}
+	l.time++
+	return l.time
+}
+func (l *Lamport) Time() int { return l.time }
+
+type Vector struct {
+	id string
+	v  map[string]int
+}
+
+func NewVector(id string) *Vector { return &Vector{id: id, v: map[string]int{}} }
+
+func (v *Vector) Tick() { v.v[v.id]++ }
+
+func (v *Vector) Send() map[string]int {
+	v.Tick()
+	return v.Snapshot()
+}
+
+func (v *Vector) Receive(remote map[string]int) {
+	for k, n := range remote {
+		if n > v.v[k] {
+			v.v[k] = n
+		}
+	}
+	v.Tick()
+}
+
+func (v *Vector) Snapshot() map[string]int {
+	out := make(map[string]int, len(v.v))
+	for k, n := range v.v {
+		out[k] = n
+	}
+	return out
+}
+
+func CompareVectors(a, b map[string]int) string {
+	less, greater := false, false
+	check := func(x, y map[string]int) {
+		for k := range x {
+			if a[k] < b[k] {
+				less = true
+			}
+			if a[k] > b[k] {
+				greater = true
+			}
+		}
+	}
+	check(a, b)
+	check(b, a)
+	switch {
+	case less && greater:
+		return "concurrent"
+	case less:
+		return "before"
+	case greater:
+		return "after"
+	}
+	return "equal"
+}

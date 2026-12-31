@@ -1,0 +1,75 @@
+package lesson
+
+import (
+	"bytes"
+	"errors"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+var ErrMalformed = errors.New("malformed request")
+
+type Request struct {
+	Method, Target, Path, Version string
+	Query                         map[string]string
+	Headers                       map[string]string
+	Body                          []byte
+	Consumed                      int
+}
+
+var methodRe = regexp.MustCompile(`^[A-Z]+$`)
+var digitsRe = regexp.MustCompile(`^[0-9]+$`)
+
+func ParseRequest(raw []byte) (*Request, error) {
+	end := bytes.Index(raw, []byte("\r\n\r\n"))
+	if end < 0 {
+		return nil, nil
+	}
+	lines := strings.Split(string(raw[:end]), "\r\n")
+	parts := strings.Split(lines[0], " ")
+	if len(parts) != 3 || !methodRe.MatchString(parts[0]) || (parts[2] != "HTTP/1.0" && parts[2] != "HTTP/1.1") {
+		return nil, ErrMalformed
+	}
+	headers := map[string]string{}
+	for _, line := range lines[1:] {
+		name, value, ok := strings.Cut(line, ":")
+		if !ok || name == "" {
+			return nil, ErrMalformed
+		}
+		name = strings.ToLower(name)
+		value = strings.TrimSpace(value)
+		if prev, seen := headers[name]; seen {
+			value = prev + ", " + value
+		}
+		headers[name] = value
+	}
+	length := 0
+	if cl, ok := headers["content-length"]; ok {
+		if !digitsRe.MatchString(cl) {
+			return nil, ErrMalformed
+		}
+		n, err := strconv.Atoi(cl)
+		if err != nil {
+			return nil, ErrMalformed
+		}
+		length = n
+	}
+	bodyStart := end + 4
+	if len(raw) < bodyStart+length {
+		return nil, nil
+	}
+	path, rawQuery, _ := strings.Cut(parts[1], "?")
+	query := map[string]string{}
+	values, _ := url.ParseQuery(rawQuery)
+	for k, v := range values {
+		query[k] = v[0]
+	}
+	return &Request{
+		Method: parts[0], Target: parts[1], Path: path, Version: parts[2],
+		Query: query, Headers: headers,
+		Body:     append([]byte{}, raw[bodyStart:bodyStart+length]...),
+		Consumed: bodyStart + length,
+	}, nil
+}

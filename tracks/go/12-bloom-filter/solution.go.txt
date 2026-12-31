@@ -1,0 +1,54 @@
+package lesson
+
+import (
+	"crypto/sha1"
+	"encoding/binary"
+	"math"
+)
+
+type Bloom struct {
+	bits, hashes, set int
+	array             []byte
+}
+
+func OptimalParams(n int, p float64) (bits, hashes int) {
+	m := math.Ceil(-float64(n) * math.Log(p) / (math.Ln2 * math.Ln2))
+	k := math.Ceil(m / float64(n) * math.Ln2)
+	return int(m), int(k)
+}
+
+func NewBloom(bits, hashes int) *Bloom {
+	return &Bloom{bits: bits, hashes: hashes, array: make([]byte, (bits+7)/8)}
+}
+
+func (b *Bloom) positions(key string) []int {
+	sum := sha1.Sum([]byte(key))
+	h1 := uint64(binary.BigEndian.Uint32(sum[0:4]))
+	h2 := uint64(binary.BigEndian.Uint32(sum[4:8]))
+	out := make([]int, b.hashes)
+	for i := range out {
+		out[i] = int((h1 + uint64(i)*h2) % uint64(b.bits))
+	}
+	return out
+}
+
+func (b *Bloom) Add(key string) {
+	for _, pos := range b.positions(key) {
+		mask := byte(1) << (pos & 7)
+		if b.array[pos>>3]&mask == 0 {
+			b.array[pos>>3] |= mask
+			b.set++
+		}
+	}
+}
+
+func (b *Bloom) Has(key string) bool {
+	for _, pos := range b.positions(key) {
+		if b.array[pos>>3]&(byte(1)<<(pos&7)) == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func (b *Bloom) BitsSet() int { return b.set }
