@@ -66,7 +66,7 @@ Node gives application code access to capabilities that browser JavaScript norma
 
 Node is best understood as an **event-driven runtime for coordinating JavaScript execution with operating-system resources**.
 
-That means a senior engineer should be able to answer:
+That means you should be able to answer:
 
 1. Where does this code execute?
 2. What resource is it waiting on?
@@ -2449,7 +2449,7 @@ The runtime principles remain the same.
 
 ## 78. Node Internals You Should Be Able to Explain
 
-For senior-level Node work, you should be able to explain these without hand-waving:
+To work confidently with Node, you should be able to explain these without hand-waving:
 
 ### Runtime
 

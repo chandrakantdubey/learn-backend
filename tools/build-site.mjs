@@ -294,7 +294,6 @@ for (const m of lessonModules) {
     ['SaaS building blocks', ['auth-service', 'billing', 'reservation-api', 'cron-scheduler']],
     ['Data systems', ['kv-store', 'mini-git', 'search-engine', 'order-book']],
     ['Languages and games', ['interpreter', 'multiplayer-game']],
-    ['Distributed systems', ['raft-consensus']],
   ];
   const known = new Set(groups.flatMap(([, n]) => n));
   const rest = projects.filter((p) => !known.has(p.name)).map((p) => p.name);

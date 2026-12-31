@@ -1,6 +1,6 @@
 # Study plan
 
-The course has 52 lessons in 10 modules and 16 projects. Plan on 1 to 3 hours per lesson. The table is a suggested 10-week pace for the lessons; take longer where the tests keep failing. A projects track follows.
+The course has 58 lessons in 12 modules and 16 projects. Plan on 1 to 3 hours per lesson. The table is a suggested 10-week pace for the lessons; take longer where the tests keep failing. A projects track follows.
 
 | Week | Module | Guide to read alongside | Goal |
 |---|---|---|---|
@@ -14,6 +14,8 @@ The course has 52 lessons in 10 modules and 16 projects. Plan on 1 to 3 hours pe
 | 8 | [07 Security](../lessons/07-security) | [Identity and authorization](../guides/identity-and-authorization.md) | Passwords, sessions, tokens, authorization, SSRF/CORS/CSRF defenses |
 | 9 | [08 Testing](../lessons/08-testing) and [09 Reliability](../lessons/09-reliability) | [Async work](../guides/async-work-and-messaging.md), [Testing and operations](../guides/testing-observability-operations.md) | Test for bugs, design for failure |
 | 10 | [10 Operations](../lessons/10-operations), then the [Reservation API](../projects/reservation-api/README.md) | [Testing and operations](../guides/testing-observability-operations.md) | Observe a service and ship your first project |
+
+After week 10, continue with [11 Distributed systems](../lessons/11-distributed) and [12 Performance](../lessons/12-performance), reading [distributed systems](../guides/distributed-systems.md) and [performance engineering](../guides/performance-engineering.md) alongside. Then read the [architecture write-ups](architecture/README.md) and pick a [learning-resources](learning-resources/README.md) topic that matches what you are building.
 
 ## Projects track
 

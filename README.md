@@ -1,6 +1,6 @@
 # Learn Backend
 
-A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **52 lessons**, **16 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides and cheat sheets. No dependencies, no frameworks to install, no videos.
+A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons**, **16 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
 
 ```bash
 git clone https://github.com/chandrakantdubey/learn-backend.git
@@ -34,6 +34,8 @@ Requires Node.js 22.13 or newer. See [getting started](docs/getting-started.md).
 | [08](lessons/08-testing) | Testing | mutation-style test writing, dependency injection and saga compensation |
 | [09](lessons/09-reliability) | Reliability | job queue with dead letters, circuit breaker, LRU cache with single-flight, graceful shutdown, outbox and inbox |
 | [10](lessons/10-operations) | Operations | structured logging with redaction, metrics, health checks |
+| [11](lessons/11-distributed) | Distributed systems | consistent hashing, Bloom filter, Lamport and vector clocks, CRDTs |
+| [12](lessons/12-performance) | Performance | latency percentiles and histograms, Little's law and queueing math |
 
 ## Projects
 
@@ -79,15 +81,18 @@ Details, prerequisites and time estimates are in [docs/projects.md](docs/project
 
 - [Deep-dive guides](guides/README.md): [HTTP contracts](guides/http-and-api-contracts.md), [data and transactions](guides/data-and-transactions.md), [identity and authorization](guides/identity-and-authorization.md), [async work and messaging](guides/async-work-and-messaging.md), [testing and operations](guides/testing-observability-operations.md), and long references for the [Node.js runtime](guides/node-runtime-guide.md), the [raw HTTP server](guides/node-http-server-guide.md) and [Express in production](guides/express-production-guide.md).
 - Cheat sheets: [HTTP status codes](docs/cheatsheets/http-status-codes.md), [SQL](docs/cheatsheets/sql.md), [Node.js CLI](docs/cheatsheets/node-cli.md), [curl](docs/cheatsheets/curl.md), [bytes, TCP and UDP](docs/cheatsheets/tcp-udp-bytes.md).
+- [Architecture write-ups](docs/architecture/README.md): ten worked system designs and an estimation primer. [Learning resources](docs/learning-resources/README.md): books, talks and documentation by topic. [Templates](docs/templates/design-doc.md) for design docs, ADRs, runbooks and postmortems.
+- More guides: [distributed systems](guides/distributed-systems.md), [scalability and caching](guides/scalability-and-caching.md), [storage engines](guides/storage-engines.md), [resilience patterns](guides/resilience-patterns.md), [observability and SLOs](guides/observability-and-slos.md), [delivery and migrations](guides/delivery-and-migrations.md), [multi-tenancy and security](guides/multi-tenancy-and-security-architecture.md), [performance engineering](guides/performance-engineering.md), [engineering practice](guides/engineering-practice.md).
 - [Study plan](docs/study-plan.md) with a suggested pace, and [resources](docs/resources.md) (RFCs, official documentation, free books).
 
 ## Repository layout
 
 ```text
-lessons/      52 lessons in 10 modules
+lessons/      58 lessons in 12 modules
 projects/     16 projects, each with starter, reference solution and acceptance tests
-guides/       deep-dive guides and Node.js references
-docs/         getting started, study plan, project index, cheat sheets, resources
+guides/       18 deep-dive guides and Node.js references
+docs/         getting started, study plan, project index, cheat sheets,
+              architecture/ (system design write-ups), learning-resources/ (curated links by topic), templates/ (design doc, ADR, runbook, postmortem)
 tools/        lesson and project runner, maintainer checks
 ```
 
