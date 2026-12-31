@@ -1,6 +1,6 @@
 # Study plan
 
-The course has 58 lessons in 12 modules and 16 projects. Plan on 1 to 3 hours per lesson. The table is a suggested 10-week pace for the lessons; take longer where the tests keep failing. A projects track follows.
+The course has 58 lessons in 12 modules and 17 projects. Plan on 1 to 3 hours per lesson. The table is a suggested 10-week pace for the lessons; take longer where the tests keep failing. A projects track follows.
 
 | Week | Module | Guide to read alongside | Goal |
 |---|---|---|---|
@@ -29,7 +29,8 @@ After the lessons, work through projects at your own pace. [docs/projects.md](pr
 | 17-18 | [billing](../projects/billing/README.md), [cron-scheduler](../projects/cron-scheduler/README.md), [smtp-mail](../projects/smtp-mail/README.md) | money, time and email |
 | 19-20 | [kv-store](../projects/kv-store/README.md), [mini-git](../projects/mini-git/README.md), [search-engine](../projects/search-engine/README.md) | storage and retrieval |
 | 21-22 | [llm-client](../projects/llm-client/README.md), [order-book](../projects/order-book/README.md) | streaming APIs, financial correctness |
-| 23-24 | [interpreter](../projects/interpreter/README.md), [multiplayer-game](../projects/multiplayer-game/README.md) | language implementation and real-time systems |
+| 23-24 | [raft-consensus](../projects/raft-consensus/README.md) | consensus, quorums and crash recovery |
+| 25-26 | [interpreter](../projects/interpreter/README.md), [multiplayer-game](../projects/multiplayer-game/README.md) | language implementation and real-time systems |
 
 ## Mastery check
 

@@ -288,11 +288,11 @@ for (const m of lessonModules) {
   emit(readme.out, layout({ ...readme }, { body }));
 }
 {
-  const page = listingPage('projects/index.html', 'Projects', 'Sixteen projects graded by acceptance tests.');
+  const page = listingPage('projects/index.html', 'Projects', 'Seventeen projects graded by acceptance tests.');
   const groups = [
     ['Protocols from raw bytes', ['websocket-server', 'redis-server', 'dns-server', 'smtp-mail', 'llm-client', 'reverse-proxy']],
     ['SaaS building blocks', ['auth-service', 'billing', 'reservation-api', 'cron-scheduler']],
-    ['Data systems', ['kv-store', 'mini-git', 'search-engine', 'order-book']],
+    ['Data systems', ['kv-store', 'raft-consensus', 'mini-git', 'search-engine', 'order-book']],
     ['Languages and games', ['interpreter', 'multiplayer-game']],
   ];
   const known = new Set(groups.flatMap(([, n]) => n));

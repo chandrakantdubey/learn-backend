@@ -1,6 +1,6 @@
 # Projects
 
-Sixteen projects, each graded by an acceptance suite you make pass. Every project folder has a `README.md` with background and the exact contract, a `starter/` you edit, a `reference/` solution to compare with afterwards, and `test/acceptance.test.mjs`.
+Seventeen projects, each graded by an acceptance suite you make pass. Every project folder has a `README.md` with background and the exact contract, a `starter/` you edit, a `reference/` solution to compare with afterwards, and `test/acceptance.test.mjs`.
 
 ```bash
 npm run projects                          # list
@@ -34,6 +34,7 @@ Difficulty is relative to the lessons: **M** needs the lessons listed and a few 
 
 | Project | You build | Level | Hours | Prerequisite lessons | Skills |
 |---|---|---|---|---|---|
+| [raft-consensus](../projects/raft-consensus/README.md) | Raft node: leader election, log replication, persistence | H | 14-24 | [11.03](../lessons/11-distributed/03-logical-clocks), [09.01](../lessons/09-reliability/01-job-queue) | consensus, terms and quorums, log matching, crash recovery, deterministic simulation |
 | [kv-store](../projects/kv-store/README.md) | Append-only key-value database with checksums, crash recovery, compaction | M | 5-8 | [03.02](../lessons/03-node/02-files-and-atomic-writes), [03.05](../lessons/03-node/05-binary-framing) | storage formats, CRC, torn writes, atomic rename |
 | [mini-git](../projects/mini-git/README.md) | Content-addressable object store compatible with real Git | M | 6-10 | [03.02](../lessons/03-node/02-files-and-atomic-writes) | hashing, zlib, trees, commits, interoperability |
 | [search-engine](../projects/search-engine/README.md) | Inverted index, BM25 ranking, phrase and boolean queries, snippets | M-H | 8-12 | [01.01](../lessons/01-javascript/01-reshaping-data) | information retrieval, ranking maths, text analysis |
@@ -51,6 +52,7 @@ Difficulty is relative to the lessons: **M** needs the lessons listed and a few 
 - **Networking first:** redis-server, websocket-server, reverse-proxy, dns-server, smtp-mail.
 - **Product backend:** reservation-api, auth-service, billing, cron-scheduler, llm-client.
 - **Computer science depth:** kv-store, mini-git, search-engine, interpreter, order-book.
+- **Distributed systems:** kv-store, then raft-consensus, then read the [distributed systems guide](../guides/distributed-systems.md).
 - **Real-time:** websocket-server, then multiplayer-game (swap its TCP transport for your WebSocket server as a stretch).
 
 ## Working method

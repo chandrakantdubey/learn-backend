@@ -1,6 +1,6 @@
 # Learn Backend
 
-A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons**, **16 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
+A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons**, **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
 
 ```bash
 git clone https://github.com/chandrakantdubey/learn-backend.git
@@ -65,6 +65,7 @@ Details, prerequisites and time estimates are in [docs/projects.md](docs/project
 
 | Project | You build |
 |---|---|
+| [raft-consensus](projects/raft-consensus/README.md) | leader election, log replication and persistence, tested on a simulated cluster with crashes and partitions |
 | [kv-store](projects/kv-store/README.md) | append-only key-value database with checksums, crash recovery and compaction |
 | [mini-git](projects/mini-git/README.md) | content-addressable object store that real Git can read |
 | [search-engine](projects/search-engine/README.md) | inverted index, BM25 ranking, phrase and boolean queries, snippets |
@@ -89,7 +90,7 @@ Details, prerequisites and time estimates are in [docs/projects.md](docs/project
 
 ```text
 lessons/      58 lessons in 12 modules
-projects/     16 projects, each with starter, reference solution and acceptance tests
+projects/     17 projects, each with starter, reference solution and acceptance tests
 guides/       18 deep-dive guides and Node.js references
 docs/         getting started, study plan, project index, cheat sheets,
               architecture/ (system design write-ups), learning-resources/ (curated links by topic), templates/ (design doc, ADR, runbook, postmortem)
