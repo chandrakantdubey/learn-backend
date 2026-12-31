@@ -1,6 +1,6 @@
 # Go track
 
-38 lessons, `testing` only, no dependencies. Needs Go 1.22+. Same workflow as the Node.js course: read the lesson README, edit `exercise.go`, run the tests until they pass, then read the reference solution.
+42 lessons, `testing` only, no dependencies. Needs Go 1.22+. Same workflow as the Node.js course: read the lesson README, edit `exercise.go`, run the tests until they pass, then read the reference solution.
 
 ```bash
 npm run go -- list
@@ -8,7 +8,7 @@ npm run go -- check 01
 npm run go -- solution 01
 ```
 
-Go has no lessons on SQL because the standard library has no database driver. The migration runner (37) is written against callbacks so it applies to `database/sql` too.
+Go has no lessons on SQL because the standard library has no database driver. The migration runner (37) is written against callbacks so it applies to `database/sql` too. Lesson numbers differ from the Python track after 38; the [overview](../README.md) maps them to topics.
 
 | # | Lesson | You edit |
 |---|---|---|
@@ -50,5 +50,9 @@ Go has no lessons on SQL because the standard library has no database driver. Th
 | 36 | [Graceful shutdown](36-graceful-shutdown/README.md) | `36-graceful-shutdown/exercise.go` |
 | 37 | [Migration runner](37-migrations-runner/README.md) | `37-migrations-runner/exercise.go` |
 | 38 | [A JSON HTTP API with `net/http`](38-http-api-handler/README.md) | `38-http-api-handler/exercise.go` |
+| 39 | [Vector search](39-vector-search/README.md) | `39-vector-search/exercise.go` |
+| 40 | [Text chunking for retrieval](40-text-chunking/README.md) | `40-text-chunking/exercise.go` |
+| 41 | [Tool calls and the agent loop](41-tool-call-loop/README.md) | `41-tool-call-loop/exercise.go` |
+| 42 | [An evaluation harness](42-eval-harness/README.md) | `42-eval-harness/exercise.go` |
 
-The topics map to the Node.js lessons in the [track overview](../README.md).
+Other languages: [adding a language or framework](../../docs/adding-a-language.md).

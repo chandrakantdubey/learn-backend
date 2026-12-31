@@ -61,7 +61,7 @@ Primary references only: specifications, official documentation and a few books 
 - [Valve: Source Multiplayer Networking](https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking): authoritative servers, interpolation, lag compensation.
 - [Fix Your Timestep](https://gafferongames.com/post/fix_your_timestep/): fixed-step simulation.
 - [Stripe API: idempotent requests](https://docs.stripe.com/api/idempotent_requests) and [Stripe Billing: subscriptions](https://docs.stripe.com/billing/subscriptions/overview): real-world designs for the billing and idempotency material.
-- [OpenAI API: chat completions](https://platform.openai.com/docs/api-reference/chat) and [streaming](https://platform.openai.com/docs/api-reference/chat-streaming): the wire format the llm-client project follows.
+- [OpenAI API reference: chat](https://developers.openai.com/api/reference/resources/chat) (including streaming): the wire format the llm-client project follows.
 - [crontab(5) manual page](https://man7.org/linux/man-pages/man5/crontab.5.html): the reference for cron expressions.
 
 Use the [guides](../guides/README.md) to connect these references to the lessons and projects.

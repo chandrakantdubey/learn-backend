@@ -1,5 +1,9 @@
 # Contributing
 
+## Adding a language or framework
+
+See [adding a language or framework](docs/adding-a-language.md). A new track is a folder with a `track.json` and lessons; no tooling changes are needed.
+
 ## Adding a lesson to the Python or Go track
 
 Same contract as below, different files. Python: `README.md`, `exercise.py`, `solution.py`, `test_lesson.py` (uses `loader.load(__file__)`, `unittest`). Go: `README.md`, `exercise.go`, `solution.go.txt`, `lesson_test.go` (package `lesson`). Stubs raise `NotImplementedError` or call `panic("TODO")`, inject clocks and sleeps, and never start real servers. `npm run verify` checks that every solution passes and every starter fails.

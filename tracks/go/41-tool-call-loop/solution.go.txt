@@ -1,0 +1,162 @@
+package lesson
+
+import (
+	"encoding/json"
+	"math"
+	"reflect"
+)
+
+type Param struct {
+	Type     string
+	Required bool
+	Enum     []any
+	Min, Max *float64
+}
+
+type Tool struct {
+	Params  map[string]Param
+	Handler func(args map[string]any) (any, error)
+}
+
+type ToolCall struct {
+	Name      string
+	Arguments any
+}
+
+type Message struct {
+	Role, Content, Name string
+	ToolCall            *ToolCall
+	Result              any
+	Error               map[string]string
+}
+
+type Reply struct {
+	Type, Content, Name string
+	Arguments           any
+}
+
+type Result struct {
+	Status, Output, Reason string
+	Messages               []Message
+	Steps                  int
+}
+
+func toFloat(v any) (float64, bool) {
+	switch n := v.(type) {
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case float64:
+		return n, !math.IsNaN(n) && !math.IsInf(n, 0)
+	}
+	return 0, false
+}
+
+func typeOK(kind string, v any) bool {
+	switch kind {
+	case "string":
+		_, ok := v.(string)
+		return ok
+	case "boolean":
+		_, ok := v.(bool)
+		return ok
+	case "number":
+		_, ok := toFloat(v)
+		return ok
+	case "integer":
+		f, ok := toFloat(v)
+		return ok && f == math.Trunc(f)
+	}
+	return false
+}
+
+func ValidateToolCall(name string, arguments any, tools map[string]Tool) (map[string]any, map[string]string) {
+	tool, ok := tools[name]
+	if !ok {
+		return nil, map[string]string{"tool": "unknown_tool"}
+	}
+	var args map[string]any
+	switch a := arguments.(type) {
+	case map[string]any:
+		args = a
+	case string:
+		if err := json.Unmarshal([]byte(a), &args); err != nil || args == nil {
+			return nil, map[string]string{"arguments": "invalid_json"}
+		}
+	default:
+		return nil, map[string]string{"arguments": "invalid_json"}
+	}
+	errs := map[string]string{}
+	for key := range args {
+		if _, declared := tool.Params[key]; !declared {
+			errs[key] = "unknown_argument"
+		}
+	}
+	for key, rule := range tool.Params {
+		v, present := args[key]
+		if !present {
+			if rule.Required {
+				errs[key] = "required"
+			}
+			continue
+		}
+		if !typeOK(rule.Type, v) {
+			errs[key] = "type"
+			continue
+		}
+		if rule.Enum != nil {
+			found := false
+			for _, e := range rule.Enum {
+				if reflect.DeepEqual(e, v) {
+					found = true
+				}
+			}
+			if !found {
+				errs[key] = "enum"
+				continue
+			}
+		}
+		if f, isNum := toFloat(v); isNum {
+			if rule.Min != nil && f < *rule.Min {
+				errs[key] = "min"
+			} else if rule.Max != nil && f > *rule.Max {
+				errs[key] = "max"
+			}
+		}
+	}
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	return args, nil
+}
+
+func RunAgent(model func([]Message) Reply, tools map[string]Tool, input string, maxSteps int) Result {
+	if maxSteps <= 0 {
+		maxSteps = 5
+	}
+	messages := []Message{{Role: "user", Content: input}}
+	for step := 1; step <= maxSteps; step++ {
+		reply := model(append([]Message{}, messages...))
+		switch reply.Type {
+		case "final":
+			return Result{Status: "done", Output: reply.Content, Messages: messages, Steps: step}
+		case "tool_call":
+		default:
+			return Result{Status: "error", Reason: "bad_model_reply", Messages: messages, Steps: step}
+		}
+		messages = append(messages, Message{Role: "assistant", ToolCall: &ToolCall{reply.Name, reply.Arguments}})
+		args, errs := ValidateToolCall(reply.Name, reply.Arguments, tools)
+		if errs != nil {
+			messages = append(messages, Message{Role: "tool", Name: reply.Name, Error: errs})
+			continue
+		}
+		result, err := tools[reply.Name].Handler(args)
+		if err != nil {
+			messages = append(messages, Message{Role: "tool", Name: reply.Name, Error: map[string]string{"handler": "failed"}})
+			continue
+		}
+		messages = append(messages, Message{Role: "tool", Name: reply.Name, Result: result})
+	}
+	return Result{Status: "max_steps", Messages: messages, Steps: maxSteps}
+}

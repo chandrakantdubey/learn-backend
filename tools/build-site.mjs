@@ -60,7 +60,7 @@ const pageBySrc = new Map(pages.map((p) => [p.src, p]));
 // directories that will have an index.html (pages and generated listings)
 const dirIndex = new Set();
 for (const p of pages) if (p.out.endsWith('/index.html')) dirIndex.add(p.out.slice(0, -'/index.html'.length));
-const MODULE_NAMES = { javascript: 'JavaScript', node: 'Node.js', http: 'HTTP', 'api-design': 'API design', distributed: 'Distributed systems', performance: 'Performance' };
+const MODULE_NAMES = { javascript: 'JavaScript', node: 'Node.js', http: 'HTTP', 'api-design': 'API design', distributed: 'Distributed systems', performance: 'Performance', ai: 'AI backends' };
 function moduleLabel(m) {
   const name = m.slice(3);
   return `${m.slice(0, 2)} ${MODULE_NAMES[name] ?? name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;

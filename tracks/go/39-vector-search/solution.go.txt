@@ -1,0 +1,91 @@
+package lesson
+
+import (
+	"errors"
+	"math"
+	"sort"
+)
+
+var ErrDimension = errors.New("dimension mismatch")
+
+type Hit struct {
+	ID       string
+	Score    float64
+	Metadata map[string]any
+}
+
+type row struct {
+	vector   []float64
+	metadata map[string]any
+}
+
+type Index struct {
+	dimensions int
+	rows       map[string]row
+}
+
+func CosineSimilarity(a, b []float64) (float64, error) {
+	if len(a) != len(b) {
+		return 0, ErrDimension
+	}
+	var dot, na, nb float64
+	for i := range a {
+		dot += a[i] * b[i]
+		na += a[i] * a[i]
+		nb += b[i] * b[i]
+	}
+	if na == 0 || nb == 0 {
+		return 0, nil
+	}
+	return dot / (math.Sqrt(na) * math.Sqrt(nb)), nil
+}
+
+func NewIndex(dimensions int) *Index {
+	return &Index{dimensions: dimensions, rows: map[string]row{}}
+}
+
+func (ix *Index) Add(id string, vector []float64, metadata map[string]any) error {
+	if len(vector) != ix.dimensions {
+		return ErrDimension
+	}
+	if metadata == nil {
+		metadata = map[string]any{}
+	}
+	ix.rows[id] = row{append([]float64{}, vector...), metadata}
+	return nil
+}
+
+func (ix *Index) Remove(id string) bool {
+	_, ok := ix.rows[id]
+	delete(ix.rows, id)
+	return ok
+}
+
+func (ix *Index) Size() int { return len(ix.rows) }
+
+func (ix *Index) Search(query []float64, k int, filter func(map[string]any) bool) ([]Hit, error) {
+	if len(query) != ix.dimensions {
+		return nil, ErrDimension
+	}
+	hits := []Hit{}
+	if k < 1 {
+		return hits, nil
+	}
+	for id, r := range ix.rows {
+		if filter != nil && !filter(r.metadata) {
+			continue
+		}
+		score, _ := CosineSimilarity(query, r.vector)
+		hits = append(hits, Hit{id, score, r.metadata})
+	}
+	sort.Slice(hits, func(i, j int) bool {
+		if hits[i].Score != hits[j].Score {
+			return hits[i].Score > hits[j].Score
+		}
+		return hits[i].ID < hits[j].ID
+	})
+	if len(hits) > k {
+		hits = hits[:k]
+	}
+	return hits, nil
+}

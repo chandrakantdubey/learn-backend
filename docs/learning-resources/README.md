@@ -16,11 +16,14 @@ Work through these in order. Each stage assumes the previous one and links to pr
    [Reliability and resilience](reliability-and-resilience.md), [Observability and operations](observability-and-operations.md), [Cloud, containers and delivery](cloud-containers-and-delivery.md), [Performance and scalability](performance-and-scalability.md).
 5. **System design.** Combining the parts.
    [System design](system-design.md), then the [architecture write-ups](../architecture/README.md).
-6. **Technical direction.** Decisions, communication and long-term ownership.
+6. **AI engineering.** Models as a dependency.
+   [AI engineering](ai-engineering.md), then the [AI backends guide](../../guides/ai-backends.md).
+7. **Technical direction.** Decisions, communication and long-term ownership.
    [Engineering practice](engineering-practice.md), with the [templates](../templates/design-doc.md).
 
 ## How to use the lists
 
+- Practice with [interactive exercises](interactive-practice.md) (SQL, Python, Node.js, Go, AI) and learn a [framework](frameworks.md) after the basics.
 - Pick one book or course per topic and finish it. Use articles and talks to fill gaps.
 - Build while reading. Each page names the [lessons](../../lessons/) and [projects](../projects.md) that fit.
 - Revisit a topic after building something with it. Material makes more sense the second time.

@@ -1,6 +1,6 @@
 # Learn Backend
 
-A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons** (plus 41 in **Python** and 38 in **Go**), **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
+A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **62 lessons** (plus 45 in **Python** and 42 in **Go**), **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
 
 ```bash
 git clone https://github.com/chandrakantdubey/learn-backend.git
@@ -36,10 +36,11 @@ Requires Node.js 22.13 or newer (Python 3.11+ and Go 1.22+ only for their tracks
 | [10](lessons/10-operations) | Operations | structured logging with redaction, metrics, health checks |
 | [11](lessons/11-distributed) | Distributed systems | consistent hashing, Bloom filter, Lamport and vector clocks, CRDTs |
 | [12](lessons/12-performance) | Performance | latency percentiles and histograms, Little's law and queueing math |
+| [13](lessons/13-ai) | AI backends | vector search, text chunking for RAG, the tool-call agent loop, an evaluation harness |
 
 ## Python and Go
 
-The core service building blocks are also available in [Python](tracks/python) and [Go](tracks/go), with the same tests-first workflow and standard library only: routing, validation, signed tokens, token bucket, LRU cache, retry with backoff, idempotency keys, circuit breaker, cursor pagination, bounded concurrency, consistent hashing, Bloom filters, logical clocks, latency percentiles, signed webhooks, an HTTP parser, binary framing, a job queue with dead letters, configuration, middleware, ETags, merge patch, authorization, SSRF guards, structured logging, Prometheus metrics, health checks, single-flight, PBKDF2 password hashing, cookies the outbox pattern, cancellation, event emitters, graceful shutdown, a migration runner and a JSON HTTP API. See [tracks/README.md](tracks/README.md), the [Python lessons](tracks/python/README.md), the [Go lessons](tracks/go/README.md) and the [Python and Go resources](docs/learning-resources/python-and-go.md). Python also has three SQL lessons on `sqlite3`.
+The core service building blocks are also available in [Python](tracks/python) and [Go](tracks/go), with the same tests-first workflow and standard library only: routing, validation, signed tokens, token bucket, LRU cache, retry with backoff, idempotency keys, circuit breaker, cursor pagination, bounded concurrency, consistent hashing, Bloom filters, logical clocks, latency percentiles, signed webhooks, an HTTP parser, binary framing, a job queue with dead letters, configuration, middleware, ETags, merge patch, authorization, SSRF guards, structured logging, Prometheus metrics, health checks, single-flight, PBKDF2 password hashing, cookies, the outbox pattern, cancellation, event emitters, graceful shutdown, a migration runner, a JSON HTTP API, vector search, chunking, a tool-call loop and an eval harness. See [tracks/README.md](tracks/README.md), the [Python lessons](tracks/python/README.md), the [Go lessons](tracks/go/README.md) and the [Python and Go resources](docs/learning-resources/python-and-go.md). Python also has three SQL lessons on `sqlite3`.
 
 ```bash
 npm run py -- check 01   # Python 3.11+
@@ -91,15 +92,15 @@ Details, prerequisites and time estimates are in [docs/projects.md](docs/project
 
 - [Deep-dive guides](guides/README.md): [HTTP contracts](guides/http-and-api-contracts.md), [data and transactions](guides/data-and-transactions.md), [identity and authorization](guides/identity-and-authorization.md), [async work and messaging](guides/async-work-and-messaging.md), [testing and operations](guides/testing-observability-operations.md), and long references for the [Node.js runtime](guides/node-runtime-guide.md), the [raw HTTP server](guides/node-http-server-guide.md) and [Express in production](guides/express-production-guide.md).
 - Cheat sheets: [HTTP status codes](docs/cheatsheets/http-status-codes.md), [SQL](docs/cheatsheets/sql.md), [Node.js CLI](docs/cheatsheets/node-cli.md), [curl](docs/cheatsheets/curl.md), [bytes, TCP and UDP](docs/cheatsheets/tcp-udp-bytes.md).
-- [Architecture write-ups](docs/architecture/README.md): ten worked system designs and an estimation primer. [Learning resources](docs/learning-resources/README.md): books, talks and documentation by topic. [Templates](docs/templates/design-doc.md) for design docs, ADRs, runbooks and postmortems.
-- More guides: [distributed systems](guides/distributed-systems.md), [scalability and caching](guides/scalability-and-caching.md), [storage engines](guides/storage-engines.md), [resilience patterns](guides/resilience-patterns.md), [observability and SLOs](guides/observability-and-slos.md), [delivery and migrations](guides/delivery-and-migrations.md), [multi-tenancy and security](guides/multi-tenancy-and-security-architecture.md), [performance engineering](guides/performance-engineering.md), [engineering practice](guides/engineering-practice.md).
+- [Architecture write-ups](docs/architecture/README.md): twelve worked system designs (including a RAG system and an LLM gateway) and an estimation primer. [Learning resources](docs/learning-resources/README.md): books, talks and documentation by topic. [Templates](docs/templates/design-doc.md) for design docs, ADRs, runbooks and postmortems. [Interactive practice](docs/learning-resources/interactive-practice.md) (SQL, Python, Node.js, Go, AI), [AI engineering](docs/learning-resources/ai-engineering.md) and [frameworks](docs/learning-resources/frameworks.md) resources. To add a language or framework, see [docs/adding-a-language.md](docs/adding-a-language.md).
+- More guides: [AI backends](guides/ai-backends.md), [distributed systems](guides/distributed-systems.md), [scalability and caching](guides/scalability-and-caching.md), [storage engines](guides/storage-engines.md), [resilience patterns](guides/resilience-patterns.md), [observability and SLOs](guides/observability-and-slos.md), [delivery and migrations](guides/delivery-and-migrations.md), [multi-tenancy and security](guides/multi-tenancy-and-security-architecture.md), [performance engineering](guides/performance-engineering.md), [engineering practice](guides/engineering-practice.md).
 - [Study plan](docs/study-plan.md) with a suggested pace, and [resources](docs/resources.md) (RFCs, official documentation, free books).
 
 ## Repository layout
 
 ```text
-lessons/      58 lessons in 12 modules
-tracks/       Python and Go lesson tracks (41 Python lessons, 38 Go lessons)
+lessons/      62 lessons in 13 modules
+tracks/       language tracks (Python, Go; template for more), each with a track.json
 projects/     17 projects, each with starter, reference solution and acceptance tests
 guides/       18 deep-dive guides and Node.js references
 docs/         getting started, study plan, project index, cheat sheets,

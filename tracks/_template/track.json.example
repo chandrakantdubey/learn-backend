@@ -1,0 +1,13 @@
+{
+  "name": "rust",
+  "title": "Rust",
+  "tool": "cargo",
+  "versionArgs": ["--version"],
+  "shortcut": "rs",
+  "edit": "src/lib.rs",
+  "solution": "src/solution.rs.txt",
+  "files": ["README.md", "Cargo.toml", "src/lib.rs", "src/solution.rs.txt", "tests/lesson.rs"],
+  "mode": "swap",
+  "test": ["cargo", "test", "--quiet"],
+  "env": {}
+}

@@ -29,5 +29,7 @@ Use the [design doc](../templates/design-doc.md) and [ADR](../templates/adr.md) 
 | [Search autocomplete](search-autocomplete.md) | tries, top-k, offline aggregation, caching |
 | [Job scheduler](job-scheduler.md) | leases, at-least-once, time wheels, partitioning |
 | [API gateway](api-gateway.md) | routing, auth, limits, resilience at the edge |
+| [RAG system](rag-system.md) | chunking, embeddings, ACL-filtered retrieval, evals |
+| [LLM gateway](llm-gateway.md) | quotas in tokens, routing, fallback, usage and cost |
 
 Background: [back-of-envelope estimation](back-of-envelope-estimation.md), [distributed systems guide](../../guides/distributed-systems.md), [scalability and caching guide](../../guides/scalability-and-caching.md).

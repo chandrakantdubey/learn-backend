@@ -1,0 +1,32 @@
+package lesson
+
+import (
+	"errors"
+	"strings"
+)
+
+var ErrInvalidOptions = errors.New("invalid chunk options")
+
+type Chunk struct {
+	Text       string
+	Start, End int
+}
+
+func ChunkText(text string, size, overlap int) ([]Chunk, error) {
+	if size < 1 || overlap < 0 || overlap >= size {
+		return nil, ErrInvalidOptions
+	}
+	words := strings.Fields(text)
+	chunks := []Chunk{}
+	for start := 0; start < len(words); start += size - overlap {
+		end := start + size
+		if end > len(words) {
+			end = len(words)
+		}
+		chunks = append(chunks, Chunk{strings.Join(words[start:end], " "), start, end})
+		if end == len(words) {
+			break
+		}
+	}
+	return chunks, nil
+}

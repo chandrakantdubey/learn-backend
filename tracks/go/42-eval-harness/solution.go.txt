@@ -1,0 +1,155 @@
+package lesson
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"reflect"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+type Expect struct {
+	Type  string
+	Value any
+	Path  string
+}
+
+type Case struct {
+	ID, Input string
+	Expect    Expect
+}
+
+type CaseResult struct {
+	ID     string
+	Pass   bool
+	Output string
+	Error  string
+}
+
+type Report struct {
+	Total, Passed, Failed int
+	PassRate              float64
+	Results               []CaseResult
+}
+
+type Comparison struct{ Regressions, Fixes, Added, Removed []string }
+
+func score(e Expect, output string) (bool, error) {
+	switch e.Type {
+	case "exact":
+		want, _ := e.Value.(string)
+		return strings.TrimSpace(output) == want, nil
+	case "contains":
+		var needles []string
+		switch v := e.Value.(type) {
+		case string:
+			needles = []string{v}
+		case []string:
+			needles = v
+		}
+		for _, n := range needles {
+			if !strings.Contains(strings.ToLower(output), strings.ToLower(n)) {
+				return false, nil
+			}
+		}
+		return true, nil
+	case "regex":
+		pattern, _ := e.Value.(string)
+		return regexp.MatchString(pattern, output)
+	case "json":
+		var data any
+		if json.Unmarshal([]byte(output), &data) != nil {
+			return false, nil
+		}
+		for _, key := range strings.Split(e.Path, ".") {
+			switch node := data.(type) {
+			case map[string]any:
+				next, ok := node[key]
+				if !ok {
+					return false, nil
+				}
+				data = next
+			case []any:
+				i, err := strconv.Atoi(key)
+				if err != nil || i < 0 || i >= len(node) {
+					return false, nil
+				}
+				data = node[i]
+			default:
+				return false, nil
+			}
+		}
+		return reflect.DeepEqual(data, e.Value), nil
+	}
+	return false, errors.New("unknown expectation")
+}
+
+func RunEvals(cases []Case, system func(string) (string, error)) Report {
+	report := Report{Results: []CaseResult{}}
+	for _, c := range cases {
+		output, err := system(c.Input)
+		if err != nil {
+			report.Results = append(report.Results, CaseResult{ID: c.ID, Error: err.Error()})
+			continue
+		}
+		pass, err := score(c.Expect, output)
+		r := CaseResult{ID: c.ID, Pass: pass, Output: output}
+		if err != nil {
+			r.Error = err.Error()
+		}
+		report.Results = append(report.Results, r)
+	}
+	for _, r := range report.Results {
+		if r.Pass {
+			report.Passed++
+		}
+	}
+	report.Total = len(report.Results)
+	report.Failed = report.Total - report.Passed
+	if report.Total > 0 {
+		report.PassRate = float64(report.Passed) / float64(report.Total)
+	}
+	return report
+}
+
+func CompareRuns(baseline, current Report) Comparison {
+	before := map[string]bool{}
+	for _, r := range baseline.Results {
+		before[r.ID] = r.Pass
+	}
+	now := map[string]bool{}
+	c := Comparison{[]string{}, []string{}, []string{}, []string{}}
+	for _, r := range current.Results {
+		now[r.ID] = r.Pass
+		was, existed := before[r.ID]
+		switch {
+		case !existed:
+			c.Added = append(c.Added, r.ID)
+		case was && !r.Pass:
+			c.Regressions = append(c.Regressions, r.ID)
+		case !was && r.Pass:
+			c.Fixes = append(c.Fixes, r.ID)
+		}
+	}
+	for _, r := range baseline.Results {
+		if _, ok := now[r.ID]; !ok {
+			c.Removed = append(c.Removed, r.ID)
+		}
+	}
+	return c
+}
+
+func Gate(current Report, baseline *Report, minPassRate float64, maxRegressions int) (bool, []string) {
+	reasons := []string{}
+	if current.PassRate < minPassRate {
+		reasons = append(reasons, fmt.Sprintf("pass rate %v is below %v", current.PassRate, minPassRate))
+	}
+	if baseline != nil {
+		if regs := CompareRuns(*baseline, current).Regressions; len(regs) > maxRegressions {
+			reasons = append(reasons, "regressions: "+strings.Join(regs, ", "))
+		}
+	}
+	return len(reasons) == 0, reasons
+}

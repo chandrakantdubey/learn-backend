@@ -16,7 +16,9 @@
     "projects": "node tools/cli.mjs projects",
     "project": "node tools/cli.mjs project",
     "py": "node tools/track.mjs python",
-    "go": "node tools/track.mjs go"
+    "go": "node tools/track.mjs go",
+    "track": "node tools/track.mjs",
+    "tracks": "node tools/track.mjs tracks"
   },
   "repository": {
     "type": "git",

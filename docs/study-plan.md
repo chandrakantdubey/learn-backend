@@ -15,7 +15,7 @@ The course has 58 lessons in 12 modules and 17 projects. Plan on 1 to 3 hours pe
 | 9 | [08 Testing](../lessons/08-testing) and [09 Reliability](../lessons/09-reliability) | [Async work](../guides/async-work-and-messaging.md), [Testing and operations](../guides/testing-observability-operations.md) | Test for bugs, design for failure |
 | 10 | [10 Operations](../lessons/10-operations), then the [Reservation API](../projects/reservation-api/README.md) | [Testing and operations](../guides/testing-observability-operations.md) | Observe a service and ship your first project |
 
-After week 10, continue with [11 Distributed systems](../lessons/11-distributed) and [12 Performance](../lessons/12-performance), reading [distributed systems](../guides/distributed-systems.md) and [performance engineering](../guides/performance-engineering.md) alongside. Then read the [architecture write-ups](architecture/README.md) and pick a [learning-resources](learning-resources/README.md) topic that matches what you are building.
+After week 10, continue with [11 Distributed systems](../lessons/11-distributed), [12 Performance](../lessons/12-performance) and [13 AI backends](../lessons/13-ai), reading [distributed systems](../guides/distributed-systems.md) and [performance engineering](../guides/performance-engineering.md) and [AI backends](../guides/ai-backends.md) alongside. Then read the [architecture write-ups](architecture/README.md) and pick a [learning-resources](learning-resources/README.md) topic that matches what you are building.
 
 Prefer Python or Go? Do the [Python and Go tracks](../tracks/README.md) after weeks 1 to 5: they reuse the same ideas, so you can compare how each language models errors, time and concurrency.
 

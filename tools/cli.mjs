@@ -152,10 +152,8 @@ if (cmd === 'list') {
   }
 
   // Language tracks: every solution passes and every starter fails (skipped when the toolchain is missing).
-  for (const track of ['python', 'go']) {
-    const r = spawnSync(process.execPath, [join(root, 'tools/track.mjs'), track, 'verify'], { encoding: 'utf8' });
-    if (r.status !== 0) problems.push((r.stderr || r.stdout).trim());
-  }
+  const tr = spawnSync(process.execPath, [join(root, 'tools/track.mjs'), 'verify-all'], { encoding: 'utf8' });
+  if (tr.status !== 0) problems.push((tr.stderr || tr.stdout).trim());
 
   // Site: the documentation site must build and every link must resolve.
   const site = spawnSync(process.execPath, [join(root, 'tools/build-site.mjs'), '--out', '_site'], { encoding: 'utf8' });

@@ -1,0 +1,13 @@
+{
+  "name": "python",
+  "title": "Python",
+  "tool": "python3",
+  "versionArgs": ["--version"],
+  "shortcut": "py",
+  "edit": "exercise.py",
+  "solution": "solution.py",
+  "files": ["README.md", "exercise.py", "solution.py", "test_lesson.py"],
+  "mode": "env",
+  "test": ["python3", "-m", "unittest", "test_lesson.py"],
+  "env": { "PYTHONDONTWRITEBYTECODE": "1" }
+}

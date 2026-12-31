@@ -11,6 +11,7 @@ Reference notes that explain the *why* behind the lessons. Each lesson links to 
 | [Identity and authorization](identity-and-authorization.md) | authentication, sessions and tokens, resource-level access control | lessons [07](../lessons/07-security) |
 | [Async work and messaging](async-work-and-messaging.md) | queues, retries, duplicate delivery, ordering, outbox | lessons [02](../lessons/02-async), [09](../lessons/09-reliability) |
 | [Testing, observability and operations](testing-observability-operations.md) | test strategy, logs/metrics/traces, health, runbooks | lessons [08](../lessons/08-testing), [10](../lessons/10-operations) |
+| [AI backends](ai-backends.md) | calling models, RAG, tools and agents, evals, observability, security | lessons [13](../lessons/13-ai), project [llm-client](../projects/llm-client/README.md) |
 | [Distributed systems](distributed-systems.md) | consistency, replication, partitioning, consensus | lessons [11](../lessons/11-distributed) |
 | [Scalability and caching](scalability-and-caching.md) | capacity, caching patterns, load shedding | lessons [09.03](../lessons/09-reliability/03-lru-cache-single-flight), [12](../lessons/12-performance) |
 | [Storage engines](storage-engines.md) | B-trees, LSM trees, WAL, MVCC, indexes | project [kv-store](../projects/kv-store/README.md) |

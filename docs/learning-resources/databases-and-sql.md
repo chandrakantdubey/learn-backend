@@ -24,7 +24,7 @@ Most backend correctness lives in the database: constraints, transactions and in
 - [SQLBolt](https://sqlbolt.com/): short interactive lessons.
 - [pgexercises](https://pgexercises.com/): PostgreSQL exercises with a real schema.
 - [SQL Murder Mystery](https://mystery.knightlab.com/): learn by investigating.
-- [Mode SQL tutorial](https://mode.com/sql-tutorial) and [Modern SQL](https://modern-sql.com/) (features beyond SQL-92: windows, CTEs, lateral joins).
+- [Mode SQL tutorial](https://www.thoughtspot.com/sql-tutorial) and [Modern SQL](https://modern-sql.com/) (features beyond SQL-92: windows, CTEs, lateral joins).
 - [explain.dalibo.com](https://explain.dalibo.com/): paste a PostgreSQL plan and read it visually.
 
 ## Books and long reads

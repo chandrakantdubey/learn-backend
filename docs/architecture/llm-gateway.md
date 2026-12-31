@@ -1,0 +1,41 @@
+# LLM gateway
+
+## Requirements
+
+- One internal API in front of several model providers, used by many teams.
+- Central authentication, per-team quotas and budgets, cost attribution, audit logging and guardrails.
+- Routing and fallback between models and providers, with streaming passed through.
+- Adds under 20 ms of overhead (excluding the model).
+
+## Why a gateway
+
+Without one, every team stores provider keys, implements retries and rate limiting differently, and nobody sees total spend or can switch providers. With one, policy lives in a single place and applications change a model by changing a name. The cost is a new critical dependency, so it must be simple, stateless and well monitored.
+
+## Design
+
+```text
+client -> [auth] -> [quota/rate limit] -> [policy/guardrails] -> [cache] -> [router] -> provider adapter -> provider
+                                                                                  \-> fallback adapter
+usage events -> queue -> [usage store] -> dashboards, budgets, billing
+```
+
+- **API**: a provider-neutral request (`model`, `messages`, `tools`, `max_tokens`, `stream`, `metadata.team`, `metadata.feature`). Adapters translate to each provider.
+- **Auth**: team API keys or workload identity, stored hashed, with scopes for which models each team may call.
+- **Quotas**: token buckets per team measured in requests and in tokens ([token bucket lesson](../../lessons/05-api-design/05-rate-limiting/README.md)), plus a monthly budget. Reject with `429` and `Retry-After`, or `402`-style budget errors with a clear message.
+- **Routing**: model aliases (`fast`, `smart`) map to concrete models. Health and error rates per provider feed a circuit breaker ([lesson 09.02](../../lessons/09-reliability/02-circuit-breaker/README.md)). Fallback applies only before the first streamed byte.
+- **Caching**: exact-match cache keyed by a hash of model, parameters and messages for deterministic requests (temperature 0). Semantic caches trade correctness for savings, so make them opt-in.
+- **Guardrails**: size limits, PII and secret redaction in logs, optional input and output classifiers, blocked tools, egress rules.
+- **Streaming**: proxy SSE end to end, count tokens as they arrive, cancel upstream on client disconnect.
+- **Usage events**: after each call emit `{team, feature, model, tokens_in, tokens_out, cost, latency, status}` through an outbox to a queue. Aggregation is eventually consistent. Budget enforcement reads a fast counter that is reconciled from the events.
+
+## Failure modes
+
+- **Provider outage or throttling**: breaker opens, route to fallback, surface degraded status.
+- **Runaway client** (loop retrying a failure): per-team rate limits and budgets contain the damage. Alert on spend rate, not only totals.
+- **Gateway down**: run several stateless instances behind a load balancer. Clients keep a short timeout and a retry with backoff. Keep the gateway out of the data plane for non-AI traffic.
+- **Logging leaks**: redact before writing, store prompts only when a team opts in, set retention limits.
+- **Key leakage**: provider keys exist only in the gateway's secret store, rotated, with provider-side spend caps.
+
+## Trade-offs
+
+A thin gateway (auth, quota, routing, usage) is easy to run. Adding prompt management, evaluation and caching makes it a platform with its own roadmap, so add features only when several teams need them. A shared gateway is a shared failure domain: keep its release process careful, and consider per-environment instances.

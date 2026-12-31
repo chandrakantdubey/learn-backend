@@ -2,7 +2,7 @@
 
 The same backend ideas as the Node.js lessons, written in Python and in Go. Each lesson has a README with the task, a starter file with stubs, a hidden-nothing test file, and a reference solution. Make the tests pass, then compare with the solution.
 
-The lessons (38 in Go, 41 in Python) are the building blocks that appear in almost every service, chosen so you can compare idioms across languages.
+The lessons (42 in Go, 45 in Python) are the building blocks that appear in almost every service, chosen so you can compare idioms across languages.
 
 | # | Lesson | Idea | Node.js version |
 |---|---|---|---|
@@ -44,6 +44,10 @@ The lessons (38 in Go, 41 in Python) are the building blocks that appear in almo
 | 36 | Graceful shutdown | in-flight tracking, drain deadline | [09.04](../lessons/09-reliability/04-graceful-shutdown/README.md) |
 | 37 | Migration runner | ordering, validation, stop on failure | [06.08](../lessons/06-databases/08-migrations/README.md) |
 | 38 | HTTP API handler | WSGI app (Python), `net/http` handler (Go), JSON errors | [04.06](../lessons/04-http/06-mini-framework/README.md) |
+| 42 | Vector search | cosine similarity, top-k, filters before ranking (Go: 39) | [13.01](../lessons/13-ai/01-vector-search/README.md) |
+| 43 | Text chunking | overlap, coverage, no pure-repeat tail (Go: 40) | [13.02](../lessons/13-ai/02-text-chunking/README.md) |
+| 44 | Tool-call loop | validated tool calls, step limits, untrusted model output (Go: 41) | [13.03](../lessons/13-ai/03-tool-call-loop/README.md) |
+| 45 | Eval harness | scorers, run comparison, release gate (Go: 42) | [13.04](../lessons/13-ai/04-eval-harness/README.md) |
 | 39 to 41 | SQL queries, transactions and indexes (Python only) | parameters, constraints, atomic transfers, `EXPLAIN` | [06.05](../lessons/06-databases/05-repository-and-injection/README.md), [06.06](../lessons/06-databases/06-transactions/README.md), [06.07](../lessons/06-databases/07-indexes-and-explain/README.md) |
 
 ## Python

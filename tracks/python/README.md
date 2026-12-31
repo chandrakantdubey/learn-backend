@@ -1,6 +1,6 @@
 # Python track
 
-41 lessons, `unittest` only, no dependencies. Needs Python 3.11+. Same workflow as the Node.js course: read the lesson README, edit `exercise.py`, run the tests until they pass, then read the reference solution.
+45 lessons, `unittest` only, no dependencies. Needs Python 3.11+. Same workflow as the Node.js course: read the lesson README, edit `exercise.py`, run the tests until they pass, then read the reference solution.
 
 ```bash
 npm run py -- list
@@ -8,7 +8,7 @@ npm run py -- check 01
 npm run py -- solution 01
 ```
 
-Lessons 39 to 41 (SQL with `sqlite3`) exist only in the Python track, because Go's standard library has no SQLite driver and this course uses no dependencies.
+Lessons 39 to 41 (SQL with `sqlite3`) exist only in the Python track, because Go's standard library has no SQLite driver and this course uses no dependencies. Lesson numbers differ between tracks after 38; the [overview](../README.md) maps them to topics.
 
 | # | Lesson | You edit |
 |---|---|---|
@@ -53,5 +53,9 @@ Lessons 39 to 41 (SQL with `sqlite3`) exist only in the Python track, because Go
 | 39 | [SQL queries with `sqlite3`](39-sql-queries/README.md) | `39-sql-queries/exercise.py` |
 | 40 | [SQL transactions: moving money safely](40-sql-transactions/README.md) | `40-sql-transactions/exercise.py` |
 | 41 | [SQL indexes and `EXPLAIN QUERY PLAN`](41-sql-indexes/README.md) | `41-sql-indexes/exercise.py` |
+| 42 | [Vector search](42-vector-search/README.md) | `42-vector-search/exercise.py` |
+| 43 | [Text chunking for retrieval](43-text-chunking/README.md) | `43-text-chunking/exercise.py` |
+| 44 | [Tool calls and the agent loop](44-tool-call-loop/README.md) | `44-tool-call-loop/exercise.py` |
+| 45 | [An evaluation harness](45-eval-harness/README.md) | `45-eval-harness/exercise.py` |
 
-The topics map to the Node.js lessons in the [track overview](../README.md).
+Other languages: [adding a language or framework](../../docs/adding-a-language.md).

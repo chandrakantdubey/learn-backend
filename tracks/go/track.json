@@ -1,0 +1,13 @@
+{
+  "name": "go",
+  "title": "Go",
+  "tool": "go",
+  "versionArgs": ["version"],
+  "shortcut": "go",
+  "edit": "exercise.go",
+  "solution": "solution.go.txt",
+  "files": ["README.md", "exercise.go", "solution.go.txt", "lesson_test.go"],
+  "mode": "swap",
+  "test": ["go", "test", "-race", "-count=1", "-timeout", "30s", "."],
+  "env": {}
+}
