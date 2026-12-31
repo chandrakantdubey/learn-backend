@@ -1,0 +1,40 @@
+# Study plan
+
+The course has 52 lessons in 10 modules and 16 projects. Plan on 1 to 3 hours per lesson. The table is a suggested 10-week pace for the lessons; take longer where the tests keep failing. A projects track follows.
+
+| Week | Module | Guide to read alongside | Goal |
+|---|---|---|---|
+| 1 | [01 JavaScript for backend](../lessons/01-javascript) and [02 Async](../lessons/02-async) | [Node runtime](../guides/node-runtime-guide.md) | Write code that handles hostile input, concurrency and cancellation |
+| 2 | [03 Node.js runtime](../lessons/03-node) | [Node runtime](../guides/node-runtime-guide.md) | Use config, files, streams, events and binary framing correctly |
+| 3 | [04 HTTP](../lessons/04-http) (01-04) | [HTTP server](../guides/node-http-server-guide.md), [HTTP contracts](../guides/http-and-api-contracts.md) | Read and write HTTP by hand; build a router and body parser |
+| 4 | [04 HTTP](../lessons/04-http) (05-07) | [Express](../guides/express-production-guide.md) | Build a mini framework; negotiate content and caching |
+| 5 | [05 API design](../lessons/05-api-design) | [HTTP contracts](../guides/http-and-api-contracts.md) | Validate, paginate, filter, make writes idempotent and rate limited |
+| 6 | [06 Databases](../lessons/06-databases) (01-05) | [Data and transactions](../guides/data-and-transactions.md) | Query, model with constraints, avoid SQL injection |
+| 7 | [06 Databases](../lessons/06-databases) (06-08) | [Data and transactions](../guides/data-and-transactions.md) | Transactions, indexes, migrations |
+| 8 | [07 Security](../lessons/07-security) | [Identity and authorization](../guides/identity-and-authorization.md) | Passwords, sessions, tokens, authorization, SSRF/CORS/CSRF defenses |
+| 9 | [08 Testing](../lessons/08-testing) and [09 Reliability](../lessons/09-reliability) | [Async work](../guides/async-work-and-messaging.md), [Testing and operations](../guides/testing-observability-operations.md) | Test for bugs, design for failure |
+| 10 | [10 Operations](../lessons/10-operations), then the [Reservation API](../projects/reservation-api/README.md) | [Testing and operations](../guides/testing-observability-operations.md) | Observe a service and ship your first project |
+
+## Projects track
+
+After the lessons, work through projects at your own pace. [docs/projects.md](projects.md) lists prerequisites and time estimates. A balanced route of about 12 weeks:
+
+| Weeks | Projects | What it adds |
+|---|---|---|
+| 11-12 | [redis-server](../projects/redis-server/README.md), [websocket-server](../projects/websocket-server/README.md) | incremental binary and text parsing over TCP |
+| 13-14 | [reverse-proxy](../projects/reverse-proxy/README.md), [dns-server](../projects/dns-server/README.md) | streaming, failure handling, UDP and binary formats |
+| 15-16 | [auth-service](../projects/auth-service/README.md) | the identity stack end to end |
+| 17-18 | [billing](../projects/billing/README.md), [cron-scheduler](../projects/cron-scheduler/README.md), [smtp-mail](../projects/smtp-mail/README.md) | money, time and email |
+| 19-20 | [kv-store](../projects/kv-store/README.md), [mini-git](../projects/mini-git/README.md), [search-engine](../projects/search-engine/README.md) | storage and retrieval |
+| 21-22 | [llm-client](../projects/llm-client/README.md), [order-book](../projects/order-book/README.md) | streaming APIs, financial correctness |
+| 23-24 | [interpreter](../projects/interpreter/README.md), [multiplayer-game](../projects/multiplayer-game/README.md) | language implementation and real-time systems |
+
+## Mastery check
+
+For any feature you build, you should be able to explain:
+
+- its contract: inputs, outputs, error cases;
+- where untrusted input is validated and where authorization is enforced;
+- how state changes safely under concurrency, retries and partial failure;
+- how you would test the failure paths;
+- what you would look at in production when it misbehaves.

@@ -8,7 +8,7 @@ This guide focuses on Node.js as a server runtime and on the low-level primitive
 
 ## Guide map
 
-Follow the [16-week learning plan](../curriculum/16-week-learning-plan.md) for a staged course path. Use this guide as a focused reference to Node's transport and runtime behavior.
+Follow the [study plan](../docs/study-plan.md) for a staged course path. Use this guide as a focused reference to Node's transport and runtime behavior.
 
 - **Runtime and scheduling:** [runtime model](#1-what-nodejs-is), [event loop](#6-event-loop-mental-model), [async concurrency](#14-sequential-vs-concurrent-async-work), [workers and processes](#17-worker-threads), [memory](#20-memory-model).
 - **I/O and networking:** [streams](#23-streams), [backpressure](#25-backpressure), [filesystem paths](#27-safe-filesystem-paths), [TCP](#28-tcp), [DNS](#30-dns).

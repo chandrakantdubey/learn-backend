@@ -73,4 +73,3 @@ Show the schema constraints, transaction boundary and one concurrency test or re
 - [PostgreSQL: transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html)
 - [PostgreSQL: explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html)
 - [PostgreSQL: `EXPLAIN`](https://www.postgresql.org/docs/current/using-explain.html)
-- [Full-stack engineering patterns](https://github.com/chandrakantdubey/learn-fullstack)

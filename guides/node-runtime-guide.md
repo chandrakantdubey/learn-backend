@@ -6,7 +6,7 @@
 
 ## Guide map
 
-Follow the [16-week learning plan](../curriculum/16-week-learning-plan.md) for a paced path. Use these links to jump to a system boundary in this long reference:
+Follow the [study plan](../docs/study-plan.md) for a paced path. Use these links to jump to a system boundary in this long reference:
 
 - **Runtime and scheduling:** [runtime model](#1-what-nodejs-actually-is), [V8](#2-v8-the-javascript-engine), [libuv](#4-libuv), [event loop phases](#8-event-loop-phases), [microtasks](#9-microtasks-and-promise-continuations), [blocking APIs](#11-blocking-vs-non-blocking-apis).
 - **Async work and errors:** [promises](#13-promises), [concurrent work](#15-sequential-vs-concurrent-work), [error propagation](#16-error-propagation), [cancellation](#52-abortcontroller-and-cancellation), [deadlines](#53-timeouts-and-deadlines).

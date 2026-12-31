@@ -1,0 +1,24 @@
+{
+  "name": "learn-backend",
+  "version": "1.0.0",
+  "description": "Hands-on backend engineering course: lessons with failing tests you make pass, deep-dive guides and capstone projects. Node.js, no dependencies.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "list": "node tools/cli.mjs list",
+    "check": "node tools/cli.mjs check",
+    "progress": "node tools/cli.mjs progress",
+    "solution": "node tools/cli.mjs solution",
+    "verify": "node tools/cli.mjs verify",
+    "projects": "node tools/cli.mjs projects",
+    "project": "node tools/cli.mjs project"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chandrakantdubey/learn-backend.git"
+  },
+  "license": "MIT"
+}

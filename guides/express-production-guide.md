@@ -6,7 +6,7 @@ Express.js is a small HTTP application framework for Node.js. The goal of this g
 
 ## Guide map
 
-Follow the [16-week learning plan](../curriculum/16-week-learning-plan.md) for a staged course path. Use this guide as a focused reference; the links below jump to its main boundaries.
+Follow the [study plan](../docs/study-plan.md) for a staged course path. Use this guide as a focused reference; the links below jump to its main boundaries.
 
 - **Request handling:** [mental model](#1-what-expressjs-is), [middleware](#4-middleware-in-depth), [routing](#5-routing), [layered architecture](#13-routers-and-layered-architecture).
 - **Contracts and failures:** [body parsing](#8-body-parsing), [runtime validation](#9-runtime-validation), [response contracts](#10-api-response-contracts), [error handling](#11-error-handling), [common production failures](#64-common-production-failures).
@@ -2317,6 +2317,6 @@ Every boundary has its own failure mode and security responsibility.
 
 ## Practice lab: inventory reservation route
 
-Use the [Inventory Reservation API capstone](../projects/01-inventory-reservation-api.md). Implement one reservation command across Express routing, request validation, server-side authorization, a database transaction, an idempotency key, stable errors and request-scoped telemetry. Keep business rules outside route handlers. Then inject a duplicate request, malformed body, unauthorized item ID, database timeout and client disconnect.
+Use the [Reservation API capstone](../projects/reservation-api/README.md). Implement one reservation command across Express routing, request validation, server-side authorization, a database transaction, an idempotency key, stable errors and request-scoped telemetry. Keep business rules outside route handlers. Then inject a duplicate request, malformed body, unauthorized item ID, database timeout and client disconnect.
 
 **Complete when:** the API contract predicts each result, inventory cannot be reserved twice or become negative under concurrent requests, retries do not duplicate the effect, errors do not expose internals, and a trace or structured log identifies each failure without logging credentials. Use the [official Express references](../docs/resources.md).

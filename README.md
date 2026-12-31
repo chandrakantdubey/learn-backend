@@ -1,42 +1,96 @@
-# Backend Engineering
+# Learn Backend
 
-An implementation-first curriculum for building services that remain correct under malformed input, concurrent work, dependency failure and production load.
+A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **52 lessons**, **16 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides and cheat sheets. No dependencies, no frameworks to install, no videos.
 
-## Audience and prerequisites
+```bash
+git clone https://github.com/chandrakantdubey/learn-backend.git
+cd learn-backend
+npm run list                 # all lessons
+npm run check -- 01.01       # run lesson 01.01's tests, then edit its exercise.mjs
+npm run progress             # see what you have completed
+npm run projects             # all projects
+npm run project -- redis-server
+```
 
-This path is for developers who know basic programming and want to build reliable HTTP services. Command-line experience is expected; prior framework or production-operations experience is not. Choose Express/Node.js or FastAPI/Python for a project, then use the other stack to compare trade-offs.
+Requires Node.js 22.13 or newer. See [getting started](docs/getting-started.md).
 
-## Learning path
+## How it works
 
-1. [Set up a local practice service](docs/environment-setup.md) with Express or FastAPI in an isolated practice workspace.
-2. [Language and runtime course](curriculum/16-week-learning-plan.md) — ordered 16-week progression and project milestones.
-3. [Backend guides](guides/README.md) — focused notes on HTTP contracts, data integrity, access control, async work, testing and operations.
-4. [Node.js runtime](guides/node-runtime-guide.md) and [raw HTTP server](guides/node-http-server-guide.md) — understand the platform below the framework.
-5. [Express production guide](guides/express-production-guide.md) — routing, middleware, errors and service boundaries.
-6. Build the [Inventory Reservation API capstone](projects/01-inventory-reservation-api.md) and document invariants, test evidence, failure behavior and operational decisions. Use the [fundamentals reference](guides/backend-fundamentals-reference.md) to choose a guide and companion repository.
+**Lessons** are short and focused. Each folder has a `README.md` (the concept and the rules), an `exercise.mjs` with TODOs, a `test.mjs` that grades it, and a `solution.mjs` to compare against. You implement the real thing, not a toy: a router, a JWT verifier, a token bucket, a transaction wrapper, a circuit breaker, a Prometheus exporter.
 
-## Core progression
+**Projects** are larger. Each has a README with the background (byte layouts, protocol rules, state machines), an exact contract, an acceptance suite, a `starter/` to edit and a `reference/` solution to read after you have tried.
 
-`HTTP → API contracts → runtime → persistence → transactions → identity and authorization → testing → async work → reliability → performance → operations`
+## Lessons
 
-Choose one primary stack for each project and use the second runtime to compare trade-offs. Framework fluency is not a substitute for understanding protocol semantics, data integrity, concurrency and failure handling.
+| # | Module | You build |
+|---|---|---|
+| [01](lessons/01-javascript) | JavaScript for backend | data reshaping helpers, an error model, safe JSON handling, memoization |
+| [02](lessons/02-async) | Async | timeouts, bounded concurrency, retry with backoff, cancellation, event loop prediction |
+| [03](lessons/03-node) | Node.js runtime | env config loader, atomic file writes, stream line parser, event emitter, TCP framing |
+| [04](lessons/04-http) | HTTP | request parser, raw server, router, body reader, middleware, a mini web framework, ETags and negotiation |
+| [05](lessons/05-api-design) | API design | validation, cursor pagination, safe filtering and sorting, idempotency keys, rate limiting, merge patch with optimistic locking |
+| [06](lessons/06-databases) | Databases (SQLite) | queries, joins, aggregation, constraints, repository layer and SQL injection, transactions, indexes and `EXPLAIN`, migrations |
+| [07](lessons/07-security) | Security | password hashing, cookies and sessions, JWT, authorization, SSRF and path traversal guards, CORS and CSRF, signed webhooks |
+| [08](lessons/08-testing) | Testing | mutation-style test writing, dependency injection and saga compensation |
+| [09](lessons/09-reliability) | Reliability | job queue with dead letters, circuit breaker, LRU cache with single-flight, graceful shutdown, outbox and inbox |
+| [10](lessons/10-operations) | Operations | structured logging with redaction, metrics, health checks |
 
-## Mastery check
+## Projects
 
-For every service feature, be able to explain its contract, validate untrusted input, enforce authorization server-side, persist state safely, test normal and failure paths, observe it in production, and defend its performance and security trade-offs.
+Details, prerequisites and time estimates are in [docs/projects.md](docs/projects.md).
 
-## Primary resources
+**Protocols from raw bytes**
 
-See [docs/resources.md](docs/resources.md) for official language, runtime, protocol, database, security and observability references.
+| Project | You build |
+|---|---|
+| [websocket-server](projects/websocket-server/README.md) | RFC 6455 handshake, frame codec, fragmentation, close handshake, a chat server |
+| [redis-server](projects/redis-server/README.md) | RESP parser and a Redis-compatible server with strings, lists, hashes and TTLs |
+| [dns-server](projects/dns-server/README.md) | DNS codec with name compression and an authoritative UDP server |
+| [smtp-mail](projects/smtp-mail/README.md) | MIME builder, a raw SMTP client and a retry queue |
+| [llm-client](projects/llm-client/README.md) | SSE parser, streaming chat client, tool-calling agent loop, structured output with repair |
+| [reverse-proxy](projects/reverse-proxy/README.md) | load-balancing proxy with health ejection, retries and streaming |
 
-## Repository policy
+**SaaS building blocks**
 
-This repository contains learning material and existing practice code. Use the executable labs and isolated lab directories for new experiments, avoid committing secrets or generated dependencies, and keep examples reproducible.
+| Project | You build |
+|---|---|
+| [auth-service](projects/auth-service/README.md) | sign-up, email verification, lockout, refresh-token rotation, password reset, TOTP 2FA, API keys, organizations and roles |
+| [billing](projects/billing/README.md) | subscriptions, trials, proration, account credit, dunning |
+| [reservation-api](projects/reservation-api/README.md) | oversell-proof, idempotent inventory API |
+| [cron-scheduler](projects/cron-scheduler/README.md) | cron parser, next-run calculation, overlap-safe scheduler |
 
-## Standalone Node.js backend course
+**Data systems**
 
-- [Backend Engineering Course](scrimba-backend/README.md) — 12 teaching modules, 617 original lessons and 29 supplemental Node.js lessons (646 total) with explanations, worked examples, deeper technical context, practice problems with solutions, and personal notes.
-- [Master lesson checklist](scrimba-backend/LESSONS.md) — track your mastery and personal notes.
-- [Project lab](scrimba-backend/projects/README.md) — 28 module-specific projects with reference examples, implementation milestones, acceptance tests, and extensions.
-- [Executable learning labs](scrimba-backend/labs/README.md) — runnable code for all modules, including a dependency-free Node.js toolbox, HTTP/SSE API and automated tests.
-- [Expanded Node.js track](scrimba-backend/modules/05-nodejs.md) — 75 lessons on runtime, built-in modules and general-purpose programming.
+| Project | You build |
+|---|---|
+| [kv-store](projects/kv-store/README.md) | append-only key-value database with checksums, crash recovery and compaction |
+| [mini-git](projects/mini-git/README.md) | content-addressable object store that real Git can read |
+| [search-engine](projects/search-engine/README.md) | inverted index, BM25 ranking, phrase and boolean queries, snippets |
+| [order-book](projects/order-book/README.md) | stock exchange matching engine, funds ledger, candlesticks |
+
+**Languages and games**
+
+| Project | You build |
+|---|---|
+| [interpreter](projects/interpreter/README.md) | a scripting language with closures and sandbox limits |
+| [multiplayer-game](projects/multiplayer-game/README.md) | authoritative, deterministic game server with snapshots and interest management |
+
+## Guides and cheat sheets
+
+- [Deep-dive guides](guides/README.md): [HTTP contracts](guides/http-and-api-contracts.md), [data and transactions](guides/data-and-transactions.md), [identity and authorization](guides/identity-and-authorization.md), [async work and messaging](guides/async-work-and-messaging.md), [testing and operations](guides/testing-observability-operations.md), and long references for the [Node.js runtime](guides/node-runtime-guide.md), the [raw HTTP server](guides/node-http-server-guide.md) and [Express in production](guides/express-production-guide.md).
+- Cheat sheets: [HTTP status codes](docs/cheatsheets/http-status-codes.md), [SQL](docs/cheatsheets/sql.md), [Node.js CLI](docs/cheatsheets/node-cli.md), [curl](docs/cheatsheets/curl.md), [bytes, TCP and UDP](docs/cheatsheets/tcp-udp-bytes.md).
+- [Study plan](docs/study-plan.md) with a suggested pace, and [resources](docs/resources.md) (RFCs, official documentation, free books).
+
+## Repository layout
+
+```text
+lessons/      52 lessons in 10 modules
+projects/     16 projects, each with starter, reference solution and acceptance tests
+guides/       deep-dive guides and Node.js references
+docs/         getting started, study plan, project index, cheat sheets, resources
+tools/        lesson and project runner, maintainer checks
+```
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). `npm run verify` checks that every lesson solution passes, every starter fails, every project reference passes its suite while its starter fails, and every relative Markdown link resolves. Released under the [MIT License](LICENSE).
