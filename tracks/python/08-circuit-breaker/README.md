@@ -1,0 +1,25 @@
+# Circuit breaker
+
+When a dependency is failing, more calls make things worse and every caller waits for a timeout. A circuit breaker fails fast for a while, then lets a probe through.
+
+States:
+
+- **closed**: calls pass through. Count consecutive failures. At `threshold` failures, open.
+- **open**: calls fail immediately with `CircuitOpenError`. After `reset_timeout` seconds, move to half-open.
+- **half_open**: allow one trial call. Success closes the circuit and resets the count. Failure re-opens it and restarts the timeout. While the trial is in flight, other calls fail fast.
+
+## Your task
+
+`CircuitBreaker(threshold, reset_timeout, now)` with:
+
+- `call(fn)`: run `fn()` under the rules above, returning its result or re-raising its exception.
+- `state` property: `"closed"`, `"open"` or `"half_open"`. The transition from open to half-open is time-based, so reading `state` after the timeout reports `"half_open"`.
+- A success in the closed state resets the failure count.
+
+## Run
+
+```bash
+npm run py -- check 08
+```
+
+Background: [JavaScript version](../../../lessons/09-reliability/02-circuit-breaker/README.md), [resilience patterns](../../../guides/resilience-patterns.md).

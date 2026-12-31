@@ -1,0 +1,50 @@
+package lesson
+
+import (
+	"errors"
+	"sync"
+)
+
+var ErrKeyConflict = errors.New("idempotency key reused with a different request")
+
+type stored struct {
+	fingerprint string
+	result      any
+}
+
+type Executor struct {
+	mu      sync.Mutex
+	results map[string]stored
+	locks   map[string]*sync.Mutex
+}
+
+func NewExecutor() *Executor {
+	return &Executor{results: map[string]stored{}, locks: map[string]*sync.Mutex{}}
+}
+
+func (e *Executor) Execute(key, fingerprint string, fn func() (any, error)) (any, error) {
+	e.mu.Lock()
+	lock, ok := e.locks[key]
+	if !ok {
+		lock = &sync.Mutex{}
+		e.locks[key] = lock
+	}
+	e.mu.Unlock()
+
+	lock.Lock()
+	defer lock.Unlock()
+	if s, ok := e.results[key]; ok {
+		if s.fingerprint != fingerprint {
+			return nil, ErrKeyConflict
+		}
+		return s.result, nil
+	}
+	result, err := fn()
+	if err != nil {
+		return nil, err
+	}
+	e.mu.Lock()
+	e.results[key] = stored{fingerprint, result}
+	e.mu.Unlock()
+	return result, nil
+}

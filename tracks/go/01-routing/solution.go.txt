@@ -1,0 +1,92 @@
+package lesson
+
+import (
+	"net/url"
+	"sort"
+	"strings"
+)
+
+type Result struct {
+	Status  int
+	Handler string
+	Params  map[string]string
+	Allow   []string
+}
+
+type route struct {
+	method   string
+	segments []string
+	handler  string
+}
+
+type Router struct {
+	routes []route
+}
+
+func NewRouter() *Router { return &Router{} }
+
+func segments(path string) []string {
+	if i := strings.IndexByte(path, '?'); i >= 0 {
+		path = path[:i]
+	}
+	var out []string
+	for _, s := range strings.Split(path, "/") {
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (r *Router) Add(method, pattern, handler string) {
+	r.routes = append(r.routes, route{strings.ToUpper(method), segments(pattern), handler})
+}
+
+func (r *Router) Resolve(method, path string) Result {
+	method = strings.ToUpper(method)
+	segs := segments(path)
+	allowed := map[string]bool{}
+	best := -1
+	var result Result
+	for _, rt := range r.routes {
+		if len(rt.segments) != len(segs) {
+			continue
+		}
+		params := map[string]string{}
+		literals, ok := 0, true
+		for i, want := range rt.segments {
+			got, err := url.PathUnescape(segs[i])
+			if err != nil {
+				got = segs[i]
+			}
+			if strings.HasPrefix(want, ":") {
+				params[want[1:]] = got
+			} else if got == want {
+				literals++
+			} else {
+				ok = false
+				break
+			}
+		}
+		if !ok {
+			continue
+		}
+		allowed[rt.method] = true
+		if rt.method == method && literals > best {
+			best = literals
+			result = Result{Status: 200, Handler: rt.handler, Params: params}
+		}
+	}
+	if best >= 0 {
+		return result
+	}
+	if len(allowed) > 0 {
+		var allow []string
+		for m := range allowed {
+			allow = append(allow, m)
+		}
+		sort.Strings(allow)
+		return Result{Status: 405, Allow: allow}
+	}
+	return Result{Status: 404}
+}

@@ -1,6 +1,6 @@
 # Learn Backend
 
-A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons**, **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
+A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons** (plus 10 more each in **Python** and **Go**), **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
 
 ```bash
 git clone https://github.com/chandrakantdubey/learn-backend.git
@@ -12,7 +12,7 @@ npm run projects             # all projects
 npm run project -- redis-server
 ```
 
-Requires Node.js 22.13 or newer. See [getting started](docs/getting-started.md).
+Requires Node.js 22.13 or newer (Python 3.11+ and Go 1.22+ only for their tracks). See [getting started](docs/getting-started.md).
 
 ## How it works
 
@@ -36,6 +36,15 @@ Requires Node.js 22.13 or newer. See [getting started](docs/getting-started.md).
 | [10](lessons/10-operations) | Operations | structured logging with redaction, metrics, health checks |
 | [11](lessons/11-distributed) | Distributed systems | consistent hashing, Bloom filter, Lamport and vector clocks, CRDTs |
 | [12](lessons/12-performance) | Performance | latency percentiles and histograms, Little's law and queueing math |
+
+## Python and Go
+
+The core service building blocks are also available in [Python](tracks/python) and [Go](tracks/go), with the same tests-first workflow and standard library only: routing, validation, signed tokens, token bucket, LRU cache, retry with backoff, idempotency keys, circuit breaker, cursor pagination and bounded concurrency. See [tracks/README.md](tracks/README.md).
+
+```bash
+npm run py -- check 01   # Python 3.11+
+npm run go -- check 01   # Go 1.22+
+```
 
 ## Projects
 
@@ -90,6 +99,7 @@ Details, prerequisites and time estimates are in [docs/projects.md](docs/project
 
 ```text
 lessons/      58 lessons in 12 modules
+tracks/       Python and Go lesson tracks (10 lessons each)
 projects/     17 projects, each with starter, reference solution and acceptance tests
 guides/       18 deep-dive guides and Node.js references
 docs/         getting started, study plan, project index, cheat sheets,

@@ -17,6 +17,8 @@ The course has 58 lessons in 12 modules and 17 projects. Plan on 1 to 3 hours pe
 
 After week 10, continue with [11 Distributed systems](../lessons/11-distributed) and [12 Performance](../lessons/12-performance), reading [distributed systems](../guides/distributed-systems.md) and [performance engineering](../guides/performance-engineering.md) alongside. Then read the [architecture write-ups](architecture/README.md) and pick a [learning-resources](learning-resources/README.md) topic that matches what you are building.
 
+Prefer Python or Go? Do the [Python and Go tracks](../tracks/README.md) after weeks 1 to 5: they reuse the same ideas, so you can compare how each language models errors, time and concurrency.
+
 ## Projects track
 
 After the lessons, work through projects at your own pace. [docs/projects.md](projects.md) lists prerequisites and time estimates. A balanced route of about 12 weeks:

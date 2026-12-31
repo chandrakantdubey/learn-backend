@@ -1,0 +1,71 @@
+package lesson
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"strings"
+)
+
+type TokenError struct {
+	Reason string
+}
+
+func (e *TokenError) Error() string { return "token: " + e.Reason }
+
+var enc = base64.RawURLEncoding
+
+func mac(secret, input string) []byte {
+	h := hmac.New(sha256.New, []byte(secret))
+	h.Write([]byte(input))
+	return h.Sum(nil)
+}
+
+func Sign(payload map[string]any, secret string, now, ttl int64) (string, error) {
+	claims := make(map[string]any, len(payload)+1)
+	for k, v := range payload {
+		claims[k] = v
+	}
+	claims["exp"] = now + ttl
+	header, err := json.Marshal(map[string]string{"alg": "HS256", "typ": "JWT"})
+	if err != nil {
+		return "", err
+	}
+	body, err := json.Marshal(claims)
+	if err != nil {
+		return "", err
+	}
+	signing := enc.EncodeToString(header) + "." + enc.EncodeToString(body)
+	return signing + "." + enc.EncodeToString(mac(secret, signing)), nil
+}
+
+func Verify(token, secret string, now int64) (map[string]any, error) {
+	malformed := &TokenError{"malformed"}
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return nil, malformed
+	}
+	rawHeader, err1 := enc.DecodeString(parts[0])
+	rawBody, err2 := enc.DecodeString(parts[1])
+	sig, err3 := enc.DecodeString(parts[2])
+	if err1 != nil || err2 != nil || err3 != nil {
+		return nil, malformed
+	}
+	var header map[string]any
+	var body map[string]any
+	if json.Unmarshal(rawHeader, &header) != nil || json.Unmarshal(rawBody, &body) != nil {
+		return nil, malformed
+	}
+	if header["alg"] != "HS256" {
+		return nil, malformed
+	}
+	if !hmac.Equal(sig, mac(secret, parts[0]+"."+parts[1])) {
+		return nil, &TokenError{"bad_signature"}
+	}
+	exp, _ := body["exp"].(float64)
+	if float64(now) >= exp {
+		return nil, &TokenError{"expired"}
+	}
+	return body, nil
+}

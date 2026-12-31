@@ -31,7 +31,8 @@ function walk(dir, files = []) {
 }
 
 const INCLUDED = (f) => f === 'README.md' || f === 'CONTRIBUTING.md' || f.startsWith('docs/') || f.startsWith('guides/')
-  || (f.startsWith('lessons/') && f.endsWith('/README.md')) || (f.startsWith('projects/') && f.endsWith('/README.md'));
+  || (f.startsWith('lessons/') && f.endsWith('/README.md')) || (f.startsWith('projects/') && f.endsWith('/README.md'))
+  || f === 'tracks/README.md' || (f.startsWith('tracks/') && f.endsWith('/README.md'));
 
 function outPathFor(src) {
   if (src === 'README.md') return 'index.html';
@@ -43,6 +44,7 @@ function sectionOf(src) {
   if (src === 'README.md') return 'Home';
   if (src.startsWith('lessons/')) return 'Lessons';
   if (src.startsWith('projects/')) return 'Projects';
+  if (src.startsWith('tracks/')) return 'Python and Go';
   if (src.startsWith('docs/architecture/')) return 'Architecture';
   if (src.startsWith('docs/learning-resources/') || src === 'docs/resources.md') return 'Learning resources';
   if (src.startsWith('docs/cheatsheets/')) return 'Cheat sheets';
@@ -136,6 +138,8 @@ function navHtml(current) {
   html += projects.map((p) => link(p, p.name)).join('');
   html += '</ul>';
 
+  const tracks = pages.filter((p) => p.section === 'Python and Go');
+  html += group('Python and Go', tracks.sort((a, b) => a.src.localeCompare(b.src)).map((p) => link(p, p.src === 'tracks/README.md' ? 'Overview' : p.title)));
   const arch = pages.filter((p) => p.section === 'Architecture');
   const guides = pages.filter((p) => p.section === 'Guides');
   const learn = pages.filter((p) => p.section === 'Learning resources');

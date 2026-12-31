@@ -13,3 +13,6 @@ coverage/
 # local agent notes
 .kiro/
 _site/
+__pycache__/
+*.pyc
+tracks/go/.tmp-*/

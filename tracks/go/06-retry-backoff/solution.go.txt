@@ -1,0 +1,25 @@
+package lesson
+
+import "time"
+
+func Retry(fn func() error, attempts int, base, max time.Duration,
+	sleep func(time.Duration), rnd func() float64, retryable func(error) bool) error {
+	var err error
+	for n := 0; n < attempts; n++ {
+		if err = fn(); err == nil {
+			return nil
+		}
+		if !retryable(err) {
+			return err
+		}
+		if n == attempts-1 {
+			break
+		}
+		ceiling := base << n
+		if ceiling > max || ceiling <= 0 {
+			ceiling = max
+		}
+		sleep(time.Duration(rnd() * float64(ceiling)))
+	}
+	return err
+}

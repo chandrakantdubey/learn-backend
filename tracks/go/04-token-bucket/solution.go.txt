@@ -1,0 +1,40 @@
+package lesson
+
+import "math"
+
+type TokenBucket struct {
+	capacity, rate, tokens, last float64
+	now                          func() float64
+}
+
+func NewTokenBucket(capacity, refillPerSec float64, now func() float64) *TokenBucket {
+	return &TokenBucket{capacity: capacity, rate: refillPerSec, tokens: capacity, last: now(), now: now}
+}
+
+func (b *TokenBucket) refill() {
+	t := b.now()
+	if elapsed := t - b.last; elapsed > 0 {
+		b.tokens = math.Min(b.capacity, b.tokens+elapsed*b.rate)
+	}
+	b.last = t
+}
+
+func (b *TokenBucket) Allow(cost float64) bool {
+	b.refill()
+	if cost > b.tokens {
+		return false
+	}
+	b.tokens -= cost
+	return true
+}
+
+func (b *TokenBucket) RetryAfter(cost float64) float64 {
+	b.refill()
+	if cost > b.capacity {
+		return math.Inf(1)
+	}
+	if cost <= b.tokens {
+		return 0
+	}
+	return (cost - b.tokens) / b.rate
+}

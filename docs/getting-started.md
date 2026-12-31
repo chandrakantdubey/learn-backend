@@ -3,6 +3,7 @@
 ## Requirements
 
 - **Node.js 22.13 or newer** (`node --version`). The course uses only built-in modules (`node:test`, `node:http`, `node:sqlite`, `node:crypto`). There is nothing to `npm install`.
+- **Python 3.11+** and **Go 1.22+**, only if you work through the [Python and Go tracks](../tracks/README.md). `npm run verify` skips a track whose toolchain is missing.
 - A terminal and a code editor.
 - Familiarity with JavaScript basics (functions, arrays, objects, `async`/`await`) and the command line.
 

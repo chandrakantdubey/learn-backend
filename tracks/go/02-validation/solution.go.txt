@@ -1,0 +1,82 @@
+package lesson
+
+import (
+	"strings"
+	"unicode/utf8"
+)
+
+type Rule struct {
+	Type      string
+	Required  bool
+	Default   any
+	Min, Max  *int
+	MinLength *int
+	MaxLength *int
+}
+
+type Outcome struct {
+	OK     bool
+	Value  map[string]any
+	Errors map[string]string
+}
+
+func Validate(schema map[string]Rule, data map[string]any) Outcome {
+	value := map[string]any{}
+	errs := map[string]string{}
+	for field, rule := range schema {
+		v, present := data[field]
+		if !present || v == nil {
+			if rule.Default != nil {
+				value[field] = rule.Default
+			} else if rule.Required {
+				errs[field] = "required"
+			}
+			continue
+		}
+		switch rule.Type {
+		case "string":
+			s, ok := v.(string)
+			if !ok {
+				errs[field] = "type"
+				continue
+			}
+			s = strings.TrimSpace(s)
+			n := utf8.RuneCountInString(s)
+			if rule.MinLength != nil && n < *rule.MinLength {
+				errs[field] = "min_length"
+				continue
+			}
+			if rule.MaxLength != nil && n > *rule.MaxLength {
+				errs[field] = "max_length"
+				continue
+			}
+			value[field] = s
+		case "int":
+			n, ok := v.(int)
+			if !ok {
+				errs[field] = "type"
+				continue
+			}
+			if rule.Min != nil && n < *rule.Min {
+				errs[field] = "min"
+				continue
+			}
+			if rule.Max != nil && n > *rule.Max {
+				errs[field] = "max"
+				continue
+			}
+			value[field] = n
+		case "bool":
+			b, ok := v.(bool)
+			if !ok {
+				errs[field] = "type"
+				continue
+			}
+			value[field] = b
+		}
+	}
+	if len(errs) > 0 {
+		return Outcome{OK: false, Value: map[string]any{}, Errors: errs}
+	}
+	return Outcome{OK: true, Value: value, Errors: map[string]string{}}
+}

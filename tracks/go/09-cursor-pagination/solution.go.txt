@@ -1,0 +1,63 @@
+package lesson
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+)
+
+var ErrInvalidCursor = errors.New("invalid cursor")
+
+type Item struct{ ID int }
+
+type Page struct {
+	Items      []Item
+	NextCursor string
+}
+
+func EncodeCursor(id int) string {
+	raw, _ := json.Marshal(map[string]int{"id": id})
+	return base64.RawURLEncoding.EncodeToString(raw)
+}
+
+func DecodeCursor(cursor string) (int, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(cursor)
+	if err != nil {
+		return 0, ErrInvalidCursor
+	}
+	var body struct {
+		ID *int `json:"id"`
+	}
+	if json.Unmarshal(raw, &body) != nil || body.ID == nil {
+		return 0, ErrInvalidCursor
+	}
+	return *body.ID, nil
+}
+
+func Paginate(items []Item, limit int, cursor string) (Page, error) {
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	after, hasCursor := 0, cursor != ""
+	if hasCursor {
+		id, err := DecodeCursor(cursor)
+		if err != nil {
+			return Page{}, err
+		}
+		after = id
+	}
+	rest := []Item{}
+	for _, it := range items {
+		if !hasCursor || it.ID > after {
+			rest = append(rest, it)
+		}
+	}
+	if len(rest) <= limit {
+		return Page{Items: rest}, nil
+	}
+	page := rest[:limit]
+	return Page{Items: page, NextCursor: EncodeCursor(page[len(page)-1].ID)}, nil
+}
