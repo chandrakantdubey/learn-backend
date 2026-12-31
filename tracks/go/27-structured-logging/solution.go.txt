@@ -1,0 +1,96 @@
+package lesson
+
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+var sensitive = map[string]bool{
+	"password": true, "passwd": true, "secret": true, "token": true, "accesstoken": true,
+	"refreshtoken": true, "apikey": true, "authorization": true, "cookie": true,
+	"setcookie": true, "creditcard": true,
+}
+
+var levels = map[string]int{"debug": 10, "info": 20, "warn": 30, "error": 40}
+var bearer = regexp.MustCompile(`Bearer\s+\S+`)
+
+func Redact(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, item := range x {
+			norm := strings.ReplaceAll(strings.ReplaceAll(strings.ToLower(k), "-", ""), "_", "")
+			if sensitive[norm] {
+				out[k] = "[REDACTED]"
+			} else {
+				out[k] = Redact(item)
+			}
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, item := range x {
+			out[i] = Redact(item)
+		}
+		return out
+	case string:
+		return bearer.ReplaceAllString(x, "Bearer [REDACTED]")
+	}
+	return v
+}
+
+type Logger struct {
+	write func(string)
+	now   func() int64
+	level string
+	base  map[string]any
+}
+
+func NewLogger(write func(string), now func() int64, level string, base map[string]any) (*Logger, error) {
+	if _, ok := levels[level]; !ok {
+		return nil, fmt.Errorf("unknown level %q", level)
+	}
+	b := map[string]any{}
+	for k, v := range base {
+		b[k] = v
+	}
+	return &Logger{write, now, level, b}, nil
+}
+
+func (l *Logger) Log(level, msg string, fields map[string]any) error {
+	rank, ok := levels[level]
+	if !ok {
+		return fmt.Errorf("unknown level %q", level)
+	}
+	if rank < levels[l.level] {
+		return nil
+	}
+	merged := map[string]any{}
+	for k, v := range l.base {
+		merged[k] = v
+	}
+	for k, v := range fields {
+		merged[k] = v
+	}
+	record := Redact(merged).(map[string]any)
+	record["ts"], record["level"], record["msg"] = l.now(), level, Redact(msg)
+	line, err := json.Marshal(record)
+	if err != nil {
+		return err
+	}
+	l.write(string(line))
+	return nil
+}
+
+func (l *Logger) Child(fields map[string]any) *Logger {
+	b := map[string]any{}
+	for k, v := range l.base {
+		b[k] = v
+	}
+	for k, v := range fields {
+		b[k] = v
+	}
+	return &Logger{l.write, l.now, l.level, b}
+}

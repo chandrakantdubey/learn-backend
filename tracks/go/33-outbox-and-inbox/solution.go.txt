@@ -1,0 +1,96 @@
+package lesson
+
+type Event struct {
+	ID      int
+	Topic   string
+	Payload any
+}
+
+type pendingEvent struct {
+	topic   string
+	payload any
+}
+
+type Tx struct {
+	sets   map[string]any
+	events []pendingEvent
+}
+
+func (tx *Tx) Set(key string, value any) { tx.sets[key] = value }
+
+func (tx *Tx) Emit(topic string, payload any) {
+	tx.events = append(tx.events, pendingEvent{topic, payload})
+}
+
+type row struct {
+	Event
+	sent bool
+}
+
+type Store struct {
+	data   map[string]any
+	outbox []*row
+	nextID int
+}
+
+func NewStore() *Store { return &Store{data: map[string]any{}, nextID: 1} }
+
+func (s *Store) Transaction(fn func(tx *Tx) error) error {
+	tx := &Tx{sets: map[string]any{}}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	for k, v := range tx.sets {
+		s.data[k] = v
+	}
+	for _, e := range tx.events {
+		s.outbox = append(s.outbox, &row{Event: Event{s.nextID, e.topic, e.payload}})
+		s.nextID++
+	}
+	return nil
+}
+
+func (s *Store) Get(key string) (any, bool) {
+	v, ok := s.data[key]
+	return v, ok
+}
+
+func (s *Store) Relay(publish func(Event) error) (int, error) {
+	sent := 0
+	for _, r := range s.outbox {
+		if r.sent {
+			continue
+		}
+		if err := publish(r.Event); err != nil {
+			return sent, err
+		}
+		r.sent = true
+		sent++
+	}
+	return sent, nil
+}
+
+func (s *Store) Pending() int {
+	n := 0
+	for _, r := range s.outbox {
+		if !r.sent {
+			n++
+		}
+	}
+	return n
+}
+
+type Inbox struct{ seen map[string]bool }
+
+func NewInbox() *Inbox { return &Inbox{seen: map[string]bool{}} }
+
+func (in *Inbox) Process(id string, handler func() error) (bool, error) {
+	if in.seen[id] {
+		return false, nil
+	}
+	if err := handler(); err != nil {
+		return false, err
+	}
+	in.seen[id] = true
+	return true, nil
+}

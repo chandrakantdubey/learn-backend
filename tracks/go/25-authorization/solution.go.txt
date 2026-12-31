@@ -1,0 +1,39 @@
+package lesson
+
+type User struct {
+	ID, Role, Org string
+}
+
+type Resource struct {
+	Owner, Org string
+}
+
+func Decide(user *User, action string, res Resource) string {
+	if user == nil {
+		return "unauthenticated"
+	}
+	if user.Org != res.Org {
+		return "not_found"
+	}
+	switch user.Role {
+	case "admin":
+		switch action {
+		case "read", "create", "update", "delete":
+			return "allow"
+		}
+	case "member":
+		switch action {
+		case "read", "create":
+			return "allow"
+		case "update", "delete":
+			if res.Owner == user.ID {
+				return "allow"
+			}
+		}
+	case "viewer":
+		if action == "read" {
+			return "allow"
+		}
+	}
+	return "forbidden"
+}

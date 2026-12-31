@@ -1,0 +1,20 @@
+# ETags and conditional requests
+
+Clients can ask "send the body only if it changed". The server labels each version with an **ETag**. The client repeats it in `If-None-Match`, and a match gets `304 Not Modified` with no body, saving bandwidth. `If-Modified-Since` does the same with a date.
+
+## Your task
+
+- `MakeETag(body []byte) string` returns a strong ETag: a double-quoted string of the first 16 hex characters of the SHA-256 of the body, like `"3a7bd3e2360a3d29"`.
+- `FormatHTTPDate(unix int64) string` returns an HTTP date such as `Sun, 06 Nov 1994 08:49:37 GMT` (`http.TimeFormat` in UTC).
+- `ConditionalStatus(headers map[string]string, etag string, lastModified int64) int` returns `304` or `200`. `headers` has lower-case names, `lastModified` is Unix seconds.
+  - If `if-none-match` is present, decide only from it (ignore `if-modified-since`): `304` when it is `*` or when any comma-separated entry equals `etag` after removing a leading `W/` from both sides (weak comparison), otherwise `200`.
+  - Otherwise, if `if-modified-since` parses as an HTTP date (`http.ParseTime`) and `lastModified <=` that date, return `304`. An unparseable date gives `200`.
+  - With neither header, return `200`.
+
+## Run
+
+```bash
+npm run go -- check 22
+```
+
+Background: [JavaScript version](../../../lessons/04-http/07-negotiation-and-caching/README.md), [HTTP and API contracts](../../../guides/http-and-api-contracts.md).

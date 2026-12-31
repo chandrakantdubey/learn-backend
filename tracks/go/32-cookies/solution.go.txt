@@ -1,0 +1,111 @@
+package lesson
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+)
+
+var ErrInvalidCookie = errors.New("invalid cookie")
+
+type CookieOptions struct {
+	MaxAge   *int
+	Path     string
+	Domain   string
+	Secure   bool
+	HTTPOnly bool
+	SameSite string
+}
+
+func ParseCookieHeader(header string) map[string]string {
+	cookies := map[string]string{}
+	for _, pair := range strings.Split(header, ";") {
+		name, value, ok := strings.Cut(strings.TrimSpace(pair), "=")
+		name = strings.TrimSpace(name)
+		if _, dup := cookies[name]; !ok || name == "" || dup {
+			continue
+		}
+		value = strings.TrimSpace(value)
+		if len(value) >= 2 && value[0] == '"' && value[len(value)-1] == '"' {
+			value = value[1 : len(value)-1]
+		}
+		if decoded, err := url.PathUnescape(value); err == nil {
+			value = decoded
+		}
+		cookies[name] = value
+	}
+	return cookies
+}
+
+func validName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, c := range []byte(name) {
+		switch {
+		case c >= '0' && c <= '9', c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z':
+		case strings.IndexByte("!#$%&'*+-.^_`|~", c) >= 0:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func badAttr(s string) bool {
+	for _, c := range []byte(s) {
+		if c == ';' || c < 0x20 || c == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+func encode(value string) string {
+	var b strings.Builder
+	for _, c := range []byte(value) {
+		switch {
+		case c >= '0' && c <= '9', c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c == '-', c == '.', c == '_', c == '~':
+			b.WriteByte(c)
+		default:
+			fmt.Fprintf(&b, "%%%02X", c)
+		}
+	}
+	return b.String()
+}
+
+func SerializeSetCookie(name, value string, o CookieOptions) (string, error) {
+	if !validName(name) || badAttr(o.Path) || badAttr(o.Domain) {
+		return "", ErrInvalidCookie
+	}
+	switch o.SameSite {
+	case "", "Strict", "Lax":
+	case "None":
+		if !o.Secure {
+			return "", ErrInvalidCookie
+		}
+	default:
+		return "", ErrInvalidCookie
+	}
+	parts := []string{name + "=" + encode(value)}
+	if o.MaxAge != nil {
+		parts = append(parts, fmt.Sprintf("Max-Age=%d", *o.MaxAge))
+	}
+	if o.Path != "" {
+		parts = append(parts, "Path="+o.Path)
+	}
+	if o.Domain != "" {
+		parts = append(parts, "Domain="+o.Domain)
+	}
+	if o.Secure {
+		parts = append(parts, "Secure")
+	}
+	if o.HTTPOnly {
+		parts = append(parts, "HttpOnly")
+	}
+	if o.SameSite != "" {
+		parts = append(parts, "SameSite="+o.SameSite)
+	}
+	return strings.Join(parts, "; "), nil
+}

@@ -1,0 +1,77 @@
+package lesson
+
+import (
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+const prefix = "pbkdf2_sha256"
+
+func PBKDF2(password, salt []byte, iterations, dkLen int) []byte {
+	out := make([]byte, 0, dkLen+32)
+	for index := uint32(1); len(out) < dkLen; index++ {
+		mac := hmac.New(sha256.New, password)
+		mac.Write(salt)
+		var counter [4]byte
+		binary.BigEndian.PutUint32(counter[:], index)
+		mac.Write(counter[:])
+		u := mac.Sum(nil)
+		t := append([]byte{}, u...)
+		for i := 1; i < iterations; i++ {
+			mac = hmac.New(sha256.New, password)
+			mac.Write(u)
+			u = mac.Sum(nil)
+			for j := range t {
+				t[j] ^= u[j]
+			}
+		}
+		out = append(out, t...)
+	}
+	return out[:dkLen]
+}
+
+func HashPassword(password string, salt []byte, iterations int) string {
+	if salt == nil {
+		salt = make([]byte, 16)
+		rand.Read(salt)
+	}
+	digest := PBKDF2([]byte(password), salt, iterations, 32)
+	return fmt.Sprintf("%s$%d$%s$%s", prefix, iterations,
+		base64.StdEncoding.EncodeToString(salt), base64.StdEncoding.EncodeToString(digest))
+}
+
+func parse(encoded string) (iterations int, salt, digest []byte, ok bool) {
+	parts := strings.Split(encoded, "$")
+	if len(parts) != 4 || parts[0] != prefix {
+		return
+	}
+	n, err := strconv.Atoi(parts[1])
+	if err != nil || n < 1 {
+		return
+	}
+	salt, err1 := base64.StdEncoding.DecodeString(parts[2])
+	digest, err2 := base64.StdEncoding.DecodeString(parts[3])
+	if err1 != nil || err2 != nil {
+		return
+	}
+	return n, salt, digest, true
+}
+
+func VerifyPassword(password, encoded string) bool {
+	iterations, salt, expected, ok := parse(encoded)
+	if !ok {
+		return false
+	}
+	return hmac.Equal(PBKDF2([]byte(password), salt, iterations, len(expected)), expected)
+}
+
+func NeedsRehash(encoded string, minIterations int) bool {
+	iterations, _, _, ok := parse(encoded)
+	return !ok || iterations < minIterations
+}

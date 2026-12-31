@@ -1,0 +1,46 @@
+package lesson
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
+	"strings"
+	"time"
+)
+
+func MakeETag(body []byte) string {
+	sum := sha256.Sum256(body)
+	return `"` + hex.EncodeToString(sum[:])[:16] + `"`
+}
+
+func FormatHTTPDate(unix int64) string {
+	return time.Unix(unix, 0).UTC().Format(http.TimeFormat)
+}
+
+func stripWeak(tag string) string {
+	return strings.TrimPrefix(strings.TrimSpace(tag), "W/")
+}
+
+func ConditionalStatus(headers map[string]string, etag string, lastModified int64) int {
+	if inm, ok := headers["if-none-match"]; ok {
+		if strings.TrimSpace(inm) == "*" {
+			return 304
+		}
+		for _, tag := range strings.Split(inm, ",") {
+			if stripWeak(tag) == stripWeak(etag) {
+				return 304
+			}
+		}
+		return 200
+	}
+	if ims, ok := headers["if-modified-since"]; ok {
+		since, err := http.ParseTime(ims)
+		if err != nil {
+			return 200
+		}
+		if lastModified <= since.Unix() {
+			return 304
+		}
+	}
+	return 200
+}

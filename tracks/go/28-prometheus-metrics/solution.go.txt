@@ -1,0 +1,191 @@
+package lesson
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
+func escape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`).Replace(s)
+}
+
+type label struct{ k, v string }
+
+func pairs(labels map[string]string) []label {
+	out := make([]label, 0, len(labels))
+	for k, v := range labels {
+		out = append(out, label{k, v})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].k < out[j].k })
+	return out
+}
+
+func text(ls []label) string {
+	if len(ls) == 0 {
+		return ""
+	}
+	parts := make([]string, len(ls))
+	for i, l := range ls {
+		parts[i] = fmt.Sprintf(`%s="%s"`, l.k, escape(l.v))
+	}
+	return "{" + strings.Join(parts, ",") + "}"
+}
+
+type rendered interface {
+	header() []string
+	lines() []string
+}
+
+type base struct{ name, help, kind string }
+
+func (b base) header() []string {
+	return []string{"# HELP " + b.name + " " + b.help, "# TYPE " + b.name + " " + b.kind}
+}
+
+type series struct {
+	labels []label
+	value  float64
+}
+
+type Counter struct {
+	base
+	s map[string]*series
+}
+type Gauge struct {
+	base
+	s map[string]*series
+}
+
+func get(m map[string]*series, labels map[string]string) *series {
+	ls := pairs(labels)
+	key := text(ls)
+	if m[key] == nil {
+		m[key] = &series{labels: ls}
+	}
+	return m[key]
+}
+
+func seriesLines(name string, m map[string]*series) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := []string{}
+	for _, k := range keys {
+		out = append(out, name+k+" "+num(m[k].value))
+	}
+	return out
+}
+
+func (c *Counter) lines() []string { return seriesLines(c.name, c.s) }
+func (g *Gauge) lines() []string   { return seriesLines(g.name, g.s) }
+
+func (c *Counter) Inc(amount float64, labels map[string]string) error {
+	if amount < 0 {
+		return errors.New("counters cannot decrease")
+	}
+	get(c.s, labels).value += amount
+	return nil
+}
+
+func (g *Gauge) Set(v float64, labels map[string]string)     { get(g.s, labels).value = v }
+func (g *Gauge) Add(delta float64, labels map[string]string) { get(g.s, labels).value += delta }
+
+type hseries struct {
+	labels []label
+	counts []int
+	sum    float64
+	count  int
+}
+
+type Histogram struct {
+	base
+	buckets []float64
+	s       map[string]*hseries
+}
+
+func (h *Histogram) Observe(v float64, labels map[string]string) {
+	ls := pairs(labels)
+	key := text(ls)
+	s := h.s[key]
+	if s == nil {
+		s = &hseries{labels: ls, counts: make([]int, len(h.buckets))}
+		h.s[key] = s
+	}
+	for i, bound := range h.buckets {
+		if v <= bound {
+			s.counts[i]++
+		}
+	}
+	s.sum += v
+	s.count++
+}
+
+func (h *Histogram) lines() []string {
+	keys := make([]string, 0, len(h.s))
+	for k := range h.s {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := []string{}
+	for _, k := range keys {
+		s := h.s[k]
+		for i, bound := range h.buckets {
+			out = append(out, fmt.Sprintf("%s_bucket%s %d", h.name, text(append(append([]label{}, s.labels...), label{"le", num(bound)})), s.counts[i]))
+		}
+		out = append(out, fmt.Sprintf("%s_bucket%s %d", h.name, text(append(append([]label{}, s.labels...), label{"le", "+Inf"})), s.count))
+		out = append(out, fmt.Sprintf("%s_sum%s %s", h.name, k, num(s.sum)))
+		out = append(out, fmt.Sprintf("%s_count%s %d", h.name, k, s.count))
+	}
+	return out
+}
+
+type Registry struct{ metrics map[string]rendered }
+
+func NewRegistry() *Registry { return &Registry{metrics: map[string]rendered{}} }
+
+func (r *Registry) add(name string, m rendered) error {
+	if _, dup := r.metrics[name]; dup {
+		return fmt.Errorf("duplicate metric %s", name)
+	}
+	r.metrics[name] = m
+	return nil
+}
+
+func (r *Registry) Counter(name, help string) (*Counter, error) {
+	c := &Counter{base{name, help, "counter"}, map[string]*series{}}
+	return c, r.add(name, c)
+}
+
+func (r *Registry) Gauge(name, help string) (*Gauge, error) {
+	g := &Gauge{base{name, help, "gauge"}, map[string]*series{}}
+	return g, r.add(name, g)
+}
+
+func (r *Registry) Histogram(name, help string, buckets []float64) (*Histogram, error) {
+	h := &Histogram{base{name, help, "histogram"}, buckets, map[string]*hseries{}}
+	return h, r.add(name, h)
+}
+
+func (r *Registry) Render() string {
+	names := make([]string, 0, len(r.metrics))
+	for n := range r.metrics {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	var lines []string
+	for _, n := range names {
+		lines = append(lines, r.metrics[n].header()...)
+		lines = append(lines, r.metrics[n].lines()...)
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return strings.Join(lines, "\n") + "\n"
+}

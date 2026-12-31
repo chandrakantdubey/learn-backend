@@ -1,0 +1,29 @@
+package lesson
+
+import "errors"
+
+var ErrNextTwice = errors.New("next() called multiple times")
+
+type Ctx = map[string]any
+type Next func() error
+type Middleware func(ctx Ctx, next Next) error
+
+func Compose(middlewares []Middleware, final func(ctx Ctx) error) func(ctx Ctx) error {
+	return func(ctx Ctx) error {
+		var dispatch func(i int) error
+		dispatch = func(i int) error {
+			if i == len(middlewares) {
+				return final(ctx)
+			}
+			called := false
+			return middlewares[i](ctx, func() error {
+				if called {
+					return ErrNextTwice
+				}
+				called = true
+				return dispatch(i + 1)
+			})
+		}
+		return dispatch(0)
+	}
+}

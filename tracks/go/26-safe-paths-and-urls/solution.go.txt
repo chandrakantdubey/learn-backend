@@ -1,0 +1,83 @@
+package lesson
+
+import (
+	"errors"
+	"net/netip"
+	"net/url"
+	"path"
+	"strings"
+)
+
+var ErrUnsafePath = errors.New("unsafe path")
+
+type UnsafeURLError struct {
+	Reason string
+}
+
+func (e *UnsafeURLError) Error() string { return "unsafe url: " + e.Reason }
+
+func SafeJoin(base, userPath string) (string, error) {
+	if strings.ContainsRune(userPath, 0) {
+		return "", ErrUnsafePath
+	}
+	cleaned := strings.ReplaceAll(userPath, "\\", "/")
+	if strings.HasPrefix(cleaned, "/") {
+		return "", ErrUnsafePath
+	}
+	cleaned = path.Clean(cleaned)
+	if cleaned == ".." || strings.HasPrefix(cleaned, "../") {
+		return "", ErrUnsafePath
+	}
+	base = path.Clean(base)
+	if cleaned == "." {
+		return base, nil
+	}
+	return path.Join(base, cleaned), nil
+}
+
+func CheckURL(rawURL string, allowedHosts []string) error {
+	bad := func(reason string) error { return &UnsafeURLError{reason} }
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Hostname() == "" {
+		return bad("malformed")
+	}
+	if p := u.Port(); p != "" {
+		n := 0
+		for _, c := range p {
+			if c < '0' || c > '9' {
+				return bad("malformed")
+			}
+			n = n*10 + int(c-'0')
+			if n > 65535 {
+				return bad("malformed")
+			}
+		}
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return bad("scheme")
+	}
+	if u.User != nil {
+		return bad("userinfo")
+	}
+	host := strings.ToLower(u.Hostname())
+	if allowedHosts != nil {
+		found := false
+		for _, h := range allowedHosts {
+			if strings.ToLower(h) == host {
+				found = true
+			}
+		}
+		if !found {
+			return bad("host_not_allowed")
+		}
+	}
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return bad("private_address")
+	}
+	if ip, err := netip.ParseAddr(host); err == nil {
+		if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() {
+			return bad("private_address")
+		}
+	}
+	return nil
+}

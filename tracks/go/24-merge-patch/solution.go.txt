@@ -1,0 +1,60 @@
+package lesson
+
+import "errors"
+
+var (
+	ErrVersionConflict = errors.New("version conflict")
+	ErrNotObject       = errors.New("patch must be an object")
+)
+
+type Resource struct {
+	Version int
+	Data    map[string]any
+}
+
+func clone(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, val := range x {
+			out[k] = clone(val)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, val := range x {
+			out[i] = clone(val)
+		}
+		return out
+	}
+	return v
+}
+
+func MergePatch(target, patch any) any {
+	p, ok := patch.(map[string]any)
+	if !ok {
+		return clone(patch)
+	}
+	result := map[string]any{}
+	if t, ok := target.(map[string]any); ok {
+		result = clone(t).(map[string]any)
+	}
+	for key, value := range p {
+		if value == nil {
+			delete(result, key)
+		} else {
+			result[key] = MergePatch(result[key], value)
+		}
+	}
+	return result
+}
+
+func ApplyPatch(res Resource, patch any, ifMatch int) (Resource, error) {
+	if _, ok := patch.(map[string]any); !ok {
+		return Resource{}, ErrNotObject
+	}
+	if ifMatch != res.Version {
+		return Resource{}, ErrVersionConflict
+	}
+	return Resource{Version: res.Version + 1, Data: MergePatch(res.Data, patch).(map[string]any)}, nil
+}

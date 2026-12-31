@@ -1,0 +1,75 @@
+package lesson
+
+import (
+	"slices"
+	"strings"
+)
+
+type Rules struct {
+	Sortable   []string
+	Filterable map[string][]string
+}
+
+type SortKey struct {
+	Field string
+	Desc  bool
+}
+
+type Query struct {
+	OK      bool
+	Sort    []SortKey
+	Filters map[string][]string
+	Errors  map[string]string
+}
+
+func ParseListQuery(params map[string]string, rules Rules) Query {
+	sort := []SortKey{}
+	filters := map[string][]string{}
+	errs := map[string]string{}
+	for name, raw := range params {
+		if name == "sort" {
+			seen := map[string]bool{}
+			for _, part := range strings.Split(raw, ",") {
+				part = strings.TrimSpace(part)
+				if part == "" {
+					continue
+				}
+				key := SortKey{Field: part}
+				if strings.HasPrefix(part, "-") {
+					key = SortKey{Field: part[1:], Desc: true}
+				}
+				if !slices.Contains(rules.Sortable, key.Field) || seen[key.Field] {
+					errs["sort"] = "invalid_sort_field"
+					continue
+				}
+				seen[key.Field] = true
+				sort = append(sort, key)
+			}
+			continue
+		}
+		allowed, ok := rules.Filterable[name]
+		if !ok {
+			errs[name] = "unknown_parameter"
+			continue
+		}
+		values := []string{}
+		bad := false
+		for _, v := range strings.Split(raw, ",") {
+			if v = strings.TrimSpace(v); v != "" {
+				values = append(values, v)
+				if !slices.Contains(allowed, v) {
+					bad = true
+				}
+			}
+		}
+		if len(values) == 0 || bad {
+			errs[name] = "invalid_value"
+			continue
+		}
+		filters[name] = values
+	}
+	if len(errs) > 0 {
+		return Query{OK: false, Sort: []SortKey{}, Filters: map[string][]string{}, Errors: errs}
+	}
+	return Query{OK: true, Sort: sort, Filters: filters, Errors: errs}
+}

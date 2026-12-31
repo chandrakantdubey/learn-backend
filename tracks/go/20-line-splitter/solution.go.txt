@@ -1,0 +1,51 @@
+package lesson
+
+import (
+	"bytes"
+	"errors"
+	"strings"
+)
+
+var ErrLineTooLong = errors.New("line too long")
+
+type LineSplitter struct {
+	max int
+	buf []byte
+}
+
+func NewLineSplitter(maxLength int) *LineSplitter {
+	if maxLength == 0 {
+		maxLength = 65536
+	}
+	return &LineSplitter{max: maxLength}
+}
+
+func (s *LineSplitter) Feed(chunk []byte) ([]string, error) {
+	s.buf = append(s.buf, chunk...)
+	var lines []string
+	for {
+		end := bytes.IndexByte(s.buf, '\n')
+		if end < 0 {
+			break
+		}
+		raw := s.buf[:end]
+		if len(raw) > 0 && raw[len(raw)-1] == '\r' {
+			raw = raw[:len(raw)-1]
+		}
+		lines = append(lines, strings.ToValidUTF8(string(raw), "\uFFFD"))
+		s.buf = s.buf[end+1:]
+	}
+	if len(s.buf) > s.max {
+		return lines, ErrLineTooLong
+	}
+	return lines, nil
+}
+
+func (s *LineSplitter) Flush() (string, bool) {
+	if len(s.buf) == 0 {
+		return "", false
+	}
+	rest := strings.ToValidUTF8(string(s.buf), "\uFFFD")
+	s.buf = nil
+	return rest, true
+}

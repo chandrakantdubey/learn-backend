@@ -1,0 +1,56 @@
+package lesson
+
+import "fmt"
+
+type Check struct {
+	Name     string
+	Fn       func() error
+	Optional bool
+}
+
+type Result struct{ Status, Error string }
+
+type Report struct {
+	Status string
+	Checks map[string]Result
+}
+
+func RunHealth(checks []Check) (Report, error) {
+	seen := map[string]bool{}
+	for _, c := range checks {
+		if seen[c.Name] {
+			return Report{}, fmt.Errorf("duplicate check name %q", c.Name)
+		}
+		seen[c.Name] = true
+	}
+	report := Report{Status: "ok", Checks: map[string]Result{}}
+	criticalDown, optionalDown := false, false
+	for _, c := range checks {
+		if err := c.Fn(); err != nil {
+			report.Checks[c.Name] = Result{"down", err.Error()}
+			if c.Optional {
+				optionalDown = true
+			} else {
+				criticalDown = true
+			}
+			continue
+		}
+		report.Checks[c.Name] = Result{Status: "up"}
+	}
+	switch {
+	case criticalDown:
+		report.Status = "down"
+	case optionalDown:
+		report.Status = "degraded"
+	}
+	return report, nil
+}
+
+func HTTPStatus(r Report) int {
+	if r.Status == "down" {
+		return 503
+	}
+	return 200
+}
+
+func Liveness() Report { return Report{Status: "ok", Checks: map[string]Result{}} }
