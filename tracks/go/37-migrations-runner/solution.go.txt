@@ -1,0 +1,62 @@
+package lesson
+
+import (
+	"errors"
+	"sort"
+)
+
+var (
+	ErrDuplicateVersion = errors.New("duplicate migration version")
+	ErrUnknownApplied   = errors.New("database has a version unknown to this code")
+	ErrOutOfOrder       = errors.New("pending migration is older than an applied one")
+)
+
+type Migration struct {
+	Version int
+	Name    string
+	SQL     string
+}
+
+func Migrate(migrations []Migration, applied []int, execute func(sql string) error, record func(version int) error) ([]int, error) {
+	ordered := append([]Migration{}, migrations...)
+	sort.Slice(ordered, func(i, j int) bool { return ordered[i].Version < ordered[j].Version })
+	known := map[int]bool{}
+	for _, m := range ordered {
+		if known[m.Version] {
+			return nil, ErrDuplicateVersion
+		}
+		known[m.Version] = true
+	}
+	done := map[int]bool{}
+	highest := 0
+	for _, v := range applied {
+		if !known[v] {
+			return nil, ErrUnknownApplied
+		}
+		done[v] = true
+		if v > highest {
+			highest = v
+		}
+	}
+	var pending []Migration
+	for _, m := range ordered {
+		if done[m.Version] {
+			continue
+		}
+		if m.Version < highest {
+			return nil, ErrOutOfOrder
+		}
+		pending = append(pending, m)
+	}
+	ran := []int{}
+	for _, m := range pending {
+		if err := execute(m.SQL); err != nil {
+			return ran, err
+		}
+		if err := record(m.Version); err != nil {
+			return ran, err
+		}
+		ran = append(ran, m.Version)
+	}
+	return ran, nil
+}

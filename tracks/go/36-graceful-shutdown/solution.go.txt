@@ -1,0 +1,74 @@
+package lesson
+
+import (
+	"errors"
+	"sync"
+	"time"
+)
+
+var ErrNothingInFlight = errors.New("nothing in flight")
+
+type Tracker struct {
+	mu       sync.Mutex
+	count    int
+	draining bool
+	idle     chan struct{} // closed whenever count == 0 while draining; replaced when work starts
+}
+
+func (t *Tracker) Start() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.draining {
+		return false
+	}
+	t.count++
+	return true
+}
+
+func (t *Tracker) Finish() error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.count == 0 {
+		return ErrNothingInFlight
+	}
+	t.count--
+	if t.count == 0 && t.idle != nil {
+		close(t.idle)
+		t.idle = nil
+	}
+	return nil
+}
+
+func (t *Tracker) InFlight() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.count
+}
+
+func (t *Tracker) Draining() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.draining
+}
+
+func (t *Tracker) Shutdown(timeout time.Duration) string {
+	t.mu.Lock()
+	t.draining = true
+	if t.count == 0 {
+		t.mu.Unlock()
+		return "drained"
+	}
+	if t.idle == nil {
+		t.idle = make(chan struct{})
+	}
+	idle := t.idle
+	t.mu.Unlock()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-idle:
+		return "drained"
+	case <-timer.C:
+		return "timeout"
+	}
+}

@@ -1,6 +1,6 @@
 # Learn Backend
 
-A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons** (plus 33 more each in **Python** and **Go**), **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
+A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **58 lessons** (plus 41 in **Python** and 38 in **Go**), **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
 
 ```bash
 git clone https://github.com/chandrakantdubey/learn-backend.git
@@ -39,7 +39,7 @@ Requires Node.js 22.13 or newer (Python 3.11+ and Go 1.22+ only for their tracks
 
 ## Python and Go
 
-The core service building blocks are also available in [Python](tracks/python) and [Go](tracks/go), with the same tests-first workflow and standard library only: routing, validation, signed tokens, token bucket, LRU cache, retry with backoff, idempotency keys, circuit breaker, cursor pagination, bounded concurrency, consistent hashing, Bloom filters, logical clocks, latency percentiles, signed webhooks, an HTTP parser, binary framing, a job queue with dead letters, configuration, middleware, ETags, merge patch, authorization, SSRF guards, structured logging, Prometheus metrics, health checks, single-flight, PBKDF2 password hashing, cookies and the outbox pattern. See [tracks/README.md](tracks/README.md).
+The core service building blocks are also available in [Python](tracks/python) and [Go](tracks/go), with the same tests-first workflow and standard library only: routing, validation, signed tokens, token bucket, LRU cache, retry with backoff, idempotency keys, circuit breaker, cursor pagination, bounded concurrency, consistent hashing, Bloom filters, logical clocks, latency percentiles, signed webhooks, an HTTP parser, binary framing, a job queue with dead letters, configuration, middleware, ETags, merge patch, authorization, SSRF guards, structured logging, Prometheus metrics, health checks, single-flight, PBKDF2 password hashing, cookies the outbox pattern, cancellation, event emitters, graceful shutdown, a migration runner and a JSON HTTP API. See [tracks/README.md](tracks/README.md), the [Python lessons](tracks/python/README.md), the [Go lessons](tracks/go/README.md) and the [Python and Go resources](docs/learning-resources/python-and-go.md). Python also has three SQL lessons on `sqlite3`.
 
 ```bash
 npm run py -- check 01   # Python 3.11+
@@ -99,7 +99,7 @@ Details, prerequisites and time estimates are in [docs/projects.md](docs/project
 
 ```text
 lessons/      58 lessons in 12 modules
-tracks/       Python and Go lesson tracks (33 lessons each)
+tracks/       Python and Go lesson tracks (41 Python lessons, 38 Go lessons)
 projects/     17 projects, each with starter, reference solution and acceptance tests
 guides/       18 deep-dive guides and Node.js references
 docs/         getting started, study plan, project index, cheat sheets,

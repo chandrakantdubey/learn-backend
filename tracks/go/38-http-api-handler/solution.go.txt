@@ -1,0 +1,135 @@
+package lesson
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+const maxBody = 4096
+
+type note struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+type server struct {
+	mu    sync.Mutex
+	notes []note
+}
+
+func NewHandler() http.Handler { return &server{notes: []note{}} }
+
+func writeJSON(w http.ResponseWriter, status int, v any, headers ...[2]string) {
+	w.Header().Set("Content-Type", "application/json")
+	for _, h := range headers {
+		w.Header().Set(h[0], h[1])
+	}
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, code string, extra map[string]any, headers ...[2]string) {
+	body := map[string]any{"code": code}
+	for k, v := range extra {
+		body[k] = v
+	}
+	writeJSON(w, status, map[string]any{"error": body}, headers...)
+}
+
+func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimRight(r.URL.Path, "/")
+	switch {
+	case path == "/notes":
+		switch r.Method {
+		case http.MethodPost:
+			s.create(w, r)
+		case http.MethodGet:
+			s.mu.Lock()
+			items := append([]note{}, s.notes...)
+			s.mu.Unlock()
+			writeJSON(w, 200, map[string]any{"items": items})
+		default:
+			writeError(w, 405, "method_not_allowed", nil, [2]string{"Allow", "GET, POST"})
+		}
+	case strings.HasPrefix(path, "/notes/") && !strings.Contains(path[len("/notes/"):], "/"):
+		if r.Method != http.MethodGet {
+			writeError(w, 405, "method_not_allowed", nil, [2]string{"Allow", "GET"})
+			return
+		}
+		id := path[len("/notes/"):]
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if n, err := strconv.Atoi(id); err == nil && n >= 1 && n <= len(s.notes) && strconv.Itoa(n) == id {
+			writeJSON(w, 200, s.notes[n-1])
+			return
+		}
+		writeError(w, 404, "not_found", nil)
+	default:
+		writeError(w, 404, "not_found", nil)
+	}
+}
+
+func (s *server) create(w http.ResponseWriter, r *http.Request) {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		writeError(w, 415, "unsupported_media_type", nil)
+		return
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, 413, "payload_too_large", nil)
+		} else {
+			writeError(w, 400, "invalid_json", nil)
+		}
+		return
+	}
+	var data map[string]any
+	if json.Unmarshal(raw, &data) != nil || data == nil {
+		writeError(w, 400, "invalid_json", nil)
+		return
+	}
+	details := map[string]string{}
+	title, hasTitle := data["title"]
+	body, hasBody := data["body"]
+	var titleStr, bodyStr string
+	switch t := title.(type) {
+	case string:
+		titleStr = strings.TrimSpace(t)
+		if titleStr == "" {
+			details["title"] = "required"
+		} else if len([]rune(titleStr)) > 100 {
+			details["title"] = "too_long"
+		}
+	default:
+		if !hasTitle || title == nil {
+			details["title"] = "required"
+		} else {
+			details["title"] = "invalid"
+		}
+	}
+	if hasBody && body != nil {
+		if b, ok := body.(string); !ok {
+			details["body"] = "invalid"
+		} else if len([]rune(b)) > 1000 {
+			details["body"] = "too_long"
+		} else {
+			bodyStr = b
+		}
+	}
+	if len(details) > 0 {
+		writeError(w, 422, "validation_failed", map[string]any{"details": details})
+		return
+	}
+	s.mu.Lock()
+	n := note{ID: strconv.Itoa(len(s.notes) + 1), Title: titleStr, Body: bodyStr}
+	s.notes = append(s.notes, n)
+	s.mu.Unlock()
+	writeJSON(w, 201, n, [2]string{"Location", "/notes/" + n.ID})
+}

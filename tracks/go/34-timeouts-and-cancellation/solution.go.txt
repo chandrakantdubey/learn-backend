@@ -1,0 +1,59 @@
+package lesson
+
+import (
+	"context"
+	"time"
+)
+
+type AllFailedError struct {
+	Errors []error
+}
+
+func (e *AllFailedError) Error() string { return "all calls failed" }
+
+type outcome struct {
+	index int
+	val   any
+	err   error
+}
+
+func WithTimeout(ctx context.Context, d time.Duration, fn func(ctx context.Context) (any, error)) (any, error) {
+	ctx, cancel := context.WithTimeout(ctx, d)
+	defer cancel()
+	done := make(chan outcome, 1)
+	go func() {
+		v, err := fn(ctx)
+		done <- outcome{val: v, err: err}
+	}()
+	select {
+	case o := <-done:
+		return o.val, o.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func Race(ctx context.Context, fns []func(ctx context.Context) (any, error)) (any, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make(chan outcome, len(fns))
+	for i, fn := range fns {
+		go func() {
+			v, err := fn(ctx)
+			results <- outcome{i, v, err}
+		}()
+	}
+	errs := make([]error, len(fns))
+	for range fns {
+		select {
+		case o := <-results:
+			if o.err == nil {
+				return o.val, nil
+			}
+			errs[o.index] = o.err
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	return nil, &AllFailedError{Errors: errs}
+}

@@ -1,0 +1,60 @@
+package lesson
+
+import "sync"
+
+type listener struct {
+	fn   func(args ...any)
+	once bool
+}
+
+type Emitter struct {
+	mu        sync.Mutex
+	listeners map[string][]*listener
+}
+
+func (e *Emitter) add(event string, fn func(args ...any), once bool) func() {
+	l := &listener{fn: fn, once: once}
+	e.mu.Lock()
+	if e.listeners == nil {
+		e.listeners = map[string][]*listener{}
+	}
+	e.listeners[event] = append(e.listeners[event], l)
+	e.mu.Unlock()
+	return func() { e.remove(event, l) }
+}
+
+func (e *Emitter) remove(event string, l *listener) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	list := e.listeners[event]
+	for i, x := range list {
+		if x == l {
+			e.listeners[event] = append(append([]*listener{}, list[:i]...), list[i+1:]...)
+			return true
+		}
+	}
+	return false
+}
+
+func (e *Emitter) On(event string, fn func(args ...any)) func() { return e.add(event, fn, false) }
+
+func (e *Emitter) Once(event string, fn func(args ...any)) func() { return e.add(event, fn, true) }
+
+func (e *Emitter) Emit(event string, args ...any) bool {
+	e.mu.Lock()
+	snapshot := append([]*listener{}, e.listeners[event]...)
+	e.mu.Unlock()
+	for _, l := range snapshot {
+		if l.once && !e.remove(event, l) {
+			continue // another emit already consumed it
+		}
+		l.fn(args...)
+	}
+	return len(snapshot) > 0
+}
+
+func (e *Emitter) ListenerCount(event string) int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return len(e.listeners[event])
+}

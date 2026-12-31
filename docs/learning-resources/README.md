@@ -7,7 +7,7 @@ Curated books, talks, articles and official documentation, grouped by topic. Eve
 Work through these in order. Each stage assumes the previous one and links to practice in the repo.
 
 1. **Foundations.** How the web and the runtime work.
-   [Web and networking](web-and-networking.md), [Node.js and JavaScript](nodejs-and-javascript.md).
+   [Web and networking](web-and-networking.md), [Node.js and JavaScript](nodejs-and-javascript.md), [Python and Go](python-and-go.md).
 2. **Building services.** Interfaces, data and tests.
    [APIs and HTTP design](apis-and-http-design.md), [Databases and SQL](databases-and-sql.md), [Security and identity](security-and-identity.md), [Testing and quality](testing-and-quality.md).
 3. **Data and consistency.** What happens inside the database and across machines.

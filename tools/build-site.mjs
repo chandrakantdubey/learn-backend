@@ -138,8 +138,8 @@ function navHtml(current) {
   html += projects.map((p) => link(p, p.name)).join('');
   html += '</ul>';
 
-  const tracks = pages.filter((p) => p.section === 'Python and Go');
-  html += group('Python and Go', tracks.sort((a, b) => a.src.localeCompare(b.src)).map((p) => link(p, p.src === 'tracks/README.md' ? 'Overview' : p.title)));
+  const tracks = pages.filter((p) => p.section === 'Python and Go' && p.src.split('/').length <= 3);
+  html += group('Python and Go', tracks.sort((a, b) => a.src.localeCompare(b.src)).map((p) => link(p, p.src === 'tracks/README.md' ? 'Overview' : p.title.replace(/ track$/, ''))));
   const arch = pages.filter((p) => p.section === 'Architecture');
   const guides = pages.filter((p) => p.section === 'Guides');
   const learn = pages.filter((p) => p.section === 'Learning resources');
