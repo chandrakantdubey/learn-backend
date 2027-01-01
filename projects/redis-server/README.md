@@ -36,7 +36,7 @@ flowchart LR
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- redis-server`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- redis-server`).
 
 1. `class RespParser` with `push(chunk)` returning an array of commands, each an array of strings (bulk strings decoded as UTF-8). Support RESP arrays of bulk strings and inline commands. Keep partial input buffered. Throw `Error` with message starting `Protocol error` for malformed input (a bulk length that is not a number, a negative or over-512MB bulk length, an array element that is not a bulk string, `*` count above 1,048,576).
 2. Reply encoders: `simple(str)`, `error(str)`, `integer(n)`, `bulk(strOrNull)`, `array(items)` where `items` are already-encoded replies (`Buffer`/string) or `null` for a nil array element (as a nil bulk).
@@ -52,7 +52,7 @@ Edit `starter/index.mjs` (`npm run project -- redis-server`).
 ## Try it with a real client
 
 ```bash
-node -e "import('./projects/redis-server/reference/index.mjs').then(m => m.createServer().listen(6380))"
+node -e "import('./projects/redis-server/node/reference/index.mjs').then(m => m.createServer().listen(6380))"
 redis-cli -p 6380 set greeting hello
 redis-cli -p 6380 get greeting
 ```

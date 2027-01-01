@@ -50,11 +50,12 @@ A project is `projects/<name>/` with:
 | Path | Rule |
 |---|---|
 | `README.md` | Starts with a `# Title`. Explain the background (byte layouts, protocol rules, state machines) in language-neutral terms, give the exact contract, tips and stretch goals. |
-| `starter/index.mjs` | Exports with the final signatures, bodies throw `TODO`. A starter must fail the suite and must never hang it. |
-| `reference/index.mjs` | A complete solution that passes every test. |
-| `test/acceptance.test.mjs` | Loads code with `await loadProject(import.meta.url)` from `tools/project.mjs` (starter by default, reference with `PROJECT_TARGET=reference`). |
+| `<language>/starter/` | The final signatures, bodies fail with `TODO`. A starter must fail the suite and must never hang it. |
+| `<language>/reference/` | A complete solution that passes every test. |
+| `<language>/test/` | The acceptance suite. It tests the starter by default and the reference with `PROJECT_TARGET=reference`. |
+| `<language>/README.md` | The API in that language (Node.js uses the project README's "What to build" section). |
 
-Projects currently have Node.js acceptance suites. Ports to other languages are welcome: see [ROADMAP.md](ROADMAP.md).
+Every project exists in Node.js, Python and Go. [Porting a project](docs/porting-projects.md) is the contract for a language folder: layout, how the runner tests each language, and the rules a port must follow. A behavior change to a project updates every language's suite.
 
 ## Checks
 

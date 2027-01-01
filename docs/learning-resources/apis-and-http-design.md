@@ -39,7 +39,7 @@ An API is a promise to clients you do not control. Good API design is mostly abo
 
 ## Practice in this repository
 
-- Lessons: [module 05 (API design)](../../curriculum/05-api-design.md), [04.07 negotiation and caching](../../tracks/node/04-http/07-negotiation-and-caching), [04.04 reading a request body safely](../../tracks/node/04-http/04-request-body).
+- Lessons: [module 05 (API design)](../../curriculum/api-design/README.md), [04.07 negotiation and caching](../../tracks/node/04-http/07-negotiation-and-caching), [04.04 reading a request body safely](../../tracks/node/04-http/04-request-body).
 - Guide: [HTTP and API contracts](../../guides/http-and-api-contracts.md).
 - Projects: [reservation-api](../../projects/reservation-api/README.md), [auth-service](../../projects/auth-service/README.md), [llm-client](../../projects/llm-client/README.md).
 - Cheat sheet: [HTTP status codes](../cheatsheets/http-status-codes.md).

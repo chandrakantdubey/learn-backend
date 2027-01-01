@@ -24,7 +24,7 @@ Official documentation for common frameworks:
 ## How to learn one
 
 1. Build the same small API you built here (notes, validation, auth, pagination) in the framework.
-2. Map every framework feature to the lesson that shows its mechanism: routing ([04.03](../../tracks/node/04-http/03-router/README.md)), middleware ([04.05](../../tracks/node/04-http/05-middleware-compose/README.md)), validation ([05.01](../../tracks/node/05-api-design/01-input-validation/README.md)), auth ([07](../../curriculum/07-security.md)), migrations ([06.08](../../tracks/node/06-databases/08-migrations/README.md)).
+2. Map every framework feature to the lesson that shows its mechanism: routing ([04.03](../../tracks/node/04-http/03-router/README.md)), middleware ([04.05](../../tracks/node/04-http/05-middleware-compose/README.md)), validation ([05.01](../../tracks/node/05-api-design/01-input-validation/README.md)), auth ([07](../../curriculum/security/README.md)), migrations ([06.08](../../tracks/node/06-databases/08-migrations/README.md)).
 3. Find what the framework does not do for you: authorization checks per resource, idempotency, timeouts, graceful shutdown, observability.
 4. Read how it fails: error handling, request size limits, default timeouts, what is logged.
 

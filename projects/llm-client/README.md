@@ -91,7 +91,7 @@ flowchart TD
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- llm-client`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- llm-client`).
 
 1. `LlmError` (provided) with `code` (`'http_error' | 'network' | 'timeout' | 'aborted' | 'bad_response' | 'stream_error' | 'stream_truncated' | 'max_steps' | 'no_json' | 'invalid_output' | 'context_too_large'`), optional `status`.
 2. `parseSse(chunks)`: async generator. `chunks` is an async (or sync) iterable of `Buffer`/`Uint8Array`/string. Yields `{ event, data, id }` (`event` defaults to `'message'`, `id` to `undefined`). Follow the rules above. A leading UTF-8 BOM is ignored. An event with an empty `data:` line yields `data: ''`; an event with no `data` field at all is not dispatched.

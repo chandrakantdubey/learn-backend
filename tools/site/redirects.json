@@ -150,5 +150,15 @@
   "tracks/python/42-vector-search": "tracks/python/13-ai/01-vector-search",
   "tracks/python/43-text-chunking": "tracks/python/13-ai/02-text-chunking",
   "tracks/python/44-tool-call-loop": "tracks/python/13-ai/03-tool-call-loop",
-  "tracks/python/45-eval-harness": "tracks/python/13-ai/04-eval-harness"
+  "tracks/python/45-eval-harness": "tracks/python/13-ai/04-eval-harness",
+  "curriculum/04-http.html": "curriculum/http",
+  "curriculum/05-api-design.html": "curriculum/api-design",
+  "curriculum/06-databases.html": "curriculum/databases",
+  "curriculum/07-security.html": "curriculum/security",
+  "curriculum/08-testing.html": "curriculum/testing",
+  "curriculum/09-reliability.html": "curriculum/reliability",
+  "curriculum/10-operations.html": "curriculum/operations",
+  "curriculum/11-distributed.html": "curriculum/distributed",
+  "curriculum/12-performance.html": "curriculum/performance",
+  "curriculum/13-ai.html": "curriculum/ai"
 }

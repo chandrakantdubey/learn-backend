@@ -39,7 +39,7 @@ flowchart LR
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- kv-store`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- kv-store`).
 
 `openStore(dir, { syncWrites = false })` returns a promise of a store (create `dir` if needed):
 

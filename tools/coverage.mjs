@@ -6,13 +6,14 @@
 //
 // Generated sections sit between <!-- generated:NAME --> and <!-- /generated:NAME --> markers in:
 //   curriculum/README.md                      coverage matrix (every topic x every language)
-//   curriculum/<NN-module>.md                 lessons of one shared module in every language
+//   curriculum/<part>/README.md               lessons of the shared modules a handbook part practices
 //   tracks/<lang>/README.md                   the track's modules and lessons
 //   tracks/<lang>/<NN-module>/README.md       the module's lessons
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadTracks, lessonsOf } from './track.mjs';
+import { loadHandbook, partPageFor } from './handbook.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
@@ -22,6 +23,8 @@ const titleOf = (file, fallback) => (existsSync(join(root, file)) ? (readFileSyn
 const SHARED_FROM = 4; // modules 01-03 are language-specific, 04+ are shared topics
 const lessonPath = (t, l) => `tracks/${t.name}/${l.module}/${l.topic}/README.md`;
 
+const handbook = loadHandbook();
+const conceptOf = (module) => partPageFor(module, handbook);
 const stale = [];
 function replaceSection(file, name, content) {
   const path = join(root, file);
@@ -55,8 +58,9 @@ const topicTitle = (module, topic) => {
   const header = `| Topic | ${tracks.map((t) => t.title).join(' | ')} |\n|---|${tracks.map(() => '---').join('|')}|`;
   const rows = [];
   for (const module of sharedModules) {
-    const concept = `curriculum/${module}.md`;
-    rows.push(`| **[${module.slice(0, 2)} ${titleOf(concept, module)}](${rel(file, concept)})** |${tracks.map(() => ' ').join('|')}|`);
+    const concept = conceptOf(module);
+    const label = `${module.slice(0, 2)} ${concept ? titleOf(concept, module) : module}`;
+    rows.push(`| **${concept ? `[${label}](${rel(file, concept)})` : label}** |${tracks.map(() => ' ').join('|')}|`);
     for (const topic of topicsOf(module)) {
       const cells = tracks.map((t) => { const l = find(t, module, topic); return l ? `[${l.id}](${rel(file, lessonPath(t, l))})` : 'not yet'; });
       rows.push(`| ${topicTitle(module, topic)} | ${cells.join(' | ')} |`);
@@ -66,11 +70,34 @@ const topicTitle = (module, topic) => {
   replaceSection(file, 'coverage', `Lessons per language: ${counts}. "not yet" marks a gap that a contributor can fill.\n\n${header}\n${rows.join('\n')}`);
 }
 
-// curriculum/<module>.md: lessons of one shared module in every language
-for (const module of sharedModules) {
-  const file = `curriculum/${module}.md`;
+// curriculum/README.md: the handbook's table of contents
+{
+  const file = 'curriculum/README.md';
+  const blocks = handbook.map((part, n) => {
+    const chapters = part.chapters.map((c, i) => `${i + 1}. [${c.title}](${rel(file, c.src)})`).join('\n');
+    const exists = existsSync(join(root, part.index));
+    const head = `**Part ${n + 1}. ${exists ? `[${part.title}](${rel(file, part.index)})` : part.title}**`;
+    return chapters ? `${head}\n\n${chapters}` : `${head}\n\nChapters in progress.`;
+  });
+  const total = handbook.reduce((n, p) => n + p.chapters.length, 0);
+  replaceSection(file, 'handbook', `${handbook.length} parts, ${total} chapters so far.\n\n${blocks.join('\n\n')}`);
+}
+
+// curriculum/<part>/README.md: the part's chapter list (only where the page has the markers)
+for (const part of handbook) {
+  const path = join(root, part.index);
+  if (!existsSync(path) || !readFileSync(path, 'utf8').includes('<!-- generated:chapters -->')) continue;
+  const list = part.chapters.map((c, i) => `${i + 1}. [${c.title}](${rel(part.index, c.src)})`).join('\n');
+  replaceSection(part.index, 'chapters', list || 'Chapters in progress.');
+}
+
+// curriculum/<part>/README.md: lessons of the modules a handbook part practices, in every language
+for (const part of handbook) {
+  const modules = part.modules.filter((m) => sharedModules.includes(m));
+  if (!modules.length) continue;
+  const file = part.index;
   const header = `| Topic | ${tracks.map((t) => t.title).join(' | ')} |\n|---|${tracks.map(() => '---').join('|')}|`;
-  const rows = topicsOf(module).map((topic) => `| ${topicTitle(module, topic)} | ${tracks.map((t) => { const l = find(t, module, topic); return l ? `[${l.id}](${rel(file, lessonPath(t, l))})` : 'not yet'; }).join(' | ')} |`);
+  const rows = modules.flatMap((module) => topicsOf(module).map((topic) => [module, topic])).map(([module, topic]) => `| ${topicTitle(module, topic)} | ${tracks.map((t) => { const l = find(t, module, topic); return l ? `[${l.id}](${rel(file, lessonPath(t, l))})` : 'not yet'; }).join(' | ')} |`);
   replaceSection(file, 'lessons', `${header}\n${rows.join('\n')}`);
 }
 

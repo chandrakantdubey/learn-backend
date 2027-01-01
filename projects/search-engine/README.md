@@ -59,7 +59,7 @@ flowchart LR
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- search-engine`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- search-engine`).
 
 1. `tokenize(text)` returns `[{ term, position, start, end }]` for every token **including stop words**? No: it returns only indexable tokens, but `position` is the token's index among *all* tokens, and `start`/`end` are character offsets in the original string (`text.slice(start, end)` is the original spelling). A token is a maximal run of `\p{L}` or `\p{N}` characters; `term` is its lower-case form. Stop words: `a an and are as at be but by for if in into is it no not of on or such that the their then there these they this to was will with`.
 2. `createIndex({ k1 = 1.2, b = 0.75 })` returns:

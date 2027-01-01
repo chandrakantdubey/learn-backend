@@ -1,0 +1,18 @@
+{
+  "//": "Order of the handbook parts. Chapters are the NN-*.md files in each part folder, in file name order. 'modules' lists the lesson modules a part practices; tools/coverage.mjs writes their lesson tables into the part's README.md.",
+  "parts": [
+    { "slug": "foundations", "title": "Foundations: how a server runs", "modules": [] },
+    { "slug": "networking", "title": "Networking", "modules": ["14-networking"] },
+    { "slug": "text", "title": "Text, encodings and regular expressions", "modules": ["15-text"] },
+    { "slug": "http", "title": "HTTP", "modules": ["04-http"] },
+    { "slug": "api-design", "title": "API design", "modules": ["05-api-design"] },
+    { "slug": "databases", "title": "Databases", "modules": ["06-databases"] },
+    { "slug": "security", "title": "Security", "modules": ["07-security"] },
+    { "slug": "testing", "title": "Testing", "modules": ["08-testing"] },
+    { "slug": "reliability", "title": "Reliability", "modules": ["09-reliability"] },
+    { "slug": "operations", "title": "Operations and observability", "modules": ["10-operations"] },
+    { "slug": "distributed", "title": "Distributed systems", "modules": ["11-distributed"] },
+    { "slug": "performance", "title": "Performance", "modules": ["12-performance"] },
+    { "slug": "ai", "title": "AI backends", "modules": ["13-ai"] }
+  ]
+}

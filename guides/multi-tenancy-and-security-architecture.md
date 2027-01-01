@@ -1,6 +1,6 @@
 # Multi-tenancy and security architecture
 
-Practice: lessons [07](../curriculum/07-security.md), projects [auth-service](../projects/auth-service/README.md), [billing](../projects/billing/README.md). Related: [Identity and authorization](identity-and-authorization.md). Further reading: [Security and identity resources](../docs/learning-resources/security-and-identity.md).
+Practice: lessons [07](../curriculum/security/README.md), projects [auth-service](../projects/auth-service/README.md), [billing](../projects/billing/README.md). Related: [Identity and authorization](identity-and-authorization.md). Further reading: [Security and identity resources](../docs/learning-resources/security-and-identity.md).
 
 ## Tenant isolation models
 
@@ -39,7 +39,7 @@ flowchart LR
 
 ## Authorization model
 
-- Authentication proves who. Authorization decides what. Check on every request, at the resource level ([lesson 07](../curriculum/07-security.md)), not only at the route.
+- Authentication proves who. Authorization decides what. Check on every request, at the resource level ([lesson 07](../curriculum/security/README.md)), not only at the route.
 - Start with roles scoped to a tenant. Move to attribute- or relationship-based rules when roles multiply.
 - Deny by default. Log authorization failures.
 - Prefer short-lived access tokens with refresh tokens that can be revoked. Keep an audit log of sensitive actions.

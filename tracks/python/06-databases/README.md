@@ -1,6 +1,6 @@
 # 06 Databases
 
-The Python lessons for the shared [Databases module](../../../curriculum/06-databases.md). Read the concept page first: it explains the ideas that hold in every language and where Python differs.
+The Python lessons for the shared [Databases module](../../../curriculum/databases/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 Lessons use the standard `sqlite3` module, so there is nothing to install. [`seed.py`](seed.py) defines the shop used by lessons 01 to 03.
 

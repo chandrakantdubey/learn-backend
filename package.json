@@ -21,7 +21,8 @@
     "tracks": "node tools/track.mjs tracks",
     "node": "node tools/track.mjs node",
     "coverage": "node tools/coverage.mjs",
-    "diagrams": "node tools/diagrams.mjs"
+    "diagrams": "node tools/diagrams.mjs",
+    "examples": "node tools/examples.mjs"
   },
   "repository": {
     "type": "git",

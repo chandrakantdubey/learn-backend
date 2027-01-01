@@ -122,6 +122,20 @@ footer.site { border-top: 1px solid var(--line); padding: 22px; text-align: cent
   header.top nav.links { display: none; }
 }
 @media print { header.top, aside.sidebar, nav.toc, .pager, footer.site { display: none; } .layout, main { display: block; } }
+
+.tabs { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--line); background: var(--code-bg); padding: 0 6px; }
+.tab-bar button { border: 0; background: none; color: var(--muted); padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab-bar button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+.tab-panel pre { margin: 0; border: 0; border-radius: 0; }
+.tab-file { font-size: 12px; color: var(--muted); padding: 6px 14px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.chapter-nav { display: flex; justify-content: space-between; gap: 16px; margin: 3em 0 1em; padding-top: 1.2em; border-top: 1px solid var(--line); }
+.chapter-nav a { display: block; max-width: 48%; text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.chapter-nav a small { display: block; color: var(--muted); font-size: 12px; }
+.chapter-nav .next { margin-left: auto; text-align: right; }
+.chapter-meta { color: var(--muted); font-size: 14px; margin: -0.4em 0 1.4em; }
+article details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 0.8em 0; }
+article details summary { cursor: pointer; font-weight: 600; }
 `;
 
 export const JS = `
@@ -227,5 +241,29 @@ export const JS = `
       if (e.key === 'Escape') { box.style.display = 'none'; input.blur(); }
     });
   }
+
+  // Language tabs: one choice applies to every tab group on every page.
+  (function () {
+    var groups = document.querySelectorAll('.tabs');
+    if (!groups.length) return;
+    function select(label, remember) {
+      groups.forEach(function (g) {
+        var has = g.querySelector('.tab-bar button[data-tab="' + label + '"]');
+        if (!has) return;
+        g.querySelectorAll('.tab-bar button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === label)); });
+        g.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = p.dataset.tab !== label; });
+      });
+      if (remember) try { localStorage.setItem('lb-lang', label); } catch (e) {}
+    }
+    groups.forEach(function (g) {
+      g.querySelector('.tab-bar').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-tab]');
+        if (b) select(b.dataset.tab, true);
+      });
+    });
+    var saved = null;
+    try { saved = localStorage.getItem('lb-lang'); } catch (e) {}
+    if (saved) select(saved, false);
+  })();
 })();
 `;

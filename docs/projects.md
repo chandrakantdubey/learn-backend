@@ -1,11 +1,13 @@
 # Projects
 
-Seventeen projects, each graded by an acceptance suite you make pass. Every project folder has a `README.md` with background and the exact contract, a `starter/` you edit, a `reference/` solution to compare with afterwards, and `test/acceptance.test.mjs`.
+Seventeen projects, each graded by an acceptance suite you make pass. Every project folder has a `README.md` with background and the exact contract, and one folder per language: `node/`, `python/` and `go/`. Each language folder has a `README.md` with the API in that language, a `starter/` you edit, a `reference/` solution to compare with afterwards, and a `test/` suite.
 
 ```bash
 npm run projects                          # list
-npm run project -- websocket-server       # run the suite against starter/
-npm run project -- websocket-server --reference   # run it against the reference solution
+npm run project -- websocket-server                  # Node.js: run the suite against node/starter/
+npm run project -- websocket-server --lang python    # Python: python/starter/
+npm run project -- websocket-server --lang go        # Go: go/starter/
+npm run project -- websocket-server --reference      # run it against the reference solution
 ```
 
 Difficulty is relative to the lessons: **M** needs the lessons listed and a few hours of focus, **H** is a day or more of work. Estimates assume you have done the prerequisite lessons.
@@ -59,4 +61,4 @@ Difficulty is relative to the lessons: **M** needs the lessons listed and a few 
 
 1. Read the project README fully, then run the suite once to see every test fail.
 2. Implement in the order the README lists the pieces. Run the suite after each piece; read failures top to bottom.
-3. When the suite is green, read `reference/` and note one thing it does differently. Then pick a stretch goal.
+3. When the suite is green, read the `reference/` folder of your language and note one thing it does differently. Then pick a stretch goal.

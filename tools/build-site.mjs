@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { escapeHtml, highlight, renderMarkdown } from './site/markdown.mjs';
 import { CSS, JS } from './site/theme.mjs';
 import { loadTracks, lessonsOf } from './track.mjs';
+import { loadHandbook, partPageFor } from './handbook.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outArg = process.argv.indexOf('--out');
@@ -57,6 +58,12 @@ function sectionOf(src) {
 const sources = walk('').filter(INCLUDED).sort();
 const pages = sources.map((src) => ({ src, out: outPathFor(src), section: sectionOf(src) }));
 const pageBySrc = new Map(pages.map((p) => [p.src, p]));
+
+// Handbook: parts and chapters in reading order, for navigation and previous/next links.
+const HANDBOOK = loadHandbook();
+const readingOrder = HANDBOOK.flatMap((part) => [part.index, ...part.chapters.map((c) => c.src)].map((src) => ({ src, part })))
+  .filter((x) => pageBySrc.has(x.src));
+readingOrder.forEach((x, n) => { const page = pageBySrc.get(x.src); page.part = x.part; page.readingIndex = n; });
 
 // directories that will have an index.html (pages and generated listings)
 const dirIndex = new Set();
@@ -131,14 +138,23 @@ ORDER['Start here'].push('docs/adding-a-language.md', 'ROADMAP.md');
 const orderedStart = ORDER['Start here'].map((s) => pageBySrc.get(s)).filter(Boolean);
 
 function navHtml(current) {
-  const link = (p, label = p.navTitle) => `<li><a href="${relFrom(current.out, p.out)}"${p === current ? ' class="current"' : ''}>${escapeHtml(label)}</a></li>`;
+  const link = (p, label = p.navTitle) => `<li><a href="${relFrom(current.out, p.out)}"${p.out === current.out ? ' class="current"' : ''}>${escapeHtml(label)}</a></li>`;
   const group = (title, items) => (items.length ? `<h4>${title}</h4><ul>${items.join('')}</ul>` : '');
   const moduleTitle = moduleLabel;
 
   let html = `<h4>Course</h4><ul><li><a href="${relFrom(current.out, 'index.html')}"${current.out === 'index.html' ? ' class="current"' : ''}>Home</a></li>${orderedStart.map((p) => link(p)).join('')}</ul>`;
 
-  const curriculum = pages.filter((p) => p.section === 'Curriculum').sort((a, b) => a.src.localeCompare(b.src));
-  html += group('Curriculum', curriculum.map((p) => link(p, p.src === 'curriculum/README.md' ? 'Overview and coverage' : p.title)));
+  html += '<h4>Handbook</h4><ul>';
+  const hbIndex = pageBySrc.get('curriculum/README.md');
+  if (hbIndex) html += link(hbIndex, 'Contents and coverage');
+  html += '</ul>';
+  for (const part of HANDBOOK) {
+    const index = pageBySrc.get(part.index);
+    if (!index) continue;
+    const chapters = part.chapters.map((c) => pageBySrc.get(c.src)).filter(Boolean);
+    const open = current.src === index.src || chapters.some((c) => c.src === current.src);
+    html += `<details${open ? ' open' : ''}><summary>${escapeHtml(part.title)}</summary><ul>${link(index, 'Overview')}${chapters.map((c, n) => link(c, `${n + 1}. ${c.title}`)).join('')}</ul></details>`;
+  }
 
   html += '<h4>Lessons</h4><ul>';
   html += `<li><a href="${relFrom(current.out, 'tracks/index.html')}"${current.out === 'tracks/index.html' ? ' class="current"' : ''}>All languages</a></li>`;
@@ -202,7 +218,7 @@ function layout(page, { body, extraMain = '', hero = '' }) {
 <header class="top">
   <button id="menu-toggle" class="icon" aria-label="Menu">Menu</button>
   <a class="brand" href="${baseSlash}index.html">Learn<span>Backend</span></a>
-  <nav class="links"><a href="${baseSlash}curriculum/index.html">Curriculum</a><a href="${baseSlash}tracks/index.html">Lessons</a><a href="${baseSlash}projects/index.html">Projects</a><a href="${baseSlash}docs/architecture/index.html">Architecture</a><a href="${baseSlash}docs/learning-resources/index.html">Resources</a><a href="${GH}">GitHub</a></nav>
+  <nav class="links"><a href="${baseSlash}curriculum/index.html">Handbook</a><a href="${baseSlash}tracks/index.html">Lessons</a><a href="${baseSlash}projects/index.html">Projects</a><a href="${baseSlash}docs/architecture/index.html">Architecture</a><a href="${baseSlash}docs/learning-resources/index.html">Resources</a><a href="${GH}">GitHub</a></nav>
   <div class="search"><input id="search-input" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off"><div id="search-results" class="results"></div></div>
   <button id="theme-toggle" class="icon" aria-label="Toggle theme">Theme</button>
 </header>
@@ -244,17 +260,49 @@ function lessonExtras(page) {
   const test = testFileOf(t);
   const others = TRACKS.filter((o) => o !== t).map((o) => ({ o, p: lessons.find((l) => l.track === o && l.id === page.id) })).filter((x) => x.p);
   const siblings = others.length ? `<span>Also in: ${others.map(({ o, p }) => `<a href="${relFrom(page.out, p.out)}">${escapeHtml(o.title)}</a>`).join(', ')}</span>` : '';
-  const concept = pageBySrc.get(`curriculum/${page.module}.md`);
+  const concept = pageBySrc.get(partPageFor(page.module, HANDBOOK));
   const conceptLink = concept ? `<a href="${relFrom(page.out, concept.out)}">Module concepts</a>` : '';
   return `<div class="meta-bar"><span>${escapeHtml(t.title)} lesson ${page.id}</span><a href="${GH}/tree/main/${dir.replace(/\/$/, '')}">Files on GitHub</a><a href="${GH}/blob/main/${dir}${t.edit}">${t.edit}</a><a href="${GH}/blob/main/${dir}${test}">${test}</a>${conceptLink}${siblings}</div>
 <div class="lesson-box"><p><strong>Try it locally:</strong></p><p><code>git clone ${GH}.git &amp;&amp; cd learn-backend</code></p><p><code>${escapeHtml(t.runner)} check ${page.id}</code>, then edit <code>${dir}${t.edit}</code> until the tests pass.</p></div>`
     + (exercise ? `\n<details class="source"><summary>Starter code (${t.edit})</summary><pre><code class="language-${LANG_OF(t.edit)}">${highlight(exercise, LANG_OF(t.edit))}</code></pre></details>` : '');
 }
 
+const PROJECT_LANGS = [
+  { name: 'node', title: 'Node.js', test: 'test/acceptance.test.mjs', flag: '' },
+  { name: 'python', title: 'Python', test: 'test/test_acceptance.py', flag: ' --lang python' },
+  { name: 'go', title: 'Go', test: 'test/project_test.go', flag: ' --lang go' },
+];
+
 function projectExtras(page) {
   const dir = page.src.replace(/README\.md$/, '').replace(/\/$/, '');
-  return `<div class="meta-bar"><span>Project</span><a href="${GH}/tree/main/${dir}">Files on GitHub</a><a href="${GH}/tree/main/${dir}/starter">starter/</a><a href="${GH}/tree/main/${dir}/reference">reference/</a><a href="${GH}/blob/main/${dir}/test/acceptance.test.mjs">acceptance tests</a></div>
-<div class="lesson-box"><p><strong>Run it:</strong> <code>npm run project -- ${page.name}</code> (edit the files in <code>${dir}/starter</code>). Compare with <code>npm run project -- ${page.name} --reference</code>.</p></div>`;
+  const langs = PROJECT_LANGS.filter((l) => existsSync(join(ROOT, dir, l.name, l.test)));
+  const rows = langs.map((l) => {
+    const api = pageBySrc.get(`${dir}/${l.name}/README.md`);
+    const apiLink = api ? ` <a href="${relFrom(page.out, api.out)}">${l.title} API</a>,` : '';
+    return `<p><strong>${l.title}:</strong>${apiLink} edit <a href="${GH}/tree/main/${dir}/${l.name}/starter"><code>${l.name}/starter/</code></a>, run <code>npm run project -- ${page.name}${l.flag}</code> (add <code>--reference</code> to run the <a href="${GH}/tree/main/${dir}/${l.name}/reference">reference</a>). <a href="${GH}/blob/main/${dir}/${l.name}/${l.test}">Tests</a>.</p>`;
+  }).join('');
+  return `<div class="meta-bar"><span>Project</span><a href="${GH}/tree/main/${dir}">Files on GitHub</a><span>${langs.map((l) => l.title).join(', ')}</span></div>
+<div class="lesson-box">${rows}</div>`;
+}
+
+// Handbook chapters: part name, reading time, previous and next in reading order.
+function chapterMeta(page) {
+  const words = read(page.src).replace(/```[\s\S]*?```/g, ' ').split(/\s+/).length;
+  const minutes = Math.max(1, Math.round(words / 220));
+  const isIndex = page.src === page.part.index;
+  return `<p class="chapter-meta">${isIndex ? 'Handbook part' : `Part: <a href="${relFrom(page.out, pageBySrc.get(page.part.index).out)}">${escapeHtml(page.part.title)}</a>`} · ${minutes} min read</p>`;
+}
+
+function chapterNav(page) {
+  const prev = readingOrder[page.readingIndex - 1];
+  const next = readingOrder[page.readingIndex + 1];
+  const link = (x, cls, label) => {
+    if (!x) return '';
+    const p = pageBySrc.get(x.src);
+    const name = x.src === x.part.index ? `${x.part.title}: overview` : p.title;
+    return `<a class="${cls}" href="${relFrom(page.out, p.out)}"><small>${label}</small>${escapeHtml(name)}</a>`;
+  };
+  return `<nav class="chapter-nav">${link(prev, 'prev', 'Previous')}${link(next, 'next', 'Next')}</nav>`;
 }
 
 function emit(rel, html) {
@@ -281,14 +329,17 @@ for (const page of pages) {
   if (page.src === 'README.md') {
     body = body.replace(/<h1[^>]*>[\s\S]*?<\/h1>\n?/, '');
     hero = `<section class="hero"><div class="hero-inner"><h1>Learn backend engineering by building it</h1>
-<p class="lead">Shared backend concepts with ${stats.lessons} test-graded lessons in ${TRACKS.map((t) => t.title).join(', ')}, and ${stats.projects} projects from a WebSocket server and a DNS server to an auth service, a Raft cluster and an AI agent loop. Every exercise is graded by tests you make pass. No dependencies.</p>
-<div class="cta"><a class="primary" href="docs/getting-started.html">Start learning</a><a href="curriculum/index.html">Curriculum</a><a href="tracks/index.html">Browse lessons</a><a href="projects/index.html">Browse projects</a><a href="${GH}">View on GitHub</a></div>
+<p class="lead">Shared backend concepts with ${stats.lessons} test-graded lessons in ${TRACKS.map((t) => t.title).join(', ')}, and ${stats.projects} projects, each with a suite in every language, from a WebSocket server and a DNS server to an auth service, a Raft cluster and an AI agent loop. Every exercise is graded by tests you make pass. No dependencies.</p>
+<div class="cta"><a class="primary" href="docs/getting-started.html">Start learning</a><a href="curriculum/index.html">Handbook</a><a href="tracks/index.html">Browse lessons</a><a href="projects/index.html">Browse projects</a><a href="${GH}">View on GitHub</a></div>
 <div class="stats"><div><b>${TRACKS.length}</b>languages</div><div><b>${stats.lessons}</b>lessons</div><div><b>${stats.projects}</b>projects</div><div><b>${stats.guides}</b>deep-dive guides</div><div><b>0</b>dependencies</div></div></div></section>`;
   } else if (page.id) {
     body = body.replace(/(<\/h1>)/, `$1\n${lessonExtras(page)}`);
     body += pager(page, lessons.filter((l) => l.track === page.track));
   } else if (page.name) {
     body = body.replace(/(<\/h1>)/, `$1\n${projectExtras(page)}`);
+  } else if (page.part) {
+    body = body.replace(/(<\/h1>)/, `$1\n${chapterMeta(page)}`);
+    body += chapterNav(page);
   }
 
   emit(page.out, layout({ ...page, title }, { body, hero }));
@@ -324,9 +375,10 @@ for (const t of TRACKS) {
   const redirects = JSON.parse(read('tools/site/redirects.json'));
   redirects.lessons = 'tracks/node';
   for (const [from, to] of Object.entries(redirects)) {
-    const out = `${from}/index.html`;
+    const isFile = from.endsWith('.html');
+    const out = isFile ? from : `${from}/index.html`;
     if (pages.some((p) => p.out === out)) continue;
-    const target = relFrom(out, `${to}/index.html`);
+    const target = relFrom(out, to.endsWith('.html') ? to : `${to}/index.html`);
     emit(out, `<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${target}"><meta http-equiv="refresh" content="0; url=${target}"><p>This page moved to <a href="${target}">${escapeHtml(to)}</a>.</p>\n`);
   }
 }

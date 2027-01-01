@@ -88,7 +88,7 @@ PHA+SGVsbG8...
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- smtp-mail`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- smtp-mail`).
 
 1. `MailError` (provided): `category` is `'temporary' | 'permanent' | 'network' | 'protocol' | 'invalid'`, plus `code` (SMTP code or `undefined`) and a `retryable` getter that is true for `temporary` and `network`.
 2. `encodeHeader(value)`: ASCII text unchanged; otherwise RFC 2047 words joined with `\r\n ` (CRLF + space) so each word is at most 75 characters. Throw `MailError('invalid')` if the value has a CR or LF.

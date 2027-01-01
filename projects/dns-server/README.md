@@ -44,7 +44,7 @@ sequenceDiagram
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- dns-server`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- dns-server`).
 
 1. `encodeName(name)`: labels to bytes. Accepts a trailing dot; `''` and `'.'` are the root (a single `0` byte). Throw `DnsError` for an empty label (`a..b`), a label over 63 bytes, a name over 255 bytes.
 2. `decodeName(buf, offset)` returns `{ name, next }`. `name` has no trailing dot (root is `''`). `next` is the offset just after the name **in the original position** (after the first pointer, not after where it jumped). Follow compression pointers; throw `DnsError` on a pointer loop, an out-of-range offset, a label running past the end of the buffer, or the reserved label types (`01`, `10` high bits).

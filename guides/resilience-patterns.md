@@ -1,6 +1,6 @@
 # Resilience patterns
 
-Practice: lessons [09](../curriculum/09-reliability.md). Further reading: [Reliability and resilience resources](../docs/learning-resources/reliability-and-resilience.md).
+Practice: lessons [09](../curriculum/reliability/README.md). Further reading: [Reliability and resilience resources](../docs/learning-resources/reliability-and-resilience.md).
 
 ## Principles
 

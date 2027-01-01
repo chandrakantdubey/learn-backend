@@ -1,6 +1,6 @@
 # 10 Operations
 
-The Python lessons for the shared [Operations module](../../../curriculum/10-operations.md). Read the concept page first: it explains the ideas that hold in every language and where Python differs.
+The Python lessons for the shared [Operations module](../../../curriculum/operations/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

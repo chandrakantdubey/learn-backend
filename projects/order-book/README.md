@@ -38,7 +38,7 @@ flowchart TD
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- order-book`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- order-book`).
 
 ### 1. `createOrderBook({ now = Date.now })`
 

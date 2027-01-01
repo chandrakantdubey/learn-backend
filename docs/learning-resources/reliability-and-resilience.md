@@ -45,6 +45,6 @@ Systems fail in parts. Reliability work makes a partial failure stay partial: ti
 
 ## Practice in this repository
 
-- Lessons: [02.03 retry with backoff](../../tracks/node/02-async/03-retry-with-backoff), [02.04 cancellation](../../tracks/node/02-async/04-cancellation), [05.05 rate limiting](../../tracks/node/05-api-design/05-rate-limiting), [module 09 (reliability)](../../curriculum/09-reliability.md).
+- Lessons: [02.03 retry with backoff](../../tracks/node/02-async/03-retry-with-backoff), [02.04 cancellation](../../tracks/node/02-async/04-cancellation), [05.05 rate limiting](../../tracks/node/05-api-design/05-rate-limiting), [module 09 (reliability)](../../curriculum/reliability/README.md).
 - Projects: [reverse-proxy](../../projects/reverse-proxy/README.md), [llm-client](../../projects/llm-client/README.md), [smtp-mail](../../projects/smtp-mail/README.md) (retry queue), [billing](../../projects/billing/README.md) (dunning).
 - Guides: [async work and messaging](../../guides/async-work-and-messaging.md), [resilience patterns](../../guides/resilience-patterns.md).

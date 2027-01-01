@@ -6,7 +6,7 @@ The course is complete as published: a shared curriculum of 13 modules taught in
 
 | Area | What is missing | Notes |
 |---|---|---|
-| Projects in other languages | The 17 [projects](projects/) exist only in Node.js | Their READMEs describe byte formats, protocols and contracts in language-neutral terms. A port needs its own acceptance tests. Good first ports: `cron-scheduler`, `kv-store`, `redis-server`, `raft-consensus` |
+| Projects in more languages | The 17 [projects](projects) exist in Node.js, Python and Go | A new language follows [porting a project](docs/porting-projects.md) and adds its entry to `LANGUAGES` in `tools/projects.mjs` |
 | SQL in Go | Go has no lessons 06.01 to 06.07 | Needs a driver (for example `modernc.org/sqlite`), which breaks the no-dependency rule. Could live in an optional track (`"optional": true` in `track.json`) |
 | More languages | TypeScript, Rust, Java, Kotlin, C#, Ruby, PHP, Elixir | Follow [adding a language or framework](docs/adding-a-language.md) |
 | Framework tracks | FastAPI, Django, Express, Fastify, NestJS, Gin, Spring Boot, Axum | Use optional tracks so `npm run verify` stays dependency-free |

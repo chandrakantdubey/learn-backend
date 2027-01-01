@@ -1,6 +1,6 @@
 # 10 Operations
 
-The Node.js lessons for the shared [Operations module](../../../curriculum/10-operations.md). Read the concept page first: it explains the ideas that hold in every language and where Node.js differs.
+The Node.js lessons for the shared [Operations module](../../../curriculum/operations/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

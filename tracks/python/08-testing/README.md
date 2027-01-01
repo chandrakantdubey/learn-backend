@@ -1,6 +1,6 @@
 # 08 Testing
 
-The Python lessons for the shared [Testing module](../../../curriculum/08-testing.md). Read the concept page first: it explains the ideas that hold in every language and where Python differs.
+The Python lessons for the shared [Testing module](../../../curriculum/testing/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

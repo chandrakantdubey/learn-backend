@@ -7,11 +7,11 @@ The project is test-driven. A provided acceptance suite describes the contract; 
 ## Run
 
 ```bash
-npm run project -- reservation-api               # run the acceptance suite against YOUR code in starter/
+npm run project -- reservation-api               # run the acceptance suite against YOUR code in node/starter/
 npm run project -- reservation-api --reference   # run it against the reference solution (what CI verifies)
 ```
 
-Implement `createApp` in [`starter/app.mjs`](starter/app.mjs). Use only Node built-ins (`node:http`, `node:sqlite`, `node:crypto`). Reuse your own code from the lessons. Read [`reference/app.mjs`](reference/app.mjs) only after you have tried; it is one possible design (about 250 lines).
+Implement `createApp` in [`node/starter/app.mjs`](node/starter/app.mjs). Use only Node built-ins (`node:http`, `node:sqlite`, `node:crypto`). Reuse your own code from the lessons. Read [`node/reference/app.mjs`](node/reference/app.mjs) only after you have tried; it is one possible design (about 250 lines).
 
 ## Interface
 

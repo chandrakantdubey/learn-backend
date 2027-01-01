@@ -1,6 +1,6 @@
 # Performance engineering
 
-Practice: lessons [12](../curriculum/12-performance.md). Further reading: [Performance and scalability resources](../docs/learning-resources/performance-and-scalability.md).
+Practice: lessons [12](../curriculum/performance/README.md). Further reading: [Performance and scalability resources](../docs/learning-resources/performance-and-scalability.md).
 
 ## Method
 

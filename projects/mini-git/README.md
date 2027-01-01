@@ -51,7 +51,7 @@ flowchart TD
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- mini-git`). The `dir` you pass in is the git directory itself (like a bare repository), for example `/tmp/demo.git`.
+Node.js: edit `node/starter/index.mjs` (`npm run project -- mini-git`). The `dir` you pass in is the git directory itself (like a bare repository), for example `/tmp/demo.git`.
 
 1. `hashObject(type, content)` returns the hex SHA-1 for `content` (string or Buffer) without writing anything.
 2. `initRepo(dir)` creates `objects/`, `refs/heads/` and `HEAD` (`ref: refs/heads/main\n`) and returns a repo object `{ dir }`. Calling it on an existing repo must not destroy anything. Also write a minimal `config` file (`[core]\n\trepositoryformatversion = 0\n\tbare = true\n`) so Git accepts the directory.

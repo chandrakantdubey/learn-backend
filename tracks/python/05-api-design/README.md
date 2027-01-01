@@ -1,6 +1,6 @@
 # 05 API design
 
-The Python lessons for the shared [API design module](../../../curriculum/05-api-design.md). Read the concept page first: it explains the ideas that hold in every language and where Python differs.
+The Python lessons for the shared [API design module](../../../curriculum/api-design/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

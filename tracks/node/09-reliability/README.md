@@ -1,6 +1,6 @@
 # 09 Reliability
 
-The Node.js lessons for the shared [Reliability module](../../../curriculum/09-reliability.md). Read the concept page first: it explains the ideas that hold in every language and where Node.js differs.
+The Node.js lessons for the shared [Reliability module](../../../curriculum/reliability/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

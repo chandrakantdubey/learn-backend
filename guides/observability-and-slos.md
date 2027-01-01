@@ -1,6 +1,6 @@
 # Observability and SLOs
 
-Practice: lessons [10](../curriculum/10-operations.md). Related: [Testing, observability and operations](testing-observability-operations.md). Further reading: [Observability resources](../docs/learning-resources/observability-and-operations.md).
+Practice: lessons [10](../curriculum/operations/README.md). Related: [Testing, observability and operations](testing-observability-operations.md). Further reading: [Observability resources](../docs/learning-resources/observability-and-operations.md).
 
 ## Signals
 

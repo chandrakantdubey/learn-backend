@@ -73,7 +73,9 @@ Work through the [projects](projects.md). Each is graded by an acceptance suite:
 
 ```bash
 npm run projects                       # list them
-npm run project -- redis-server        # run the suite against starter/ (edit the files in starter/)
+npm run project -- redis-server                # Node.js: edit projects/redis-server/node/starter/
+npm run project -- redis-server --lang python  # Python: edit projects/redis-server/python/starter/
+npm run project -- redis-server --lang go      # Go: edit projects/redis-server/go/starter/
 npm run project -- redis-server --reference    # run it against the reference solution
 ```
 

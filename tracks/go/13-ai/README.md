@@ -1,6 +1,6 @@
 # 13 AI backends
 
-The Go lessons for the shared [AI backends module](../../../curriculum/13-ai.md). Read the concept page first: it explains the ideas that hold in every language and where Go differs.
+The Go lessons for the shared [AI backends module](../../../curriculum/ai/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

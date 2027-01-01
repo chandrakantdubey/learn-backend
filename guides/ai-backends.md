@@ -1,6 +1,6 @@
 # AI backends
 
-Practice: lessons [13](../curriculum/13-ai.md), project [llm-client](../projects/llm-client/README.md). Design write-ups: [RAG system](../docs/architecture/rag-system.md), [LLM gateway](../docs/architecture/llm-gateway.md). Further reading: [AI engineering resources](../docs/learning-resources/ai-engineering.md).
+Practice: lessons [13](../curriculum/ai/README.md), project [llm-client](../projects/llm-client/README.md). Design write-ups: [RAG system](../docs/architecture/rag-system.md), [LLM gateway](../docs/architecture/llm-gateway.md). Further reading: [AI engineering resources](../docs/learning-resources/ai-engineering.md).
 
 A model is a slow, expensive, non-deterministic, remote dependency whose output you cannot trust. Everything else in backend engineering still applies. Treat it like a flaky third-party API with unusual failure modes.
 

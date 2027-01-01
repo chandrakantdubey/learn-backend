@@ -56,7 +56,7 @@ flowchart LR
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- multiplayer-game`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- multiplayer-game`).
 
 1. `createRng(seed)` returns `{ next(), int(n) }`: the **mulberry32** generator (`next()` in `[0, 1)`; `int(n)` is `Math.floor(next() * n)`). The test compares against a known implementation.
 2. `createWorld({ width = 1000, height = 1000, seed = 1, tickMs = 50 })` with:

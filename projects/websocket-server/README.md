@@ -79,7 +79,7 @@ stateDiagram-v2
 
 ## What to build
 
-Edit `starter/index.mjs` (run the tests with `npm run project -- websocket-server`).
+Node.js: edit `node/starter/index.mjs` (run the tests with `npm run project -- websocket-server`).
 
 1. `acceptKey(key)`: the accept value for a client key.
 2. `encodeFrame({ fin = true, opcode, payload, maskKey })`: returns a Buffer. `payload` is a Buffer. Use the shortest length encoding. Mask only when `maskKey` (4-byte Buffer) is given.

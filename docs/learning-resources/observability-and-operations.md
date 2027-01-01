@@ -42,6 +42,6 @@ You cannot fix what you cannot see. Observability is the ability to ask new ques
 
 ## Practice in this repository
 
-- Lessons: [module 10 (operations)](../../curriculum/10-operations.md): structured logging, Prometheus metrics, health checks; [09.04 graceful shutdown](../../tracks/node/09-reliability/04-graceful-shutdown).
+- Lessons: [module 10 (operations)](../../curriculum/operations/README.md): structured logging, Prometheus metrics, health checks; [09.04 graceful shutdown](../../tracks/node/09-reliability/04-graceful-shutdown).
 - Guides: [testing, observability and operations](../../guides/testing-observability-operations.md), [observability and SLOs](../../guides/observability-and-slos.md).
 - Templates: [runbook](../templates/runbook.md), [postmortem](../templates/postmortem.md).

@@ -74,6 +74,10 @@ npm run verify                  # everything, including links and the site build
 
 Then add the track to the table in `tracks/README.md`, to the curriculum table in the root `README.md`, add an npm shortcut to `package.json` if you like, and add a page to `docs/learning-resources/` with official docs and a few checked resources. Add `tracks/<name>/README.md` with the generated-section markers, and install the toolchain in `.github/workflows/verify.yml` so CI checks the track.
 
+## Projects in the new language
+
+Projects are ported separately from lessons. Add the language to `LANGUAGES` in `tools/projects.mjs` (how to run a suite against `starter/` or `reference/`), then port projects one at a time following [porting a project](porting-projects.md). `npm run verify` and the website pick up every port automatically.
+
 ## Adding a framework
 
 A framework track teaches how the same service looks in that framework: routing, validation, auth, persistence, background work, tests. Use `tracks/<framework>/` with the same layout. Lessons can be larger and may need dependencies. Two options:

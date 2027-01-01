@@ -139,6 +139,7 @@ function renderInline(text, ctx) {
 
 // ------------------------------------------------------------------ blocks
 
+const TAB_LABEL = /^\*\*([^*]+)\*\* \(`([^`]+)`\)\s*$/;
 const FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w+-]*)[^`]*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const HR = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
@@ -172,6 +173,39 @@ export function renderBlocks(lines, ctx, collect) {
   while (i < lines.length) {
     const line = lines[i];
     if (line.trim() === '') { i++; continue; }
+
+    // <details> and <summary> lines pass through, so "Check yourself" answers can be folded. The inside is Markdown.
+    if (/^\s*<\/?details( open)?>\s*$/.test(line)) { html += `${line.trim()}\n`; i++; continue; }
+    const summary = /^\s*<summary>(.*)<\/summary>\s*$/.exec(line);
+    if (summary) { html += `<summary>${renderInline(summary[1], ctx)}</summary>\n`; i++; continue; }
+
+    // Tab group: two or more "**Label** (`file`)" lines, each followed by a fenced block (written by tools/examples.mjs).
+    if (TAB_LABEL.test(line)) {
+      const tabs = [];
+      let j = i;
+      while (j < lines.length) {
+        let k = j;
+        while (k < lines.length && lines[k].trim() === '') k++;
+        const lm = TAB_LABEL.exec(lines[k] ?? '');
+        if (!lm) break;
+        let f = k + 1;
+        while (f < lines.length && lines[f].trim() === '') f++;
+        const fm = FENCE.exec(lines[f] ?? '');
+        if (!fm) break;
+        const body = [];
+        let e = f + 1;
+        while (e < lines.length && !(lines[e].trim().startsWith(fm[1][0].repeat(fm[1].length)) && /^\s*[`~]+\s*$/.test(lines[e]))) body.push(lines[e++]);
+        tabs.push({ label: lm[1], file: lm[2], lang: fm[2], code: body.join('\n') });
+        j = e + 1;
+      }
+      if (tabs.length >= 2) {
+        html += `<div class="tabs">\n<div class="tab-bar" role="tablist">${tabs.map((t, n) => `<button type="button" role="tab" data-tab="${escapeHtml(t.label)}" aria-selected="${n === 0}">${escapeHtml(t.label)}</button>`).join('')}</div>\n`;
+        html += tabs.map((t, n) => `<div class="tab-panel" role="tabpanel" data-tab="${escapeHtml(t.label)}"${n === 0 ? '' : ' hidden'}>${t.file ? `<div class="tab-file">${escapeHtml(t.file)}</div>` : ''}<pre><code${t.lang ? ` class="language-${escapeHtml(t.lang)}"` : ''}>${highlight(t.code, t.lang)}</code></pre></div>`).join('\n');
+        html += '\n</div>\n';
+        i = j;
+        continue;
+      }
+    }
 
     let m = FENCE.exec(line);
     if (m) {

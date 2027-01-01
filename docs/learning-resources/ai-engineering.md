@@ -59,6 +59,6 @@ Building products on top of language models is mostly backend engineering with a
 | Topic | Where |
 |---|---|
 | Streaming, tool calls, structured output | [llm-client project](../../projects/llm-client/README.md) |
-| Vector search, chunking, tool loop, evals | the [AI backends module](../../curriculum/13-ai.md) in [Node.js](../../tracks/node/13-ai/README.md), [Python](../../tracks/python/13-ai/README.md) and [Go](../../tracks/go/13-ai/README.md) |
+| Vector search, chunking, tool loop, evals | the [AI backends module](../../curriculum/ai/README.md) in [Node.js](../../tracks/node/13-ai/README.md), [Python](../../tracks/python/13-ai/README.md) and [Go](../../tracks/go/13-ai/README.md) |
 | System design | [RAG system](../architecture/rag-system.md), [LLM gateway](../architecture/llm-gateway.md) |
 | Rate limits, breakers, retries | [token bucket](../../tracks/node/05-api-design/05-rate-limiting/README.md), [circuit breaker](../../tracks/node/09-reliability/02-circuit-breaker/README.md), [retry](../../tracks/node/02-async/03-retry-with-backoff/README.md) |

@@ -1,6 +1,6 @@
 # Distributed systems
 
-Practice: lessons [11](../curriculum/11-distributed.md), [09](../curriculum/09-reliability.md). Further reading: [Distributed systems resources](../docs/learning-resources/distributed-systems.md).
+Practice: lessons [11](../curriculum/distributed/README.md), [09](../curriculum/reliability/README.md). Further reading: [Distributed systems resources](../docs/learning-resources/distributed-systems.md).
 
 ## What changes when there is more than one machine
 

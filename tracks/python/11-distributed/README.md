@@ -1,6 +1,6 @@
 # 11 Distributed systems
 
-The Python lessons for the shared [Distributed systems module](../../../curriculum/11-distributed.md). Read the concept page first: it explains the ideas that hold in every language and where Python differs.
+The Python lessons for the shared [Distributed systems module](../../../curriculum/distributed/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

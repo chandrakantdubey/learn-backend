@@ -1,6 +1,6 @@
 # 06 Databases
 
-The Node.js lessons for the shared [Databases module](../../../curriculum/06-databases.md).
+The Node.js lessons for the shared [Databases module](../../../curriculum/databases/README.md).
 
 Lessons use SQLite through Node's built-in `node:sqlite` module, so there is nothing to install. SQLite supports the same SQL concepts you meet in PostgreSQL (joins, aggregation, constraints, transactions, indexes, `EXPLAIN`); a few types and functions differ, and the lessons call those out.
 

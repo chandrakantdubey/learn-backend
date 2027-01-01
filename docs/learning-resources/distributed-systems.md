@@ -52,6 +52,6 @@ Once state or work spans more than one machine, you inherit partial failure, unr
 
 ## Practice in this repository
 
-- Lessons: [module 11 (distributed systems building blocks)](../../curriculum/11-distributed.md): consistent hashing, Bloom filters, logical clocks, CRDTs, quorum replication, Merkle trees; [09.05 outbox and inbox](../../tracks/node/09-reliability/05-outbox-and-inbox).
-- Lessons: [distributed systems practice](../../curriculum/11-distributed.md) (consistent hashing, Bloom filter, logical clocks, CRDTs). Project: [raft-consensus](../../projects/raft-consensus/README.md), with [kv-store](../../projects/kv-store/README.md) for the durability side.
+- Lessons: [module 11 (distributed systems building blocks)](../../curriculum/distributed/README.md): consistent hashing, Bloom filters, logical clocks, CRDTs, quorum replication, Merkle trees; [09.05 outbox and inbox](../../tracks/node/09-reliability/05-outbox-and-inbox).
+- Lessons: [distributed systems practice](../../curriculum/distributed/README.md) (consistent hashing, Bloom filter, logical clocks, CRDTs). Project: [raft-consensus](../../projects/raft-consensus/README.md), with [kv-store](../../projects/kv-store/README.md) for the durability side.
 - Guide: [distributed systems](../../guides/distributed-systems.md).

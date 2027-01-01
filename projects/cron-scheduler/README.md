@@ -50,7 +50,7 @@ flowchart TD
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- cron-scheduler`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- cron-scheduler`).
 
 1. `CronError` (provided). Thrown for every invalid expression.
 2. `parseCron(expression)` returns

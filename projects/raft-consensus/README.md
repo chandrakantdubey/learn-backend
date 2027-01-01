@@ -44,7 +44,7 @@ stateDiagram-v2
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- raft-consensus`) and export:
+Node.js: edit `node/starter/index.mjs` (`npm run project -- raft-consensus`) and export:
 
 ```js
 createNode({ id, peers, send, storage, random, electionTimeoutMs, heartbeatMs, apply }) -> node

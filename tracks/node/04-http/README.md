@@ -1,6 +1,6 @@
 # 04 HTTP
 
-The Node.js lessons for the shared [HTTP module](../../../curriculum/04-http.md). Read the concept page first: it explains the ideas that hold in every language and where Node.js differs.
+The Node.js lessons for the shared [HTTP module](../../../curriculum/http/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 

@@ -47,6 +47,6 @@ Backend code is the last line of defense: it must treat every input as hostile, 
 
 ## Practice in this repository
 
-- Lessons: [module 07 (security)](../../curriculum/07-security.md), [06.05 SQL injection and repositories](../../tracks/node/06-databases/05-repository-and-injection).
+- Lessons: [module 07 (security)](../../curriculum/security/README.md), [06.05 SQL injection and repositories](../../tracks/node/06-databases/05-repository-and-injection).
 - Guide: [identity and authorization](../../guides/identity-and-authorization.md).
 - Projects: [auth-service](../../projects/auth-service/README.md), [smtp-mail](../../projects/smtp-mail/README.md) (header injection), [reservation-api](../../projects/reservation-api/README.md) (object-level authorization).

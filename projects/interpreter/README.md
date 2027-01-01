@@ -61,7 +61,7 @@ flowchart LR
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- interpreter`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- interpreter`).
 
 1. `tokenize(source)` returns tokens `{ type, lexeme, literal, line }` ending with an `EOF` token. Types: `LEFT_PAREN RIGHT_PAREN LEFT_BRACE RIGHT_BRACE LEFT_BRACKET RIGHT_BRACKET COMMA SEMICOLON PLUS MINUS STAR SLASH PERCENT BANG BANG_EQUAL EQUAL EQUAL_EQUAL GREATER GREATER_EQUAL LESS LESS_EQUAL`, `NUMBER STRING IDENTIFIER`, and keywords `AND OR VAR FUN IF ELSE WHILE FOR RETURN PRINT TRUE FALSE NIL`. `literal` holds the number or the unescaped string (escapes: `\n \t \" \\`); strings may span lines. Throw `LangError('syntax', line, message)` for an unexpected character or an unterminated string.
 2. `run(source, { maxSteps = 1_000_000, maxDepth = 200 } = {})` parses and executes the program and returns `{ output }`, the array of printed lines.

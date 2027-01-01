@@ -43,7 +43,7 @@ A positive total is charged immediately. A negative total (a downgrade) becomes 
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- billing`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- billing`).
 
 `BillingError` (provided) has a `code`: `unknown_plan`, `already_subscribed`, `payment_failed`, `no_subscription`, `invalid_state`, `same_plan`, `already_canceled`.
 

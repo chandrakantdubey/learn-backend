@@ -38,7 +38,7 @@ flowchart LR
 
 ## What to build
 
-Edit `starter/index.mjs` (`npm run project -- reverse-proxy`).
+Node.js: edit `node/starter/index.mjs` (`npm run project -- reverse-proxy`).
 
 `createProxy({ targets, now = Date.now, failureThreshold = 3, cooldownMs = 10000, timeoutMs = 5000, maxRetries = 1, trustForwarded = false })` returns `{ server, pool }`. `server` is an `http.Server` that is not listening. `targets` is a non-empty array of `http://host:port` origins (anything else throws `TypeError`).
 

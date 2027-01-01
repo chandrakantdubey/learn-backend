@@ -1,6 +1,6 @@
 # 12 Performance
 
-The Node.js lessons for the shared [Performance module](../../../curriculum/12-performance.md). Read the concept page first: it explains the ideas that hold in every language and where Node.js differs.
+The Node.js lessons for the shared [Performance module](../../../curriculum/performance/README.md). Read the handbook part first: its chapters explain the mechanisms these lessons practice.
 
 ## Lessons
 
