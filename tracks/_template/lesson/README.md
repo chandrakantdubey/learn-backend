@@ -16,4 +16,4 @@ The exact signatures and every behavior the tests check. A learner must never ne
 npm run track -- <name> check 01
 ```
 
-Background: links to the matching [Node.js lesson](../../../lessons/) and the relevant [guide](../../../guides/README.md).
+Background: links to the matching [Node.js lesson](../../node/) and the relevant [guide](../../../guides/README.md).

@@ -15,7 +15,7 @@ Code length: base62 with 7 characters gives `62^7`, about 3.5 trillion codes.
 
 ## API
 
-- `POST /urls` with `{ "url": "...", "alias": "optional", "expiresAt": "optional" }` returns `201` with `{ "code": "aZ3k9Q1" }`. Accept an `Idempotency-Key` header ([lesson 05.04](../../lessons/05-api-design/04-idempotency)).
+- `POST /urls` with `{ "url": "...", "alias": "optional", "expiresAt": "optional" }` returns `201` with `{ "code": "aZ3k9Q1" }`. Accept an `Idempotency-Key` header ([lesson 05.04](../../tracks/node/05-api-design/04-idempotency)).
 - `GET /{code}` returns `301` or `302` with `Location`. Use `302` (or `301` with a short `Cache-Control`) if you need to count clicks or allow edits, because browsers cache `301` indefinitely.
 
 ## Data model
@@ -35,19 +35,19 @@ A good default is random codes with a unique constraint and a retry on conflict.
 
 ## Reads and caching
 
-- 99 percent of traffic is redirects. Put an LRU cache ([lesson 09.03](../../lessons/09-reliability/03-lru-cache-single-flight)) in front, then a shared cache, then the database.
+- 99 percent of traffic is redirects. Put an LRU cache ([lesson 09.03](../../tracks/node/09-reliability/03-lru-cache-single-flight)) in front, then a shared cache, then the database.
 - A CDN can cache redirects for popular codes.
 - Cache negative results briefly so scanners cannot hammer the database.
-- A Bloom filter ([lesson 11.02](../../lessons/11-distributed/02-bloom-filter)) of all codes rejects unknown codes without a lookup.
+- A Bloom filter ([lesson 11.02](../../tracks/node/11-distributed/02-bloom-filter)) of all codes rejects unknown codes without a lookup.
 
 ## Scaling
 
-Partition by `code` hash with consistent hashing ([lesson 11.01](../../lessons/11-distributed/01-consistent-hashing)) when one primary is not enough. Read replicas serve redirects.
+Partition by `code` hash with consistent hashing ([lesson 11.01](../../tracks/node/11-distributed/01-consistent-hashing)) when one primary is not enough. Read replicas serve redirects.
 
 ## Failure modes and abuse
 
 - Cache down: the database must survive a cold cache. Use single-flight and limits.
-- Malicious targets: check against a blocklist, validate the scheme (`http`, `https`), and rate limit creation ([lesson 05.05](../../lessons/05-api-design/05-rate-limiting)).
+- Malicious targets: check against a blocklist, validate the scheme (`http`, `https`), and rate limit creation ([lesson 05.05](../../tracks/node/05-api-design/05-rate-limiting)).
 - Open redirect abuse: show an interstitial for flagged domains.
 
 ## Trade-offs

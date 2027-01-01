@@ -1,0 +1,141 @@
+package lesson
+
+import (
+	"fmt"
+	"sort"
+)
+
+type GCounter struct {
+	id     string
+	counts map[string]uint64
+}
+
+func NewGCounter(id string) *GCounter { return &GCounter{id: id, counts: map[string]uint64{}} }
+
+func (g *GCounter) Increment(n uint64) { g.counts[g.id] += n }
+
+func (g *GCounter) Value() uint64 {
+	var sum uint64
+	for _, c := range g.counts {
+		sum += c
+	}
+	return sum
+}
+
+func (g *GCounter) State() map[string]uint64 {
+	out := make(map[string]uint64, len(g.counts))
+	for k, v := range g.counts {
+		out[k] = v
+	}
+	return out
+}
+
+func (g *GCounter) Merge(other *GCounter) {
+	for k, v := range other.counts {
+		if v > g.counts[k] {
+			g.counts[k] = v
+		}
+	}
+}
+
+type PNCounter struct{ pos, neg *GCounter }
+
+func NewPNCounter(id string) *PNCounter { return &PNCounter{NewGCounter(id), NewGCounter(id)} }
+
+func (p *PNCounter) Increment(n uint64) { p.pos.Increment(n) }
+
+func (p *PNCounter) Decrement(n uint64) { p.neg.Increment(n) }
+
+func (p *PNCounter) Value() int64 { return int64(p.pos.Value()) - int64(p.neg.Value()) }
+
+func (p *PNCounter) Merge(other *PNCounter) {
+	p.pos.Merge(other.pos)
+	p.neg.Merge(other.neg)
+}
+
+type LWWRegister[T any] struct {
+	id      string
+	now     func() int64
+	set     bool
+	ts      int64
+	replica string
+	value   T
+}
+
+func NewLWWRegister[T any](id string, now func() int64) *LWWRegister[T] {
+	return &LWWRegister[T]{id: id, now: now}
+}
+
+func (r *LWWRegister[T]) Set(v T) {
+	r.set, r.ts, r.replica, r.value = true, r.now(), r.id, v
+}
+
+func (r *LWWRegister[T]) Get() (T, bool) { return r.value, r.set }
+
+func (r *LWWRegister[T]) Merge(other *LWWRegister[T]) {
+	if !other.set {
+		return
+	}
+	if !r.set || other.ts > r.ts || (other.ts == r.ts && other.replica > r.replica) {
+		r.set, r.ts, r.replica, r.value = true, other.ts, other.replica, other.value
+	}
+}
+
+type ORSet struct {
+	id      string
+	counter int
+	adds    map[string]map[string]bool
+	removed map[string]bool
+}
+
+func NewORSet(id string) *ORSet {
+	return &ORSet{id: id, adds: map[string]map[string]bool{}, removed: map[string]bool{}}
+}
+
+func (s *ORSet) Add(item string) {
+	s.counter++
+	if s.adds[item] == nil {
+		s.adds[item] = map[string]bool{}
+	}
+	s.adds[item][fmt.Sprintf("%s:%d", s.id, s.counter)] = true
+}
+
+func (s *ORSet) Remove(item string) {
+	for tag := range s.adds[item] {
+		s.removed[tag] = true
+	}
+}
+
+func (s *ORSet) Has(item string) bool {
+	for tag := range s.adds[item] {
+		if !s.removed[tag] {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *ORSet) Values() []string {
+	out := []string{}
+	for item := range s.adds {
+		if s.Has(item) {
+			out = append(out, item)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func (s *ORSet) Merge(other *ORSet) {
+	for item, tags := range other.adds {
+		if s.adds[item] == nil {
+			s.adds[item] = map[string]bool{}
+		}
+		for tag := range tags {
+			s.adds[item][tag] = true
+		}
+	}
+	for tag := range other.removed {
+		s.removed[tag] = true
+	}
+}

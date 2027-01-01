@@ -27,7 +27,7 @@ A typical single database server handles on the order of thousands to tens of th
 4. Read to write ratio decides caching and replica strategy.
 5. Storage = items per day times size times retention, times replication factor.
 6. Bandwidth = requests per second times payload size.
-7. Concurrency = requests per second times latency in seconds (Little's law, [lesson 12.02](../../lessons/12-performance/02-queueing-math)).
+7. Concurrency = requests per second times latency in seconds (Little's law, [lesson 12.02](../../tracks/node/12-performance/02-queueing-math)).
 
 ## Example
 

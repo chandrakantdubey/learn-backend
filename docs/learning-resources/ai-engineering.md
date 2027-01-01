@@ -31,20 +31,20 @@ Building products on top of language models is mostly backend engineering with a
 
 - [pgvector](https://github.com/pgvector/pgvector): vector similarity inside PostgreSQL, usually the right first choice.
 - [Pinecone learning center](https://www.pinecone.io/learn/): articles on chunking, hybrid search, reranking and evaluation.
-- Practice: [vector search](../../lessons/13-ai/01-vector-search/README.md) and [chunking](../../lessons/13-ai/02-text-chunking/README.md) lessons, the [search-engine project](../../projects/search-engine/README.md) for BM25, and the [RAG system design](../architecture/rag-system.md).
+- Practice: [vector search](../../tracks/node/13-ai/01-vector-search/README.md) and [chunking](../../tracks/node/13-ai/02-text-chunking/README.md) lessons, the [search-engine project](../../projects/search-engine/README.md) for BM25, and the [RAG system design](../architecture/rag-system.md).
 
 ## Agents and tools
 
 - [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) (Anthropic): when to use a workflow and when an agent, and the common patterns.
 - [LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/) by Lilian Weng.
-- Practice: the [tool-call loop lesson](../../lessons/13-ai/03-tool-call-loop/README.md).
+- Practice: the [tool-call loop lesson](../../tracks/node/13-ai/03-tool-call-loop/README.md).
 
 ## Evaluation
 
 - [Your AI product needs evals](https://hamel.dev/blog/posts/evals/) by Hamel Husain: the practical case for error analysis and simple evals.
 - [Patterns for building LLM-based systems](https://eugeneyan.com/writing/llm-patterns/) by Eugene Yan.
 - Tools: [promptfoo](https://www.promptfoo.dev/), [Ragas](https://docs.ragas.io/) and [OpenAI evals](https://github.com/openai/evals).
-- Practice: the [eval harness lesson](../../lessons/13-ai/04-eval-harness/README.md).
+- Practice: the [eval harness lesson](../../tracks/node/13-ai/04-eval-harness/README.md).
 
 ## Production concerns
 
@@ -59,6 +59,6 @@ Building products on top of language models is mostly backend engineering with a
 | Topic | Where |
 |---|---|
 | Streaming, tool calls, structured output | [llm-client project](../../projects/llm-client/README.md) |
-| Vector search, chunking, tool loop, evals | lessons [13](../../lessons/13-ai), [Python 42 to 45](../../tracks/python/README.md), [Go 39 to 42](../../tracks/go/README.md) |
+| Vector search, chunking, tool loop, evals | the [AI backends module](../../curriculum/13-ai.md) in [Node.js](../../tracks/node/13-ai/README.md), [Python](../../tracks/python/13-ai/README.md) and [Go](../../tracks/go/13-ai/README.md) |
 | System design | [RAG system](../architecture/rag-system.md), [LLM gateway](../architecture/llm-gateway.md) |
-| Rate limits, breakers, retries | [token bucket](../../lessons/05-api-design/05-rate-limiting/README.md), [circuit breaker](../../lessons/09-reliability/02-circuit-breaker/README.md), [retry](../../lessons/02-async/03-retry-with-backoff/README.md) |
+| Rate limits, breakers, retries | [token bucket](../../tracks/node/05-api-design/05-rate-limiting/README.md), [circuit breaker](../../tracks/node/09-reliability/02-circuit-breaker/README.md), [retry](../../tracks/node/02-async/03-retry-with-backoff/README.md) |

@@ -39,4 +39,4 @@ What happens below the query: pages, B-trees, log-structured storage, write-ahea
 ## Practice in this repository
 
 - Projects: [kv-store](../../projects/kv-store/README.md) (log, checksums, recovery, compaction), [mini-git](../../projects/mini-git/README.md) (content-addressable storage), [search-engine](../../projects/search-engine/README.md) (inverted index), [redis-server](../../projects/redis-server/README.md).
-- Lessons: [06.07 indexes and EXPLAIN](../../lessons/06-databases/07-indexes-and-explain), [06.06 transactions](../../lessons/06-databases/06-transactions), [03.02 atomic file writes](../../lessons/03-node/02-files-and-atomic-writes).
+- Lessons: [06.07 indexes and EXPLAIN](../../tracks/node/06-databases/07-indexes-and-explain), [06.06 transactions](../../tracks/node/06-databases/06-transactions), [03.02 atomic file writes](../../tracks/node/03-node/02-files-and-atomic-writes).

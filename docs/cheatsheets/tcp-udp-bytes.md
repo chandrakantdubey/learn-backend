@@ -35,7 +35,7 @@ One `write` can arrive as many `data` events, and many writes as one. Frame your
 
 | Technique | Used by |
 |---|---|
-| length prefix (`u32` length, then payload) | most binary protocols, [lesson 03.05](../../lessons/03-node/05-binary-framing) |
+| length prefix (`u32` length, then payload) | most binary protocols, [lesson 03.05](../../tracks/node/03-node/05-binary-framing) |
 | delimiter (`\n`, `\r\n`) | HTTP headers, SMTP, RESP simple types, JSON lines |
 | length announced in a header (`Content-Length`) | HTTP bodies |
 | chunked (`size\r\n data \r\n`, `0\r\n\r\n`) | HTTP chunked transfer |

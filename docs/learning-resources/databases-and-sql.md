@@ -43,7 +43,7 @@ Most backend correctness lives in the database: constraints, transactions and in
 
 ## Practice in this repository
 
-- Lessons: [module 06 (databases)](../../lessons/06-databases): joins, aggregation, constraints, injection-safe repositories, transactions, indexes and `EXPLAIN`, migrations.
+- Lessons: [module 06 (databases)](../../curriculum/06-databases.md): joins, aggregation, constraints, injection-safe repositories, transactions, indexes and `EXPLAIN`, migrations.
 - Guide: [data and transactions](../../guides/data-and-transactions.md).
 - Projects: [reservation-api](../../projects/reservation-api/README.md), [auth-service](../../projects/auth-service/README.md), [order-book](../../projects/order-book/README.md), [billing](../../projects/billing/README.md).
 - Cheat sheet: [SQL](../cheatsheets/sql.md).

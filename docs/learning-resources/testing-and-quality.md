@@ -41,6 +41,6 @@ Tests are how you change code without fear. The goal is not coverage but confide
 
 ## Practice in this repository
 
-- Lessons: [08.01 tests that catch bugs (mutation-style)](../../lessons/08-testing/01-tests-that-catch-bugs), [08.02 fakes and compensation](../../lessons/08-testing/02-fakes-and-compensation), and the injected clocks used in [module 09](../../lessons/09-reliability).
+- Lessons: [08.01 tests that catch bugs (mutation-style)](../../tracks/node/08-testing/01-tests-that-catch-bugs), [08.02 fakes and compensation](../../tracks/node/08-testing/02-fakes-and-compensation), and the injected clocks used in [module 09](../../curriculum/09-reliability.md).
 - Projects: every project ships an acceptance suite worth reading: [order-book](../../projects/order-book/test/acceptance.test.mjs) (random-trading invariants), [multiplayer-game](../../projects/multiplayer-game/test/acceptance.test.mjs) (determinism), [dns-server](../../projects/dns-server/test/acceptance.test.mjs) (hostile inputs, real resolver).
 - Guide: [testing, observability and operations](../../guides/testing-observability-operations.md).

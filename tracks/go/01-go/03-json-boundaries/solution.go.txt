@@ -1,0 +1,58 @@
+package lesson
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+)
+
+var (
+	ErrTrailingData = errors.New("trailing data after JSON value")
+	ErrNotObject    = errors.New("expected a JSON object")
+	ErrNull         = errors.New("expected a value, got null")
+)
+
+func decodeOne(data []byte, dst any, strict bool) error {
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		return ErrNull
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	if strict {
+		dec.DisallowUnknownFields()
+	}
+	if err := dec.Decode(dst); err != nil {
+		return err
+	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		return ErrTrailingData
+	}
+	return nil
+}
+
+func DecodeStrict(data []byte, dst any) error { return decodeOne(data, dst, true) }
+
+func DecodeObject(data []byte) (map[string]any, error) {
+	var v any
+	if err := decodeOne(data, &v, false); err != nil {
+		if errors.Is(err, ErrNull) {
+			return nil, ErrNotObject
+		}
+		return nil, err
+	}
+	obj, ok := v.(map[string]any)
+	if !ok {
+		return nil, ErrNotObject
+	}
+	return obj, nil
+}
+
+func Canonical(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(buf.Bytes(), "\n"), nil
+}

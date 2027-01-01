@@ -1,6 +1,6 @@
 # Observability and SLOs
 
-Practice: lessons [10](../lessons/10-operations). Related: [Testing, observability and operations](testing-observability-operations.md). Further reading: [Observability resources](../docs/learning-resources/observability-and-operations.md).
+Practice: lessons [10](../curriculum/10-operations.md). Related: [Testing, observability and operations](testing-observability-operations.md). Further reading: [Observability resources](../docs/learning-resources/observability-and-operations.md).
 
 ## Signals
 
@@ -14,7 +14,7 @@ Logs explain one request, metrics tell you something is wrong, traces show where
 
 - **RED** for services: Rate, Errors, Duration.
 - **USE** for resources: Utilization, Saturation, Errors.
-- Record latency as a histogram and read percentiles ([lesson 12.01](../lessons/12-performance/01-latency-percentiles)), never only the mean.
+- Record latency as a histogram and read percentiles ([lesson 12.01](../tracks/node/12-performance/01-latency-percentiles)), never only the mean.
 - Add business metrics: signups, payments completed, jobs queued.
 
 ## SLIs, SLOs and error budgets

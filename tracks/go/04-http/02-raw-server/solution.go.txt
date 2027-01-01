@@ -1,0 +1,49 @@
+package lesson
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+var routes = map[string]string{"/health": "GET, HEAD", "/echo": "GET"}
+
+func send(w http.ResponseWriter, r *http.Request, status int, v any) {
+	body, _ := json.Marshal(v)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(status)
+	if r.Method != http.MethodHead {
+		w.Write(body)
+	}
+}
+
+func fail(w http.ResponseWriter, r *http.Request, status int, code, message string) {
+	send(w, r, status, map[string]any{"error": map[string]string{"code": code, "message": message}})
+}
+
+func NewServer() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		allow, known := routes[r.URL.Path]
+		if !known {
+			fail(w, r, 404, "not_found", "no route for "+r.URL.Path)
+			return
+		}
+		if !strings.Contains(", "+allow+",", ", "+r.Method+",") {
+			w.Header().Set("Allow", allow)
+			fail(w, r, 405, "method_not_allowed", r.Method+" not allowed")
+			return
+		}
+		switch r.URL.Path {
+		case "/health":
+			send(w, r, 200, map[string]string{"status": "ok"})
+		case "/echo":
+			if !r.URL.Query().Has("msg") {
+				fail(w, r, 400, "missing_param", "msg is required")
+				return
+			}
+			send(w, r, 200, map[string]string{"msg": r.URL.Query().Get("msg")})
+		}
+	})
+}

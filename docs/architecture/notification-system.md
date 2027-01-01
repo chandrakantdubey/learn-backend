@@ -9,11 +9,11 @@
 
 ## Flow
 
-1. Producers publish an event (`order.shipped`) with a stable `eventId` through an outbox ([lesson 09.05](../../lessons/09-reliability/05-outbox-and-inbox)).
+1. Producers publish an event (`order.shipped`) with a stable `eventId` through an outbox ([lesson 09.05](../../tracks/node/09-reliability/05-outbox-and-inbox)).
 2. The **notification service** looks up the template and the recipient's preferences, then creates one message per channel.
 3. Messages go into **per-channel queues**, separate by priority (transactional, bulk).
 4. **Workers** per channel render the template and call the provider (SMTP, SMS gateway, push service).
-5. Providers report delivery, bounces and complaints via webhooks ([lesson 07.07](../../lessons/07-security/07-signed-webhooks)). The service records status and suppresses bad addresses.
+5. Providers report delivery, bounces and complaints via webhooks ([lesson 07.07](../../tracks/node/07-security/07-signed-webhooks)). The service records status and suppresses bad addresses.
 
 ## Data model
 
@@ -24,8 +24,8 @@
 ## Reliability
 
 - Workers acknowledge a queue message only after the provider accepts. Duplicates are possible, so use the provider's idempotency key where available.
-- Retry with exponential backoff and jitter. After N attempts move the message to a dead letter queue ([lesson 09.01](../../lessons/09-reliability/01-job-queue)).
-- Circuit breaker per provider ([lesson 09.02](../../lessons/09-reliability/02-circuit-breaker)) and a fallback provider.
+- Retry with exponential backoff and jitter. After N attempts move the message to a dead letter queue ([lesson 09.01](../../tracks/node/09-reliability/01-job-queue)).
+- Circuit breaker per provider ([lesson 09.02](../../tracks/node/09-reliability/02-circuit-breaker)) and a fallback provider.
 - Rate limit per provider and per recipient so a bug cannot send 1,000 emails to one person.
 
 ## Scaling

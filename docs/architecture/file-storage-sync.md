@@ -31,7 +31,7 @@ Resumable uploads follow from this: after a failure the client asks which chunks
 
 ## Conflicts
 
-If two devices edit the same base version, the second commit is rejected as a conflict. Keep both: store one as the new version and the other as a "conflicted copy". For text collaboration use CRDTs or operational transformation ([lesson 11.04](../../lessons/11-distributed/04-crdts)).
+If two devices edit the same base version, the second commit is rejected as a conflict. Keep both: store one as the new version and the other as a "conflicted copy". For text collaboration use CRDTs or operational transformation ([lesson 11.04](../../tracks/node/11-distributed/04-crdts)).
 
 ## Durability and cost
 

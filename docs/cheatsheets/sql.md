@@ -88,7 +88,7 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT ...;  -- PostgreSQL
 
 ## Injection
 
-Bind values (`?` or `$1`). Identifiers (table and column names, `ASC`/`DESC`) cannot be bound; choose them from an allow-list in code. See [lesson 06.05](../../lessons/06-databases/05-repository-and-injection).
+Bind values (`?` or `$1`). Identifiers (table and column names, `ASC`/`DESC`) cannot be bound; choose them from an allow-list in code. See [lesson 06.05](../../tracks/node/06-databases/05-repository-and-injection).
 
 ## SQLite and PostgreSQL differences
 

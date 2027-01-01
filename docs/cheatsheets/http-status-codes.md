@@ -56,5 +56,5 @@ Pick the code that says what happened at the protocol level, and put application
 ## Retry guidance
 
 - Safe to retry automatically (idempotent methods): `408`, `429` (after `Retry-After`), `500`, `502`, `503`, `504`.
-- Never retry a non-idempotent `POST` without an idempotency key ([lesson 05.04](../../lessons/05-api-design/04-idempotency)).
+- Never retry a non-idempotent `POST` without an idempotency key ([lesson 05.04](../../tracks/node/05-api-design/04-idempotency)).
 - Do not retry `400`, `401`, `403`, `404`, `409`, `422`: the same request fails the same way.

@@ -29,7 +29,7 @@ Queues and logs decouple producers from consumers in time and rate. They also mo
 
 ## Practice in this repository
 
-- Lessons: [09.01 job queue with dead letters](../../lessons/09-reliability/01-job-queue), [09.05 outbox and inbox](../../lessons/09-reliability/05-outbox-and-inbox), [07.07 signed webhooks](../../lessons/07-security/07-signed-webhooks), [05.04 idempotency keys](../../lessons/05-api-design/04-idempotency).
+- Lessons: [09.01 job queue with dead letters](../../tracks/node/09-reliability/01-job-queue), [09.05 outbox and inbox](../../tracks/node/09-reliability/05-outbox-and-inbox), [07.07 signed webhooks](../../tracks/node/07-security/07-signed-webhooks), [05.04 idempotency keys](../../tracks/node/05-api-design/04-idempotency).
 - Projects: [smtp-mail](../../projects/smtp-mail/README.md), [billing](../../projects/billing/README.md), [cron-scheduler](../../projects/cron-scheduler/README.md).
 - Guide: [async work and messaging](../../guides/async-work-and-messaging.md).
 - Architecture: [notification system](../architecture/notification-system.md), [job scheduler](../architecture/job-scheduler.md).

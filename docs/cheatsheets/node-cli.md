@@ -75,4 +75,4 @@ npx <tool>                          # run a package binary
 
 ## Environment
 
-`process.env.X` is always a string or `undefined`. Validate and convert once at startup ([lesson 03.01](../../lessons/03-node/01-config-from-env)).
+`process.env.X` is always a string or `undefined`. Validate and convert once at startup ([lesson 03.01](../../tracks/node/03-node/01-config-from-env)).

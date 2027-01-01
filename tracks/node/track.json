@@ -1,0 +1,15 @@
+{
+  "name": "node",
+  "title": "Node.js",
+  "order": 1,
+  "tool": "node",
+  "versionArgs": ["--version"],
+  "runner": "npm run node --",
+  "edit": "exercise.mjs",
+  "solution": "solution.mjs",
+  "files": ["README.md", "exercise.mjs", "solution.mjs", "test.mjs"],
+  "mode": "env",
+  "test": ["node", "--no-warnings", "--test", "test.mjs"],
+  "env": {},
+  "parallel": 8
+}

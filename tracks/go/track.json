@@ -1,13 +1,29 @@
 {
   "name": "go",
   "title": "Go",
+  "order": 3,
   "tool": "go",
-  "versionArgs": ["version"],
-  "shortcut": "go",
+  "versionArgs": [
+    "version"
+  ],
   "edit": "exercise.go",
   "solution": "solution.go.txt",
-  "files": ["README.md", "exercise.go", "solution.go.txt", "lesson_test.go"],
+  "files": [
+    "README.md",
+    "exercise.go",
+    "solution.go.txt",
+    "lesson_test.go"
+  ],
   "mode": "swap",
-  "test": ["go", "test", "-race", "-count=1", "-timeout", "30s", "."],
-  "env": {}
+  "test": [
+    "go",
+    "test",
+    "-race",
+    "-count=1",
+    "-timeout",
+    "30s",
+    "."
+  ],
+  "env": {},
+  "runner": "npm run go --"
 }

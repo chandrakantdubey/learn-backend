@@ -93,4 +93,4 @@ npm run project -- raft-consensus --reference  # the reference solution
 
 - [In Search of an Understandable Consensus Algorithm](https://raft.github.io/raft.pdf) (the Raft paper) and the [Raft visualization](https://raft.github.io/).
 - [Distributed systems guide](../../guides/distributed-systems.md) and [distributed systems resources](../../docs/learning-resources/distributed-systems.md).
-- Related lessons: [logical clocks](../../lessons/11-distributed/03-logical-clocks), [CRDTs](../../lessons/11-distributed/04-crdts).
+- Related lessons: [logical clocks](../../tracks/node/11-distributed/03-logical-clocks), [CRDTs](../../tracks/node/11-distributed/04-crdts).

@@ -1,13 +1,28 @@
 {
   "name": "python",
   "title": "Python",
+  "order": 2,
   "tool": "python3",
-  "versionArgs": ["--version"],
-  "shortcut": "py",
+  "versionArgs": [
+    "--version"
+  ],
   "edit": "exercise.py",
   "solution": "solution.py",
-  "files": ["README.md", "exercise.py", "solution.py", "test_lesson.py"],
+  "files": [
+    "README.md",
+    "exercise.py",
+    "solution.py",
+    "test_lesson.py"
+  ],
   "mode": "env",
-  "test": ["python3", "-m", "unittest", "test_lesson.py"],
-  "env": { "PYTHONDONTWRITEBYTECODE": "1" }
+  "test": [
+    "python3",
+    "-m",
+    "unittest",
+    "test_lesson.py"
+  ],
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "runner": "npm run py --"
 }

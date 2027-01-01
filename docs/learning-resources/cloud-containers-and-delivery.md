@@ -43,7 +43,7 @@ Getting code to production safely and repeatedly: build artifacts, containers, p
 
 ## Practice in this repository
 
-- Lessons: [09.04 graceful shutdown](../../lessons/09-reliability/04-graceful-shutdown), [03.01 configuration from the environment](../../lessons/03-node/01-config-from-env), [06.08 migrations](../../lessons/06-databases/08-migrations), [10.03 health checks](../../lessons/10-operations/03-health-checks).
+- Lessons: [09.04 graceful shutdown](../../tracks/node/09-reliability/04-graceful-shutdown), [03.01 configuration from the environment](../../tracks/node/03-node/01-config-from-env), [06.08 migrations](../../tracks/node/06-databases/08-migrations), [10.03 health checks](../../tracks/node/10-operations/03-health-checks).
 - Guide: [delivery and migrations](../../guides/delivery-and-migrations.md).
 - Project: [mini-git](../../projects/mini-git/README.md) (the model under every pipeline).
 - Templates: [runbook](../templates/runbook.md).

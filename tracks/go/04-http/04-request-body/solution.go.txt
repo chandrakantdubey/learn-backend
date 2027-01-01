@@ -1,0 +1,46 @@
+package lesson
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+)
+
+type HTTPError struct {
+	Status int
+	Code   string
+}
+
+func (e *HTTPError) Error() string { return e.Code }
+
+func ReadJSONBody(w http.ResponseWriter, r *http.Request, limit int64, dst any) error {
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mediaType != "application/json" {
+		return &HTTPError{415, "unsupported_media_type"}
+	}
+	if r.ContentLength > limit {
+		return &HTTPError{413, "payload_too_large"}
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			return &HTTPError{413, "payload_too_large"}
+		}
+		return &HTTPError{400, "invalid_json"}
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return &HTTPError{400, "empty_body"}
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if err := dec.Decode(dst); err != nil {
+		return &HTTPError{400, "invalid_json"}
+	}
+	if dec.Decode(&struct{}{}) != io.EOF {
+		return &HTTPError{400, "invalid_json"}
+	}
+	return nil
+}

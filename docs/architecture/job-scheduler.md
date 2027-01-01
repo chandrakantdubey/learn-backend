@@ -22,7 +22,7 @@
 
 ## Leases
 
-Workers do not own a job forever. Claiming a job sets `lease_until = now + timeout`. The worker extends the lease with heartbeats for long jobs. If the lease expires, another worker can take the job. This handles crashes at the cost of running a job twice if a worker was only slow, so **jobs must be idempotent** ([lesson 09.01](../../lessons/09-reliability/01-job-queue)).
+Workers do not own a job forever. Claiming a job sets `lease_until = now + timeout`. The worker extends the lease with heartbeats for long jobs. If the lease expires, another worker can take the job. This handles crashes at the cost of running a job twice if a worker was only slow, so **jobs must be idempotent** ([lesson 09.01](../../tracks/node/09-reliability/01-job-queue)).
 
 Use fencing tokens if a job writes to shared state: a stale worker's writes are rejected.
 

@@ -82,12 +82,32 @@ function highlightSql(code) {
   return highlightWithWords(code, [[/--[^\n]*/y, 'tok-c'], [/'(?:''|[^'])*'/y, 'tok-s'], [/\b\d+(?:\.\d+)?\b/y, 'tok-n']], SQL_KEYWORDS, true);
 }
 
+const PY_KEYWORDS = new Set('and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield match case self'.split(' '));
+const GO_KEYWORDS = new Set('break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false any error string int int64 float64 bool byte'.split(' '));
+
+function highlightPython(code) {
+  return highlightWithWords(code, [
+    [/#[^\n]*/y, 'tok-c'], [/(?:[rbfRBF]{0,2})"""[\s\S]*?"""/y, 'tok-s'], [/(?:[rbfRBF]{0,2})'''[\s\S]*?'''/y, 'tok-s'],
+    [/(?:[rbfRBF]{0,2})"(?:\\.|[^"\\\n])*"/y, 'tok-s'], [/(?:[rbfRBF]{0,2})'(?:\\.|[^'\\\n])*'/y, 'tok-s'],
+    [/\b\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\b/y, 'tok-n'],
+  ], PY_KEYWORDS, false);
+}
+
+function highlightGo(code) {
+  return highlightWithWords(code, [
+    [/\/\/[^\n]*/y, 'tok-c'], [/\/\*[\s\S]*?\*\//y, 'tok-c'], [/`[^`]*`/y, 'tok-s'],
+    [/"(?:\\.|[^"\\\n])*"/y, 'tok-s'], [/'(?:\\.|[^'\\\n])*'/y, 'tok-s'], [/\b\d[\d_]*(?:\.\d+)?\b|0x[\da-fA-F]+/y, 'tok-n'],
+  ], GO_KEYWORDS, false);
+}
+
 export function highlight(code, lang) {
   switch ((lang || '').toLowerCase()) {
     case 'js': case 'mjs': case 'javascript': case 'ts': case 'typescript': return highlightJs(code);
     case 'json': return highlightJson(code);
     case 'bash': case 'sh': case 'shell': return highlightBash(code);
     case 'sql': return highlightSql(code);
+    case 'py': case 'python': return highlightPython(code);
+    case 'go': case 'golang': return highlightGo(code);
     default: return escapeHtml(code);
   }
 }

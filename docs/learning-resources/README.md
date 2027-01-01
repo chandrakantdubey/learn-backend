@@ -25,7 +25,7 @@ Work through these in order. Each stage assumes the previous one and links to pr
 
 - Practice with [interactive exercises](interactive-practice.md) (SQL, Python, Node.js, Go, AI) and learn a [framework](frameworks.md) after the basics.
 - Pick one book or course per topic and finish it. Use articles and talks to fill gaps.
-- Build while reading. Each page names the [lessons](../../lessons/) and [projects](../projects.md) that fit.
+- Build while reading. Each page names the [lessons](../../tracks/node/) and [projects](../projects.md) that fit.
 - Revisit a topic after building something with it. Material makes more sense the second time.
 
 See also the older flat list in [resources](../resources.md) and the [study plan](../study-plan.md).

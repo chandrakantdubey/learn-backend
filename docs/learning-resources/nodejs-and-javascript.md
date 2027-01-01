@@ -47,7 +47,7 @@ The language and runtime you are building on: the event loop, promises and `asyn
 
 ## Practice in this repository
 
-- Lessons: [module 01](../../lessons/01-javascript), [module 02 (async)](../../lessons/02-async), [module 03 (Node.js runtime)](../../lessons/03-node), [02.05 predict the event loop](../../lessons/02-async/05-event-loop-order).
+- Lessons: [module 01](../../tracks/node/01-javascript), [module 02 (async)](../../tracks/node/02-async), [module 03 (Node.js runtime)](../../tracks/node/03-node), [02.05 predict the event loop](../../tracks/node/02-async/05-event-loop-order).
 - Guides: [Node.js runtime](../../guides/node-runtime-guide.md), [raw HTTP server](../../guides/node-http-server-guide.md), [Express in production](../../guides/express-production-guide.md).
 - Projects: [interpreter](../../projects/interpreter/README.md), [kv-store](../../projects/kv-store/README.md), [reverse-proxy](../../projects/reverse-proxy/README.md).
 - Cheat sheet: [Node.js command line](../cheatsheets/node-cli.md).

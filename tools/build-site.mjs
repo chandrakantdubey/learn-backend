@@ -6,6 +6,7 @@ import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeHtml, highlight, renderMarkdown } from './site/markdown.mjs';
 import { CSS, JS } from './site/theme.mjs';
+import { loadTracks, lessonsOf } from './track.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outArg = process.argv.indexOf('--out');
@@ -30,9 +31,9 @@ function walk(dir, files = []) {
   return files;
 }
 
-const INCLUDED = (f) => f === 'README.md' || f === 'CONTRIBUTING.md' || f.startsWith('docs/') || f.startsWith('guides/')
-  || (f.startsWith('lessons/') && f.endsWith('/README.md')) || (f.startsWith('projects/') && f.endsWith('/README.md'))
-  || f === 'tracks/README.md' || (f.startsWith('tracks/') && f.endsWith('/README.md'));
+const INCLUDED = (f) => f === 'README.md' || f === 'CONTRIBUTING.md' || f === 'ROADMAP.md' || f.startsWith('docs/') || f.startsWith('guides/')
+  || f.startsWith('curriculum/') || (f.startsWith('projects/') && f.endsWith('/README.md'))
+  || (f.startsWith('tracks/') && f.endsWith('/README.md') && !f.startsWith('tracks/_template/'));
 
 function outPathFor(src) {
   if (src === 'README.md') return 'index.html';
@@ -42,9 +43,9 @@ function outPathFor(src) {
 
 function sectionOf(src) {
   if (src === 'README.md') return 'Home';
-  if (src.startsWith('lessons/')) return 'Lessons';
+  if (src.startsWith('tracks/')) return 'Lessons';
+  if (src.startsWith('curriculum/')) return 'Curriculum';
   if (src.startsWith('projects/')) return 'Projects';
-  if (src.startsWith('tracks/')) return 'Python and Go';
   if (src.startsWith('docs/architecture/')) return 'Architecture';
   if (src.startsWith('docs/learning-resources/') || src === 'docs/resources.md') return 'Learning resources';
   if (src.startsWith('docs/cheatsheets/')) return 'Cheat sheets';
@@ -60,14 +61,18 @@ const pageBySrc = new Map(pages.map((p) => [p.src, p]));
 // directories that will have an index.html (pages and generated listings)
 const dirIndex = new Set();
 for (const p of pages) if (p.out.endsWith('/index.html')) dirIndex.add(p.out.slice(0, -'/index.html'.length));
-const MODULE_NAMES = { javascript: 'JavaScript', node: 'Node.js', http: 'HTTP', 'api-design': 'API design', distributed: 'Distributed systems', performance: 'Performance', ai: 'AI backends' };
+const MODULE_NAMES = { javascript: 'JavaScript', node: 'Node.js runtime', python: 'Python', go: 'Go', async: 'Async', concurrency: 'Concurrency', runtime: 'Runtime and I/O', http: 'HTTP', 'api-design': 'API design', databases: 'Databases', security: 'Security', testing: 'Testing', reliability: 'Reliability', operations: 'Operations', distributed: 'Distributed systems', performance: 'Performance', ai: 'AI backends' };
 function moduleLabel(m) {
   const name = m.slice(3);
   return `${m.slice(0, 2)} ${MODULE_NAMES[name] ?? name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
 }
-const lessonModules = existsSync(join(ROOT, 'lessons')) ? readdirSync(join(ROOT, 'lessons')).filter((d) => /^\d\d-/.test(d)).sort() : [];
-dirIndex.add('lessons');
-for (const m of lessonModules) dirIndex.add(`lessons/${m}`);
+const TRACKS = loadTracks().map((t) => ({ ...t, path: `tracks/${t.name}`, lessons: lessonsOf(t) }));
+for (const t of TRACKS) t.modules = [...new Set(t.lessons.map((l) => l.module))];
+dirIndex.add('tracks');
+for (const t of TRACKS) {
+  dirIndex.add(t.path);
+  for (const m of t.modules) dirIndex.add(`${t.path}/${m}`);
+}
 dirIndex.add('projects');
 
 // ------------------------------------------------------------------ rendering
@@ -105,9 +110,14 @@ for (const page of pages) {
 }
 
 // lesson and project metadata
-const lessonId = (src) => { const m = /^lessons\/(\d\d)-[^/]+\/(\d\d)-[^/]+\/README\.md$/.exec(src); return m ? `${m[1]}.${m[2]}` : null; };
-const lessons = pages.filter((p) => lessonId(p.src));
-for (const p of lessons) { p.id = lessonId(p.src); p.navTitle = `${p.id} ${p.title}`; p.module = p.src.split('/')[1]; }
+const LESSON_RE = /^tracks\/([^/]+)\/((\d\d)-[^/]+)\/(\d\d)-[^/]+\/README\.md$/;
+const lessons = pages.filter((p) => LESSON_RE.test(p.src));
+for (const p of lessons) {
+  const [, track, module, mm, tt] = LESSON_RE.exec(p.src);
+  Object.assign(p, { id: `${mm}.${tt}`, track: TRACKS.find((t) => t.name === track), module });
+  p.navTitle = `${p.id} ${p.title}`;
+}
+for (const p of pages) if (!p.track) p.track = TRACKS.find((t) => p.src.startsWith(`${t.path}/`));
 const projects = pages.filter((p) => /^projects\/[^/]+\/README\.md$/.test(p.src));
 for (const p of projects) { p.name = p.src.split('/')[1]; p.navTitle = p.title; }
 for (const p of pages) p.navTitle ??= p.title;
@@ -117,6 +127,7 @@ for (const p of pages) p.navTitle ??= p.title;
 const ORDER = {
   'Start here': ['docs/getting-started.md', 'docs/study-plan.md', 'docs/projects.md', 'CONTRIBUTING.md'],
 };
+ORDER['Start here'].push('docs/adding-a-language.md', 'ROADMAP.md');
 const orderedStart = ORDER['Start here'].map((s) => pageBySrc.get(s)).filter(Boolean);
 
 function navHtml(current) {
@@ -126,11 +137,21 @@ function navHtml(current) {
 
   let html = `<h4>Course</h4><ul><li><a href="${relFrom(current.out, 'index.html')}"${current.out === 'index.html' ? ' class="current"' : ''}>Home</a></li>${orderedStart.map((p) => link(p)).join('')}</ul>`;
 
-  html += '<h4>Lessons</h4>';
-  for (const m of lessonModules) {
-    const mine = lessons.filter((l) => l.module === m);
-    const open = current.module === m || current.out === `lessons/${m}/index.html`;
-    html += `<details${open ? ' open' : ''}><summary>${escapeHtml(moduleTitle(m))}</summary><ul>${mine.map((l) => link(l, `${l.id} ${l.title}`)).join('')}</ul></details>`;
+  const curriculum = pages.filter((p) => p.section === 'Curriculum').sort((a, b) => a.src.localeCompare(b.src));
+  html += group('Curriculum', curriculum.map((p) => link(p, p.src === 'curriculum/README.md' ? 'Overview and coverage' : p.title)));
+
+  html += '<h4>Lessons</h4><ul>';
+  html += `<li><a href="${relFrom(current.out, 'tracks/index.html')}"${current.out === 'tracks/index.html' ? ' class="current"' : ''}>All languages</a></li>`;
+  for (const t of TRACKS) html += `<li><a href="${relFrom(current.out, `${t.path}/index.html`)}"${current.out === `${t.path}/index.html` ? ' class="current"' : ''}>${escapeHtml(t.title)} (${t.lessons.length})</a></li>`;
+  html += '</ul>';
+  const active = current.track;
+  if (active) {
+    html += `<h4>${escapeHtml(active.title)} modules</h4>`;
+    for (const m of active.modules) {
+      const mine = lessons.filter((l) => l.track === active && l.module === m);
+      const open = current.module === m || current.out === `${active.path}/${m}/index.html`;
+      html += `<details${open ? ' open' : ''}><summary>${escapeHtml(moduleTitle(m))}</summary><ul>${mine.map((l) => link(l, `${l.id} ${l.title}`)).join('')}</ul></details>`;
+    }
   }
 
   html += '<h4>Projects</h4><ul>';
@@ -138,8 +159,6 @@ function navHtml(current) {
   html += projects.map((p) => link(p, p.name)).join('');
   html += '</ul>';
 
-  const tracks = pages.filter((p) => p.section === 'Python and Go' && p.src.split('/').length <= 3);
-  html += group('Python and Go', tracks.sort((a, b) => a.src.localeCompare(b.src)).map((p) => link(p, p.src === 'tracks/README.md' ? 'Overview' : p.title.replace(/ track$/, ''))));
   const arch = pages.filter((p) => p.section === 'Architecture');
   const guides = pages.filter((p) => p.section === 'Guides');
   const learn = pages.filter((p) => p.section === 'Learning resources');
@@ -165,7 +184,7 @@ function tocHtml(page) {
 function layout(page, { body, extraMain = '', hero = '' }) {
   const base = posix.relative(posix.dirname(page.out), '.') || '.';
   const baseSlash = base === '.' ? '' : `${base}/`;
-  const desc = escapeHtml(page.summary || 'A hands-on backend engineering course in Node.js.');
+  const desc = escapeHtml(page.summary || 'A hands-on backend engineering course in Node.js, Python and Go.');
   const title = page.out === 'index.html' ? `${SITE_NAME}: hands-on backend engineering` : `${page.title} · ${SITE_NAME}`;
   return `<!doctype html>
 <html lang="en" data-base="${baseSlash}">
@@ -183,7 +202,7 @@ function layout(page, { body, extraMain = '', hero = '' }) {
 <header class="top">
   <button id="menu-toggle" class="icon" aria-label="Menu">Menu</button>
   <a class="brand" href="${baseSlash}index.html">Learn<span>Backend</span></a>
-  <nav class="links"><a href="${baseSlash}lessons/index.html">Lessons</a><a href="${baseSlash}projects/index.html">Projects</a><a href="${baseSlash}docs/architecture/index.html">Architecture</a><a href="${baseSlash}docs/learning-resources/index.html">Resources</a><a href="${GH}">GitHub</a></nav>
+  <nav class="links"><a href="${baseSlash}curriculum/index.html">Curriculum</a><a href="${baseSlash}tracks/index.html">Lessons</a><a href="${baseSlash}projects/index.html">Projects</a><a href="${baseSlash}docs/architecture/index.html">Architecture</a><a href="${baseSlash}docs/learning-resources/index.html">Resources</a><a href="${GH}">GitHub</a></nav>
   <div class="search"><input id="search-input" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off"><div id="search-results" class="results"></div></div>
   <button id="theme-toggle" class="icon" aria-label="Toggle theme">Theme</button>
 </header>
@@ -215,13 +234,21 @@ function pager(page, list) {
   return `<div class="pager">${a(prev, 'prev', 'Previous')}${a(next, 'next', 'Next')}</div>`;
 }
 
+const LANG_OF = (file) => ({ mjs: 'js', js: 'js', ts: 'ts', py: 'python', go: 'go' })[file.split('.').pop()] ?? '';
+const testFileOf = (track) => track.files.find((f) => /test/i.test(f)) ?? track.files.at(-1);
+
 function lessonExtras(page) {
+  const t = page.track;
   const dir = page.src.replace(/README\.md$/, '');
-  const exercise = existsSync(join(ROOT, dir, 'exercise.mjs')) ? read(`${dir}exercise.mjs`) : '';
-  const id = page.id;
-  return `<div class="meta-bar"><span>Lesson ${id}</span><a href="${GH}/tree/main/${dir.replace(/\/$/, '')}">Files on GitHub</a><a href="${GH}/blob/main/${dir}exercise.mjs">exercise.mjs</a><a href="${GH}/blob/main/${dir}test.mjs">test.mjs</a></div>
-<div class="lesson-box"><p><strong>Try it locally:</strong></p><p><code>git clone ${GH}.git &amp;&amp; cd learn-backend</code></p><p><code>npm run check -- ${id}</code>, then edit <code>${dir}exercise.mjs</code> until the tests pass.</p></div>`
-    + (exercise ? `\n<details class="source"><summary>Starter code (exercise.mjs)</summary><pre><code class="language-js">${highlight(exercise, 'js')}</code></pre></details>` : '');
+  const exercise = existsSync(join(ROOT, dir, t.edit)) ? read(`${dir}${t.edit}`) : '';
+  const test = testFileOf(t);
+  const others = TRACKS.filter((o) => o !== t).map((o) => ({ o, p: lessons.find((l) => l.track === o && l.id === page.id) })).filter((x) => x.p);
+  const siblings = others.length ? `<span>Also in: ${others.map(({ o, p }) => `<a href="${relFrom(page.out, p.out)}">${escapeHtml(o.title)}</a>`).join(', ')}</span>` : '';
+  const concept = pageBySrc.get(`curriculum/${page.module}.md`);
+  const conceptLink = concept ? `<a href="${relFrom(page.out, concept.out)}">Module concepts</a>` : '';
+  return `<div class="meta-bar"><span>${escapeHtml(t.title)} lesson ${page.id}</span><a href="${GH}/tree/main/${dir.replace(/\/$/, '')}">Files on GitHub</a><a href="${GH}/blob/main/${dir}${t.edit}">${t.edit}</a><a href="${GH}/blob/main/${dir}${test}">${test}</a>${conceptLink}${siblings}</div>
+<div class="lesson-box"><p><strong>Try it locally:</strong></p><p><code>git clone ${GH}.git &amp;&amp; cd learn-backend</code></p><p><code>${escapeHtml(t.runner)} check ${page.id}</code>, then edit <code>${dir}${t.edit}</code> until the tests pass.</p></div>`
+    + (exercise ? `\n<details class="source"><summary>Starter code (${t.edit})</summary><pre><code class="language-${LANG_OF(t.edit)}">${highlight(exercise, LANG_OF(t.edit))}</code></pre></details>` : '');
 }
 
 function projectExtras(page) {
@@ -253,12 +280,12 @@ for (const page of pages) {
   if (page.src === 'README.md') {
     body = body.replace(/<h1[^>]*>[\s\S]*?<\/h1>\n?/, '');
     hero = `<section class="hero"><div class="hero-inner"><h1>Learn backend engineering by building it</h1>
-<p class="lead">${stats.lessons} lessons and ${stats.projects} projects in Node.js, from HTTP and SQL to a WebSocket server, a DNS server, an auth service and a matching engine. Every exercise is graded by tests you make pass. No dependencies.</p>
-<div class="cta"><a class="primary" href="docs/getting-started.html">Start learning</a><a href="lessons/index.html">Browse lessons</a><a href="projects/index.html">Browse projects</a><a href="${GH}">View on GitHub</a></div>
-<div class="stats"><div><b>${stats.lessons}</b>lessons</div><div><b>${stats.projects}</b>projects</div><div><b>${stats.guides}</b>deep-dive guides</div><div><b>0</b>dependencies</div></div></div></section>`;
+<p class="lead">Shared backend concepts with ${stats.lessons} test-graded lessons in ${TRACKS.map((t) => t.title).join(', ')}, and ${stats.projects} projects from a WebSocket server and a DNS server to an auth service, a Raft cluster and an AI agent loop. Every exercise is graded by tests you make pass. No dependencies.</p>
+<div class="cta"><a class="primary" href="docs/getting-started.html">Start learning</a><a href="curriculum/index.html">Curriculum</a><a href="tracks/index.html">Browse lessons</a><a href="projects/index.html">Browse projects</a><a href="${GH}">View on GitHub</a></div>
+<div class="stats"><div><b>${TRACKS.length}</b>languages</div><div><b>${stats.lessons}</b>lessons</div><div><b>${stats.projects}</b>projects</div><div><b>${stats.guides}</b>deep-dive guides</div><div><b>0</b>dependencies</div></div></div></section>`;
   } else if (page.id) {
     body = body.replace(/(<\/h1>)/, `$1\n${lessonExtras(page)}`);
-    body += pager(page, lessons);
+    body += pager(page, lessons.filter((l) => l.track === page.track));
   } else if (page.name) {
     body = body.replace(/(<\/h1>)/, `$1\n${projectExtras(page)}`);
   }
@@ -270,26 +297,37 @@ for (const page of pages) {
 const listingPage = (out, title, summary) => ({ src: '', out, title, navTitle: title, summary, section: '', headings: [], module: undefined });
 
 
+// tracks/: one page per language, one per module; README pages get the cards appended.
+function withCards(out, readmeSrc, fallbackTitle, intro, sections) {
+  const readme = pageBySrc.get(readmeSrc);
+  const page = readme ?? listingPage(out, fallbackTitle, intro);
+  const cards = sections.map(([h, items]) => `${h ? `<h2>${escapeHtml(h)}</h2>` : ''}<div class="cards">${items.map((i) => card(i, page, i.summary)).join('')}</div>`).join('');
+  // A README already lists its lessons (generated by tools/coverage.mjs), so only pages without one get cards.
+  const body = readme ? readme.html : `<h1>${escapeHtml(fallbackTitle)}</h1><p>${escapeHtml(intro)}</p>${cards}`;
+  emit(page.out, layout({ ...page }, { body }));
+}
 {
-  const page = listingPage('lessons/index.html', 'Lessons', 'All lessons, grouped by module.');
-  const body = `<h1>Lessons</h1><p>${lessons.length} lessons in ${lessonModules.length} modules. Each has a short explanation, a starter file with TODOs and tests that grade your solution.</p>`
-    + lessonModules.map((m) => `<h2>${escapeHtml(moduleLabel(m))}</h2><div class="cards">${lessons.filter((l) => l.module === m).map((l) => card(l, page, l.summary)).join('')}</div>`).join('');
-  emit(page.out, layout(page, { body }));
+  const intro = `${TRACKS.length} languages share the same backend modules. Pick one, or compare the same lesson across languages.`;
+  const trackCards = TRACKS.map((t) => ({ out: `${t.path}/index.html`, navTitle: `${t.title}: ${t.lessons.length} lessons`, summary: `${t.modules.length} modules. Run with ${t.runner} list.` }));
+  withCards('tracks/index.html', 'tracks/README.md', 'Lessons', intro, [['Languages', trackCards]]);
 }
-for (const m of lessonModules) {
-  const readme = pageBySrc.get(`lessons/${m}/README.md`);
-  if (readme) continue; // module has its own README page; its index is the README
-  const page = listingPage(`lessons/${m}/index.html`, moduleLabel(m), `Lessons in module ${moduleLabel(m)}.`);
-  const mine = lessons.filter((l) => l.module === m);
-  emit(page.out, layout(page, { body: `<h1>${escapeHtml(moduleLabel(m))}</h1><div class="cards">${mine.map((l) => card(l, page, l.summary)).join('')}</div>` }));
+for (const t of TRACKS) {
+  const sections = t.modules.map((m) => [moduleLabel(m), lessons.filter((l) => l.track === t && l.module === m)]);
+  withCards(`${t.path}/index.html`, `${t.path}/README.md`, `${t.title} lessons`, `${t.lessons.length} lessons.`, sections);
+  for (const m of t.modules) {
+    withCards(`${t.path}/${m}/index.html`, `${t.path}/${m}/README.md`, `${t.title}: ${moduleLabel(m)}`, `Lessons in ${moduleLabel(m)}.`, [['', lessons.filter((l) => l.track === t && l.module === m)]]);
+  }
 }
-// modules with a README: append the lesson cards to that page
-for (const m of lessonModules) {
-  const readme = pageBySrc.get(`lessons/${m}/README.md`);
-  if (!readme) continue;
-  const mine = lessons.filter((l) => l.module === m);
-  const body = `${readme.html}<h2>Lessons in this module</h2><div class="cards">${mine.map((l) => card(l, readme, l.summary)).join('')}</div>`;
-  emit(readme.out, layout({ ...readme }, { body }));
+// Redirects from URLs used before the multi-language restructure.
+{
+  const redirects = JSON.parse(read('tools/site/redirects.json'));
+  redirects.lessons = 'tracks/node';
+  for (const [from, to] of Object.entries(redirects)) {
+    const out = `${from}/index.html`;
+    if (pages.some((p) => p.out === out)) continue;
+    const target = relFrom(out, `${to}/index.html`);
+    emit(out, `<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${target}"><meta http-equiv="refresh" content="0; url=${target}"><p>This page moved to <a href="${target}">${escapeHtml(to)}</a>.</p>\n`);
+  }
 }
 {
   const page = listingPage('projects/index.html', 'Projects', 'Seventeen projects graded by acceptance tests.');
@@ -313,8 +351,8 @@ for (const m of lessonModules) {
 emit('404.html', layout(listingPage('404.html', 'Page not found', ''), { body: '<h1>Page not found</h1><p>That page does not exist. Try the <a href="index.html">home page</a> or search above.</p>' }));
 
 // search index
-const SECTION_LABEL = (p) => (p.id ? 'Lesson' : p.name ? 'Project' : p.section || 'Page');
-const searchIndex = pages.map((p) => ({ t: p.id ? `${p.id} ${p.title}` : p.title, u: p.out, s: SECTION_LABEL(p), x: p.text.slice(0, 4000) }));
+const SECTION_LABEL = (p) => (p.id ? `${p.track.title} lesson` : p.name ? 'Project' : p.section || 'Page');
+const searchIndex = pages.map((p) => ({ t: p.id ? `${p.id} ${p.title} (${p.track.title})` : p.title, u: p.out, s: SECTION_LABEL(p), x: p.text.slice(0, 4000) }));
 emit('search-index.json', JSON.stringify(searchIndex));
 
 // ------------------------------------------------------------------ report

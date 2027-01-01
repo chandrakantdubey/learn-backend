@@ -1,6 +1,6 @@
 # Storage engines
 
-Practice: [lesson 03.02](../lessons/03-node/02-files-and-atomic-writes), [project kv-store](../projects/kv-store/README.md), [lesson 11.02](../lessons/11-distributed/02-bloom-filter). Further reading: [Database internals resources](../docs/learning-resources/database-internals.md).
+Practice: [lesson 03.02](../tracks/node/03-node/02-files-and-atomic-writes), [project kv-store](../projects/kv-store/README.md), [lesson 11.02](../tracks/node/11-distributed/02-bloom-filter). Further reading: [Database internals resources](../docs/learning-resources/database-internals.md).
 
 ## Two families
 

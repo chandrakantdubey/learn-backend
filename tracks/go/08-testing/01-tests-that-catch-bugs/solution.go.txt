@@ -1,0 +1,32 @@
+package lesson
+
+import "errors"
+
+type Asserter interface {
+	Errorf(format string, args ...any)
+}
+
+func Check(impl Discounter, a Asserter) {
+	expect := func(total int, code string, want Result) {
+		if got, err := impl.ApplyDiscount(total, code); err != nil || got != want {
+			a.Errorf("%s on %d: got %v, %v; want %v", code, total, got, err, want)
+		}
+	}
+	expectErr := func(total int, code string, want error) {
+		if _, err := impl.ApplyDiscount(total, code); !errors.Is(err, want) {
+			a.Errorf("%s on %d: got error %v; want %v", code, total, err, want)
+		}
+	}
+	// SAVE10: both sides of the boundary, and an input where floor and round differ.
+	expect(999, "SAVE10", Result{999, 0})
+	expect(1000, "SAVE10", Result{900, 100})
+	expect(1006, "SAVE10", Result{906, 100}) // 100.6: floor 100, round 101
+	// FLAT5: normal and clamped at zero.
+	expect(2000, "FLAT5", Result{1500, 500})
+	expect(300, "FLAT5", Result{0, 300})
+	// FREE is exactly 100%.
+	expect(1234, "FREE", Result{0, 1234})
+	// Errors.
+	expectErr(1000, "BOGUS", ErrUnknownCode)
+	expectErr(-1, "FREE", ErrNegativeTotal)
+}

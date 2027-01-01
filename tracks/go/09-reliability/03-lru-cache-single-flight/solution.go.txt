@@ -1,0 +1,119 @@
+package lesson
+
+import (
+	"container/list"
+	"sync"
+	"time"
+)
+
+type entry struct {
+	key     string
+	value   any
+	expires time.Time
+}
+
+type Cache struct {
+	max   int
+	ttl   time.Duration
+	now   func() time.Time
+	order *list.List // front = most recently used
+	items map[string]*list.Element
+}
+
+func NewCache(max int, ttl time.Duration, now func() time.Time) *Cache {
+	return &Cache{max: max, ttl: ttl, now: now, order: list.New(), items: map[string]*list.Element{}}
+}
+
+func (c *Cache) purge() {
+	t := c.now()
+	for el := c.order.Back(); el != nil; {
+		prev := el.Prev()
+		if e := el.Value.(*entry); !t.Before(e.expires) {
+			c.order.Remove(el)
+			delete(c.items, e.key)
+		}
+		el = prev
+	}
+}
+
+func (c *Cache) Set(key string, value any) { c.SetTTL(key, value, c.ttl) }
+
+func (c *Cache) SetTTL(key string, value any, ttl time.Duration) {
+	c.purge()
+	if el, ok := c.items[key]; ok {
+		c.order.Remove(el)
+		delete(c.items, key)
+	} else if c.order.Len() >= c.max {
+		oldest := c.order.Back()
+		c.order.Remove(oldest)
+		delete(c.items, oldest.Value.(*entry).key)
+	}
+	c.items[key] = c.order.PushFront(&entry{key, value, c.now().Add(ttl)})
+}
+
+func (c *Cache) Get(key string) (any, bool) {
+	c.purge()
+	el, ok := c.items[key]
+	if !ok {
+		return nil, false
+	}
+	c.order.MoveToFront(el)
+	return el.Value.(*entry).value, true
+}
+
+func (c *Cache) Has(key string) bool {
+	c.purge()
+	_, ok := c.items[key]
+	return ok
+}
+
+func (c *Cache) Delete(key string) bool {
+	c.purge()
+	el, ok := c.items[key]
+	if ok {
+		c.order.Remove(el)
+		delete(c.items, key)
+	}
+	return ok
+}
+
+func (c *Cache) Size() int {
+	c.purge()
+	return c.order.Len()
+}
+
+type call struct {
+	wg  sync.WaitGroup
+	val any
+	err error
+}
+
+type Group struct {
+	mu    sync.Mutex
+	calls map[string]*call
+}
+
+func (g *Group) Do(key string, fn func() (any, error)) (any, error) {
+	g.mu.Lock()
+	if g.calls == nil {
+		g.calls = map[string]*call{}
+	}
+	if c, ok := g.calls[key]; ok {
+		g.mu.Unlock()
+		c.wg.Wait()
+		return c.val, c.err
+	}
+	c := &call{}
+	c.wg.Add(1)
+	g.calls[key] = c
+	g.mu.Unlock()
+
+	defer func() {
+		g.mu.Lock()
+		delete(g.calls, key)
+		g.mu.Unlock()
+		c.wg.Done()
+	}()
+	c.val, c.err = fn()
+	return c.val, c.err
+}

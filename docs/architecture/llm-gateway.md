@@ -21,8 +21,8 @@ usage events -> queue -> [usage store] -> dashboards, budgets, billing
 
 - **API**: a provider-neutral request (`model`, `messages`, `tools`, `max_tokens`, `stream`, `metadata.team`, `metadata.feature`). Adapters translate to each provider.
 - **Auth**: team API keys or workload identity, stored hashed, with scopes for which models each team may call.
-- **Quotas**: token buckets per team measured in requests and in tokens ([token bucket lesson](../../lessons/05-api-design/05-rate-limiting/README.md)), plus a monthly budget. Reject with `429` and `Retry-After`, or `402`-style budget errors with a clear message.
-- **Routing**: model aliases (`fast`, `smart`) map to concrete models. Health and error rates per provider feed a circuit breaker ([lesson 09.02](../../lessons/09-reliability/02-circuit-breaker/README.md)). Fallback applies only before the first streamed byte.
+- **Quotas**: token buckets per team measured in requests and in tokens ([token bucket lesson](../../tracks/node/05-api-design/05-rate-limiting/README.md)), plus a monthly budget. Reject with `429` and `Retry-After`, or `402`-style budget errors with a clear message.
+- **Routing**: model aliases (`fast`, `smart`) map to concrete models. Health and error rates per provider feed a circuit breaker ([lesson 09.02](../../tracks/node/09-reliability/02-circuit-breaker/README.md)). Fallback applies only before the first streamed byte.
 - **Caching**: exact-match cache keyed by a hash of model, parameters and messages for deterministic requests (temperature 0). Semantic caches trade correctness for savings, so make them opt-in.
 - **Guardrails**: size limits, PII and secret redaction in logs, optional input and output classifiers, blocked tools, egress rules.
 - **Streaming**: proxy SSE end to end, count tokens as they arrive, cancel upstream on client disconnect.

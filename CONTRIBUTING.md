@@ -1,30 +1,47 @@
 # Contributing
 
-## Adding a language or framework
+This is an open-source course meant to grow: more lessons, more languages, more frameworks. The structure is designed so that adding any of them needs no change to the tooling.
 
-See [adding a language or framework](docs/adding-a-language.md). A new track is a folder with a `track.json` and lessons; no tooling changes are needed.
+## How the repository is organized
 
-## Adding a lesson to the Python or Go track
+| Path | What goes there |
+|---|---|
+| `curriculum/` | One language-neutral concept page per shared module (04 to 13), plus the coverage table. Explain ideas, not code. |
+| `tracks/<language>/` | One folder per language with a `track.json` and lessons in `<NN-module>/<NN-topic>/`. |
+| `tracks/<language>/01-03` | Language-specific modules. Each language teaches what is idiomatic for it (data and errors, async or concurrency, runtime and I/O). |
+| `tracks/<language>/04-13` | Shared modules. Same module folders and topic folder names in every language, so lesson ids match. |
+| `projects/` | Larger systems with language-neutral specifications. |
+| `guides/`, `docs/` | Mental models, system designs, resources and templates. |
 
-Same contract as below, different files. Python: `README.md`, `exercise.py`, `solution.py`, `test_lesson.py` (uses `loader.load(__file__)`, `unittest`). Go: `README.md`, `exercise.go`, `solution.go.txt`, `lesson_test.go` (package `lesson`). Stubs raise `NotImplementedError` or call `panic("TODO")`, inject clocks and sleeps, and never start real servers. `npm run verify` checks that every solution passes and every starter fails.
+## Adding a lesson to an existing language
 
-## Adding or changing a lesson
+1. Pick a gap: every "not yet" cell in the [coverage table](curriculum/README.md#coverage) is one.
+2. Copy the same topic from another language as the reference, and keep its **folder name** (`04-http/03-router`), so the id matches.
+3. Write the four files the track's `track.json` lists (`files`). For example, Node.js uses `README.md`, `exercise.mjs`, `solution.mjs`, `test.mjs`. Python uses `exercise.py`, `solution.py`, `test_lesson.py`. Go uses `exercise.go`, `solution.go.txt`, `lesson_test.go`.
+4. Run `npm run coverage` to refresh the tables, then `npm run verify`.
 
-A lesson is `lessons/<NN-module>/<NN-slug>/` with four files:
+A new **shared topic** (one that does not exist in any language yet) is added to one track first, then described in the module's concept page under `curriculum/`. Other languages can follow.
+
+## Lesson rules (every language)
 
 | File | Rule |
 |---|---|
-| `README.md` | Starts with a `# Title`. Sections: concepts, your task (exact function signatures and edge cases), run command, going deeper. State every behavior the tests check; a learner must never need to read `test.mjs` to know what to build. |
-| `exercise.mjs` | Exports with the final signatures. Bodies throw `new Error('TODO: ...')`. |
-| `solution.mjs` | Passes every test. Clear code a learner can study. |
-| `test.mjs` | Loads code with `await load(import.meta.url)` from `tools/load.mjs`, so the same tests grade the exercise and the solution. |
+| `README.md` | Starts with a `# Title`. Sections: concepts, your task (exact signatures and edge cases), run command, background links. State every behavior the tests check: a learner must never need to read the tests to know what to build. Link the same lesson in another language and the concept page. |
+| starter (`exercise.*`) | The final signatures. Bodies fail loudly (`throw new Error('TODO')`, `raise NotImplementedError`, `panic("TODO")`). |
+| solution | Passes every test. Clear code a learner can study. |
+| tests | Grade both files with the same tests (`SOLUTIONS=1` or the track's swap mode). |
 
 Test rules:
 
-- Built-ins only: `node:test`, `node:assert/strict`.
-- Tests that start servers use port `0` and close the server in `t.after`, even when the starter throws, so a failing starter never hangs.
-- Inject clocks and sleeps; never wait on real timers for more than a few milliseconds.
-- Test the contract and the failure modes (hostile input, boundaries, cleanup), not the learner's implementation details.
+- Standard library only. If a topic needs a dependency, say so in the README and consider an optional track (`"optional": true` in `track.json`).
+- Inject clocks, randomness and sleeps. Never wait on real timers for more than a few milliseconds.
+- Servers listen on port `0` and are closed in teardown, even when the starter fails, so a failing starter never hangs.
+- Test the contract and the failure modes (hostile input, boundaries, cleanup), not implementation details.
+- Go lessons must pass `go test -race`.
+
+## Adding a language or framework
+
+See [adding a language or framework](docs/adding-a-language.md). In short: copy `tracks/_template/`, fill in `track.json`, add lessons, write module READMEs. The runner, `npm run verify`, the coverage tables and the website discover the new track automatically.
 
 ## Adding or changing a project
 
@@ -32,20 +49,21 @@ A project is `projects/<name>/` with:
 
 | Path | Rule |
 |---|---|
-| `README.md` | Starts with a `# Title`. Explain the background (byte layouts, protocol rules, state machines), give the exact contract (every behavior the tests check), tips, and stretch goals. |
+| `README.md` | Starts with a `# Title`. Explain the background (byte layouts, protocol rules, state machines) in language-neutral terms, give the exact contract, tips and stretch goals. |
 | `starter/index.mjs` | Exports with the final signatures, bodies throw `TODO`. A starter must fail the suite and must never hang it. |
 | `reference/index.mjs` | A complete solution that passes every test. |
-| `test/acceptance.test.mjs` | Loads code with `await loadProject(import.meta.url)` from `tools/project.mjs` (starter by default, reference with `PROJECT_TARGET=reference`). Helpers such as fake servers live next to it in `test/`. |
+| `test/acceptance.test.mjs` | Loads code with `await loadProject(import.meta.url)` from `tools/project.mjs` (starter by default, reference with `PROJECT_TARGET=reference`). |
 
-Test hygiene: close servers and destroy sockets in `t.after` or a file-level `after`; inject clocks, sleeps and randomness; verify against real tools (`git`, `node:dns`) where they exist, skipping with a reason otherwise; run `node --no-warnings --test --test-timeout=20000 <file>` while developing so a hang fails fast.
+Projects currently have Node.js acceptance suites. Ports to other languages are welcome: see [ROADMAP.md](ROADMAP.md).
 
 ## Checks
 
 ```bash
-npm run verify
+npm run coverage   # regenerate the coverage and lesson tables
+npm run verify     # everything below
 ```
 
-This runs every lesson twice (solution must pass, starter must fail), runs every project against its reference (must pass) and its starter (must fail), and checks that relative links in Markdown files resolve. CI runs the same command.
+`verify` runs every lesson in every installed language twice (the solution must pass, the starter must fail), runs every project against its reference and its starter, checks that the generated tables are current and that every relative Markdown link resolves, and builds the website. A track whose toolchain is not installed is skipped with a notice. CI installs Node.js, Python and Go and runs the same command.
 
 ## Style
 

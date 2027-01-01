@@ -4,7 +4,7 @@ Reading is slower than doing. These sites let you run code, queries and exercise
 
 ## SQL
 
-Learn SQL by querying real tables. Do these before or alongside the [database lessons](../../lessons/06-databases/README.md) and the [SQL cheat sheet](../cheatsheets/sql.md).
+Learn SQL by querying real tables. Do these before or alongside the [database lessons](../../tracks/node/06-databases/README.md) and the [SQL cheat sheet](../cheatsheets/sql.md).
 
 - [SQLZoo](https://sqlzoo.net/): graded exercises from `SELECT` to joins, aggregates and window functions, run against real databases in the browser.
 - [SQLBolt](https://sqlbolt.com/): short interactive lessons with a live editor.
@@ -14,11 +14,11 @@ Learn SQL by querying real tables. Do these before or alongside the [database le
 - [SQL Murder Mystery](https://mystery.knightlab.com/): solve a case by querying the evidence tables.
 - [Use The Index, Luke](https://use-the-index-luke.com/): how indexes and execution plans work, with exercises.
 - [LeetCode database problems](https://leetcode.com/problemset/database/) and [HackerRank SQL](https://www.hackerrank.com/domains/sql) for timed practice.
-- Local practice with no install: the Python track's SQL lessons ([39](../../tracks/python/39-sql-queries/README.md), [40](../../tracks/python/40-sql-transactions/README.md), [41](../../tracks/python/41-sql-indexes/README.md)) use `sqlite3`.
+- Local practice with no install: the [Python databases module](../../tracks/python/06-databases/README.md) (06.01 to 06.07) and the [Node.js databases module](../../tracks/node/06-databases/README.md) run real SQL on SQLite.
 
 ## Python
 
-- [FastAPI Interactive playground](https://www.fastapiinteractive.com/playground): write and run FastAPI endpoints in the browser. Pair it with the [WSGI lesson](../../tracks/python/38-http-api-handler/README.md) so you understand what the framework does for you.
+- [FastAPI Interactive playground](https://www.fastapiinteractive.com/playground): write and run FastAPI endpoints in the browser. Pair it with the [WSGI lesson](../../tracks/python/04-http/06-mini-framework/README.md) so you understand what the framework does for you.
 - [Python Tutor](https://pythontutor.com/): step through code and watch variables, frames and objects change.
 - [Exercism Python track](https://exercism.org/tracks/python): exercises with automated tests and optional mentoring.
 - The [Python track](../../tracks/python/README.md) in this repository.

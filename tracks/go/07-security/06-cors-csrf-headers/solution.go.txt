@@ -1,0 +1,91 @@
+package lesson
+
+import (
+	"errors"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+type CORSConfig struct {
+	AllowedOrigins   []string
+	AllowCredentials bool
+	AllowedMethods   []string
+	AllowedHeaders   []string
+	MaxAge           int
+	ExposeHeaders    []string
+}
+
+func BuildCORSHeaders(origin, method string, cfg CORSConfig) (map[string]string, error) {
+	methods := cfg.AllowedMethods
+	if methods == nil {
+		methods = []string{"GET", "POST", "PUT", "PATCH", "DELETE"}
+	}
+	headersList := cfg.AllowedHeaders
+	if headersList == nil {
+		headersList = []string{"content-type", "authorization"}
+	}
+	maxAge := cfg.MaxAge
+	if maxAge == 0 {
+		maxAge = 600
+	}
+	wildcard := slices.Contains(cfg.AllowedOrigins, "*")
+	if wildcard && cfg.AllowCredentials {
+		return nil, errors.New("a wildcard origin cannot be combined with credentials")
+	}
+	h := map[string]string{}
+	if origin == "" {
+		return h, nil
+	}
+	if !wildcard && !slices.Contains(cfg.AllowedOrigins, origin) {
+		h["Vary"] = "Origin"
+		return h, nil
+	}
+	if wildcard {
+		h["Access-Control-Allow-Origin"] = "*"
+	} else {
+		h["Access-Control-Allow-Origin"] = origin
+		h["Vary"] = "Origin"
+	}
+	if cfg.AllowCredentials {
+		h["Access-Control-Allow-Credentials"] = "true"
+	}
+	if len(cfg.ExposeHeaders) > 0 {
+		h["Access-Control-Expose-Headers"] = strings.Join(cfg.ExposeHeaders, ", ")
+	}
+	if method == http.MethodOptions {
+		h["Access-Control-Allow-Methods"] = strings.Join(methods, ", ")
+		h["Access-Control-Allow-Headers"] = strings.Join(headersList, ", ")
+		h["Access-Control-Max-Age"] = strconv.Itoa(maxAge)
+	}
+	return h, nil
+}
+
+func SecurityHeaders(hsts bool) map[string]string {
+	h := map[string]string{
+		"X-Content-Type-Options":       "nosniff",
+		"Referrer-Policy":              "no-referrer",
+		"Cross-Origin-Resource-Policy": "same-origin",
+		"Content-Security-Policy":      "default-src 'none'; frame-ancestors 'none'",
+		"X-Frame-Options":              "DENY",
+	}
+	if hsts {
+		h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+	}
+	return h
+}
+
+func IsSameOriginRequest(r *http.Request, allowedOrigins []string) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	if site := r.Header.Values("Sec-Fetch-Site"); len(site) > 0 {
+		return site[0] == "same-origin" || site[0] == "none"
+	}
+	if origin := r.Header.Values("Origin"); len(origin) > 0 {
+		return slices.Contains(allowedOrigins, origin[0])
+	}
+	return false
+}

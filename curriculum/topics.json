@@ -1,0 +1,5 @@
+{
+  "//": "Optional language-neutral names for shared topics, keyed by <module>/<topic>. Without an entry the Node.js lesson title is used.",
+  "04-http/02-raw-server": "A raw HTTP server",
+  "07-security/03-jwt-hs256": "Signed tokens (JWT, HS256)"
+}

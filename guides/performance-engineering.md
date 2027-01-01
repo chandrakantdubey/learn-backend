@@ -1,6 +1,6 @@
 # Performance engineering
 
-Practice: lessons [12](../lessons/12-performance). Further reading: [Performance and scalability resources](../docs/learning-resources/performance-and-scalability.md).
+Practice: lessons [12](../curriculum/12-performance.md). Further reading: [Performance and scalability resources](../docs/learning-resources/performance-and-scalability.md).
 
 ## Method
 
@@ -12,15 +12,15 @@ Practice: lessons [12](../lessons/12-performance). Further reading: [Performance
 
 ## Measure correctly
 
-- Report percentiles from histograms ([lesson 12.01](../lessons/12-performance/01-latency-percentiles)). Merge histograms across instances instead of averaging percentiles.
+- Report percentiles from histograms ([lesson 12.01](../tracks/node/12-performance/01-latency-percentiles)). Merge histograms across instances instead of averaging percentiles.
 - Avoid **coordinated omission**: open-loop load generators (fixed arrival rate) such as `k6` constant-arrival-rate or `wrk2` expose queueing. Closed-loop tools that wait for each reply hide it.
 - Warm up first (JIT, caches, connection pools), then measure for long enough to include garbage collection and compaction cycles.
 - Test near production: same data size, same network hops, same limits.
 
 ## Where time goes
 
-- **Queueing** dominates near saturation ([lesson 12.02](../lessons/12-performance/02-queueing-math)). Keep utilization below roughly 70 percent on latency-sensitive paths.
-- **Database**: missing indexes, N+1 queries, large result sets, lock contention. Use `EXPLAIN ANALYZE` ([lesson 06.07](../lessons/06-databases/07-indexes-and-explain)).
+- **Queueing** dominates near saturation ([lesson 12.02](../tracks/node/12-performance/02-queueing-math)). Keep utilization below roughly 70 percent on latency-sensitive paths.
+- **Database**: missing indexes, N+1 queries, large result sets, lock contention. Use `EXPLAIN ANALYZE` ([lesson 06.07](../tracks/node/06-databases/07-indexes-and-explain)).
 - **Network**: round trips, connection setup, payload size. Reuse connections (keep-alive, pools), compress, batch.
 - **Serialization**: large JSON parsing blocks the Node event loop. Stream or paginate.
 - **Memory**: allocation churn and leaks lead to garbage collection pauses.

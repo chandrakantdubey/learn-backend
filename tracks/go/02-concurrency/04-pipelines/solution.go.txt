@@ -1,0 +1,70 @@
+package lesson
+
+import (
+	"context"
+	"sync"
+)
+
+func Generate[T any](ctx context.Context, items []T) <-chan T {
+	out := make(chan T)
+	go func() {
+		defer close(out)
+		for _, item := range items {
+			select {
+			case out <- item:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func ParallelMap[T, U any](ctx context.Context, in <-chan T, workers int, f func(T) U) <-chan U {
+	if workers < 1 {
+		workers = 1
+	}
+	out := make(chan U)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case v, ok := <-in:
+					if !ok {
+						return
+					}
+					select {
+					case out <- f(v):
+					case <-ctx.Done():
+						return
+					}
+				case <-ctx.Done():
+					return
+				}
+			}
+		}()
+	}
+	go func() {
+		wg.Wait()
+		close(out)
+	}()
+	return out
+}
+
+func Collect[T any](ctx context.Context, in <-chan T) []T {
+	out := []T{}
+	for {
+		select {
+		case v, ok := <-in:
+			if !ok {
+				return out
+			}
+			out = append(out, v)
+		case <-ctx.Done():
+			return out
+		}
+	}
+}

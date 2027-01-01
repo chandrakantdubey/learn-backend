@@ -2,7 +2,7 @@
 
 Build the identity system behind a multi-tenant SaaS product: sign-up with email verification, login with brute-force lockout, short-lived access tokens with rotating refresh tokens and reuse detection, password reset, two-factor authentication (TOTP), API keys, and organizations with role-based access control. One HTTP JSON service on `node:http` and `node:sqlite`. No libraries: you implement the password hashing, JWT signing and TOTP yourself, and the tests attack them.
 
-This is the project to read the [identity and authorization guide](../../guides/identity-and-authorization.md) for first, and to revisit lessons [07.01 to 07.04](../../lessons/07-security).
+This is the project to read the [identity and authorization guide](../../guides/identity-and-authorization.md) for first, and to revisit lessons [07.01 to 07.04](../../tracks/node/07-security).
 
 ## Contract
 

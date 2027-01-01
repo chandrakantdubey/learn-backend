@@ -17,7 +17,7 @@
 | Token bucket | refill at a rate, spend per request, capacity allows bursts | the usual default |
 | Leaky bucket | fixed drain rate | smooths traffic to a downstream |
 
-See [lesson 05.05](../../lessons/05-api-design/05-rate-limiting) for a token bucket with an injected clock.
+See [lesson 05.05](../../tracks/node/05-api-design/05-rate-limiting) for a token bucket with an injected clock.
 
 ## Design
 

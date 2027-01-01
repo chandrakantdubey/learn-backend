@@ -1,0 +1,80 @@
+package lesson
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+func Once[T any](fn func() (T, error)) func() (T, error) {
+	var once sync.Once
+	var value T
+	var err error
+	return func() (T, error) {
+		once.Do(func() { value, err = fn() })
+		return value, err
+	}
+}
+
+func Memoize[K comparable, V any](fn func(K) V) (func(K) V, func() int) {
+	var mu sync.Mutex
+	cache := map[K]V{}
+	n := 0
+	get := func(k K) V {
+		mu.Lock()
+		if v, ok := cache[k]; ok {
+			mu.Unlock()
+			return v
+		}
+		mu.Unlock()
+		v := fn(k)
+		mu.Lock()
+		if existing, ok := cache[k]; ok {
+			v = existing
+		} else {
+			cache[k] = v
+		}
+		n++
+		mu.Unlock()
+		return v
+	}
+	calls := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return n
+	}
+	return get, calls
+}
+
+type ttlEntry[V any] struct {
+	value  V
+	stored time.Time
+}
+
+func TTLCache[K comparable, V any](ttl time.Duration, now func() time.Time, load func(K) (V, error)) func(K) (V, error) {
+	var mu sync.Mutex
+	cache := map[K]ttlEntry[V]{}
+	return func(k K) (V, error) {
+		mu.Lock()
+		e, ok := cache[k]
+		mu.Unlock()
+		if ok && now().Before(e.stored.Add(ttl)) {
+			return e.value, nil
+		}
+		v, err := load(k)
+		if err != nil {
+			var zero V
+			return zero, err
+		}
+		mu.Lock()
+		cache[k] = ttlEntry[V]{v, now()}
+		mu.Unlock()
+		return v, nil
+	}
+}
+
+func IDGenerator(prefix string) func() string {
+	var n atomic.Int64
+	return func() string { return fmt.Sprintf("%s-%d", prefix, n.Add(1)) }
+}

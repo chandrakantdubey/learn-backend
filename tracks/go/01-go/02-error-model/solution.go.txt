@@ -1,0 +1,49 @@
+package lesson
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrNotFound = errors.New("not found")
+
+type FieldError struct {
+	Path    string `json:"path"`
+	Message string `json:"message"`
+}
+
+type AppError struct {
+	Code    string
+	Status  int
+	Message string
+	Fields  []FieldError
+	Err     error
+}
+
+func (e *AppError) Error() string { return e.Message }
+
+func (e *AppError) Unwrap() error { return e.Err }
+
+func NotFound(resource string, id any) error {
+	return &AppError{Code: "not_found", Status: 404, Message: fmt.Sprintf("%s %v not found", resource, id), Err: ErrNotFound}
+}
+
+func Validation(fields ...FieldError) error {
+	return &AppError{Code: "validation_failed", Status: 400, Message: "validation failed", Fields: fields}
+}
+
+func Conflict(message string) error {
+	return &AppError{Code: "conflict", Status: 409, Message: message}
+}
+
+func ToErrorResponse(err error) (int, map[string]any) {
+	var app *AppError
+	if errors.As(err, &app) {
+		body := map[string]any{"code": app.Code, "message": app.Message}
+		if len(app.Fields) > 0 {
+			body["fields"] = app.Fields
+		}
+		return app.Status, map[string]any{"error": body}
+	}
+	return 500, map[string]any{"error": map[string]any{"code": "internal", "message": "Internal Server Error"}}
+}

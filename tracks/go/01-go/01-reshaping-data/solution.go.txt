@@ -1,0 +1,75 @@
+package lesson
+
+import (
+	"cmp"
+	"slices"
+)
+
+func GroupBy[T any, K comparable](items []T, key func(T) K) (map[K][]T, []K) {
+	groups := map[K][]T{}
+	var order []K
+	for _, item := range items {
+		k := key(item)
+		if _, seen := groups[k]; !seen {
+			order = append(order, k)
+		}
+		groups[k] = append(groups[k], item)
+	}
+	return groups, order
+}
+
+func IndexBy[T any, K comparable](items []T, key func(T) K) map[K]T {
+	index := make(map[K]T, len(items))
+	for _, item := range items {
+		index[key(item)] = item
+	}
+	return index
+}
+
+func CountBy[T any, K comparable](items []T, key func(T) K) map[K]int {
+	counts := map[K]int{}
+	for _, item := range items {
+		counts[key(item)]++
+	}
+	return counts
+}
+
+func Filter[T any](items []T, keep func(T) bool) []T {
+	out := []T{}
+	for _, item := range items {
+		if keep(item) {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+func Map[T, U any](items []T, f func(T) U) []U {
+	out := make([]U, 0, len(items))
+	for _, item := range items {
+		out = append(out, f(item))
+	}
+	return out
+}
+
+func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+func SortBy[T any](items []T, less ...func(a, b T) int) []T {
+	out := slices.Clone(items)
+	slices.SortStableFunc(out, func(a, b T) int {
+		for _, compare := range less {
+			if c := compare(a, b); c != 0 {
+				return c
+			}
+		}
+		return 0
+	})
+	return out
+}

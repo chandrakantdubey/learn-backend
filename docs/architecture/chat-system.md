@@ -22,7 +22,7 @@
 ## Message flow
 
 1. Client sends `{ clientMsgId, conversationId, body }` over its socket.
-2. The chat service dedups on `clientMsgId` ([idempotency](../../lessons/05-api-design/04-idempotency)), assigns the next sequence number for that conversation, and stores the message.
+2. The chat service dedups on `clientMsgId` ([idempotency](../../tracks/node/05-api-design/04-idempotency)), assigns the next sequence number for that conversation, and stores the message.
 3. It acks the sender with the sequence number.
 4. For each member, look up the gateway in the session registry and forward. If offline, enqueue a push notification.
 5. Clients that reconnect ask for "messages after sequence N" for each conversation.

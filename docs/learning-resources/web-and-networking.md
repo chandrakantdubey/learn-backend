@@ -45,6 +45,6 @@ How bytes get from a browser to your process: DNS, TCP and UDP, TLS, HTTP/1.1, H
 
 ## Practice in this repository
 
-- Lessons: [04.01 HTTP messages on the wire](../../lessons/04-http/01-http-messages), [04.02 a server with node:http](../../lessons/04-http/02-raw-server), [03.05 binary framing over TCP](../../lessons/03-node/05-binary-framing), [04.07 negotiation and caching](../../lessons/04-http/07-negotiation-and-caching), [07.06 CORS, CSRF and headers](../../lessons/07-security/06-cors-csrf-headers).
+- Lessons: [04.01 HTTP messages on the wire](../../tracks/node/04-http/01-http-messages), [04.02 a server with node:http](../../tracks/node/04-http/02-raw-server), [03.05 binary framing over TCP](../../tracks/node/03-node/05-binary-framing), [04.07 negotiation and caching](../../tracks/node/04-http/07-negotiation-and-caching), [07.06 CORS, CSRF and headers](../../tracks/node/07-security/06-cors-csrf-headers).
 - Projects: [websocket-server](../../projects/websocket-server/README.md), [dns-server](../../projects/dns-server/README.md), [reverse-proxy](../../projects/reverse-proxy/README.md), [redis-server](../../projects/redis-server/README.md).
 - Cheat sheets: [bytes, TCP and UDP](../cheatsheets/tcp-udp-bytes.md), [curl](../cheatsheets/curl.md), [HTTP status codes](../cheatsheets/http-status-codes.md).

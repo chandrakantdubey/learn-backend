@@ -1,0 +1,41 @@
+package lesson
+
+import "math"
+
+type MM1Result struct {
+	Utilization     float64
+	Stable          bool
+	AvgInSystem     float64
+	AvgTimeInSystem float64
+	AvgWait         float64
+}
+
+func LittlesLaw(arrivalRate, timeInSystem float64) float64 { return arrivalRate * timeInSystem }
+
+func PoolSize(requestsPerSecond, secondsPerRequest, headroom float64) int {
+	needed := requestsPerSecond * secondsPerRequest * (1 + headroom)
+	needed = math.Round(needed*1e9) / 1e9
+	return int(math.Ceil(needed))
+}
+
+func MM1(arrivalRate, serviceRate float64) MM1Result {
+	rho := arrivalRate / serviceRate
+	if arrivalRate >= serviceRate {
+		return MM1Result{Utilization: rho}
+	}
+	w := 1 / (serviceRate - arrivalRate)
+	return MM1Result{Utilization: rho, Stable: true, AvgInSystem: rho / (1 - rho), AvgTimeInSystem: w, AvgWait: w - 1/serviceRate}
+}
+
+func SimulateQueue(arrivals, services []float64) ([]float64, []float64) {
+	waits := make([]float64, 0, len(arrivals))
+	departures := make([]float64, 0, len(arrivals))
+	free := 0.0
+	for i, arrival := range arrivals {
+		start := math.Max(arrival, free)
+		waits = append(waits, start-arrival)
+		free = start + services[i]
+		departures = append(departures, free)
+	}
+	return waits, departures
+}

@@ -1,23 +1,23 @@
 # Study plan
 
-The course has 58 lessons in 12 modules and 17 projects. Plan on 1 to 3 hours per lesson. The table is a suggested 10-week pace for the lessons; take longer where the tests keep failing. A projects track follows.
+The course has 13 modules and 17 projects, with 62 Node.js lessons, 62 Python lessons and 55 Go lessons. The weeks below use the Node.js lesson ids, which are the same in every language, so follow the same plan in Python or Go. Plan on 1 to 3 hours per lesson. The table is a suggested 10-week pace for the lessons; take longer where the tests keep failing. A projects track follows.
 
 | Week | Module | Guide to read alongside | Goal |
 |---|---|---|---|
-| 1 | [01 JavaScript for backend](../lessons/01-javascript) and [02 Async](../lessons/02-async) | [Node runtime](../guides/node-runtime-guide.md) | Write code that handles hostile input, concurrency and cancellation |
-| 2 | [03 Node.js runtime](../lessons/03-node) | [Node runtime](../guides/node-runtime-guide.md) | Use config, files, streams, events and binary framing correctly |
-| 3 | [04 HTTP](../lessons/04-http) (01-04) | [HTTP server](../guides/node-http-server-guide.md), [HTTP contracts](../guides/http-and-api-contracts.md) | Read and write HTTP by hand; build a router and body parser |
-| 4 | [04 HTTP](../lessons/04-http) (05-07) | [Express](../guides/express-production-guide.md) | Build a mini framework; negotiate content and caching |
-| 5 | [05 API design](../lessons/05-api-design) | [HTTP contracts](../guides/http-and-api-contracts.md) | Validate, paginate, filter, make writes idempotent and rate limited |
-| 6 | [06 Databases](../lessons/06-databases) (01-05) | [Data and transactions](../guides/data-and-transactions.md) | Query, model with constraints, avoid SQL injection |
-| 7 | [06 Databases](../lessons/06-databases) (06-08) | [Data and transactions](../guides/data-and-transactions.md) | Transactions, indexes, migrations |
-| 8 | [07 Security](../lessons/07-security) | [Identity and authorization](../guides/identity-and-authorization.md) | Passwords, sessions, tokens, authorization, SSRF/CORS/CSRF defenses |
-| 9 | [08 Testing](../lessons/08-testing) and [09 Reliability](../lessons/09-reliability) | [Async work](../guides/async-work-and-messaging.md), [Testing and operations](../guides/testing-observability-operations.md) | Test for bugs, design for failure |
-| 10 | [10 Operations](../lessons/10-operations), then the [Reservation API](../projects/reservation-api/README.md) | [Testing and operations](../guides/testing-observability-operations.md) | Observe a service and ship your first project |
+| 1 | [01 JavaScript for backend](../tracks/node/01-javascript) and [02 Async](../tracks/node/02-async) | [Node runtime](../guides/node-runtime-guide.md) | Write code that handles hostile input, concurrency and cancellation |
+| 2 | [03 Node.js runtime](../tracks/node/03-node) | [Node runtime](../guides/node-runtime-guide.md) | Use config, files, streams, events and binary framing correctly |
+| 3 | [04 HTTP](../curriculum/04-http.md) (01-04) | [HTTP server](../guides/node-http-server-guide.md), [HTTP contracts](../guides/http-and-api-contracts.md) | Read and write HTTP by hand; build a router and body parser |
+| 4 | [04 HTTP](../curriculum/04-http.md) (05-07) | [Express](../guides/express-production-guide.md) | Build a mini framework; negotiate content and caching |
+| 5 | [05 API design](../curriculum/05-api-design.md) | [HTTP contracts](../guides/http-and-api-contracts.md) | Validate, paginate, filter, make writes idempotent and rate limited |
+| 6 | [06 Databases](../curriculum/06-databases.md) (01-05) | [Data and transactions](../guides/data-and-transactions.md) | Query, model with constraints, avoid SQL injection |
+| 7 | [06 Databases](../curriculum/06-databases.md) (06-08) | [Data and transactions](../guides/data-and-transactions.md) | Transactions, indexes, migrations |
+| 8 | [07 Security](../curriculum/07-security.md) | [Identity and authorization](../guides/identity-and-authorization.md) | Passwords, sessions, tokens, authorization, SSRF/CORS/CSRF defenses |
+| 9 | [08 Testing](../curriculum/08-testing.md) and [09 Reliability](../curriculum/09-reliability.md) | [Async work](../guides/async-work-and-messaging.md), [Testing and operations](../guides/testing-observability-operations.md) | Test for bugs, design for failure |
+| 10 | [10 Operations](../curriculum/10-operations.md), then the [Reservation API](../projects/reservation-api/README.md) | [Testing and operations](../guides/testing-observability-operations.md) | Observe a service and ship your first project |
 
-After week 10, continue with [11 Distributed systems](../lessons/11-distributed), [12 Performance](../lessons/12-performance) and [13 AI backends](../lessons/13-ai), reading [distributed systems](../guides/distributed-systems.md) and [performance engineering](../guides/performance-engineering.md) and [AI backends](../guides/ai-backends.md) alongside. Then read the [architecture write-ups](architecture/README.md) and pick a [learning-resources](learning-resources/README.md) topic that matches what you are building.
+After week 10, continue with [11 Distributed systems](../curriculum/11-distributed.md), [12 Performance](../curriculum/12-performance.md) and [13 AI backends](../curriculum/13-ai.md), reading [distributed systems](../guides/distributed-systems.md) and [performance engineering](../guides/performance-engineering.md) and [AI backends](../guides/ai-backends.md) alongside. Then read the [architecture write-ups](architecture/README.md) and pick a [learning-resources](learning-resources/README.md) topic that matches what you are building.
 
-Prefer Python or Go? Do the [Python and Go tracks](../tracks/README.md) after weeks 1 to 5: they reuse the same ideas, so you can compare how each language models errors, time and concurrency.
+Prefer Python or Go? Follow the same weeks in the [Python](../tracks/python/README.md) or [Go](../tracks/go/README.md) track: module 01 to 03 cover that language, and modules 04 to 13 use the same ids. Doing a module in a second language afterwards is a fast way to see how each language models errors, time and concurrency.
 
 ## Projects track
 

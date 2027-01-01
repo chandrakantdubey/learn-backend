@@ -43,6 +43,6 @@ Performance work is measurement before opinion. Learn to find the bottleneck, to
 
 ## Practice in this repository
 
-- Lessons: [module 12 (performance)](../../lessons/12-performance): latency histograms, queueing math, coordinated omission; [09.03 LRU cache with single-flight](../../lessons/09-reliability/03-lru-cache-single-flight); [06.07 indexes and EXPLAIN](../../lessons/06-databases/07-indexes-and-explain).
+- Lessons: [module 12 (performance)](../../curriculum/12-performance.md): latency histograms, queueing math, coordinated omission; [09.03 LRU cache with single-flight](../../tracks/node/09-reliability/03-lru-cache-single-flight); [06.07 indexes and EXPLAIN](../../tracks/node/06-databases/07-indexes-and-explain).
 - Guides: [performance engineering](../../guides/performance-engineering.md), [scalability and caching](../../guides/scalability-and-caching.md).
 - Projects: [search-engine](../../projects/search-engine/README.md) (performance tests in the suite), [order-book](../../projects/order-book/README.md).

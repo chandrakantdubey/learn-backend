@@ -1,6 +1,6 @@
 # Delivery and migrations
 
-Practice: [lesson 06.08](../lessons/06-databases/08-migrations), [lesson 09.04](../lessons/09-reliability/04-graceful-shutdown), [lesson 10.03](../lessons/10-operations/03-health-checks). Further reading: [Cloud, containers and delivery resources](../docs/learning-resources/cloud-containers-and-delivery.md).
+Practice: [lesson 06.08](../tracks/node/06-databases/08-migrations), [lesson 09.04](../tracks/node/09-reliability/04-graceful-shutdown), [lesson 10.03](../tracks/node/10-operations/03-health-checks). Further reading: [Cloud, containers and delivery resources](../docs/learning-resources/cloud-containers-and-delivery.md).
 
 ## Pipeline
 
@@ -42,7 +42,7 @@ Rules:
 
 ## Configuration and secrets
 
-- Configuration comes from the environment ([lesson 03.01](../lessons/03-node/01-config-from-env)). Validate at startup and fail fast.
+- Configuration comes from the environment ([lesson 03.01](../tracks/node/03-node/01-config-from-env)). Validate at startup and fail fast.
 - Secrets live in a secret manager, are rotated, and never appear in images, logs or the repository.
 
 ## Rollback

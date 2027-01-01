@@ -1,0 +1,27 @@
+package lesson
+
+import "context"
+
+func (c *Checkout) report(err error) {
+	if c.OnError != nil {
+		c.OnError(err)
+	}
+}
+
+func (c *Checkout) Place(ctx context.Context, order Order) (Receipt, error) {
+	orderID := c.IDs()
+	reservationID, err := c.Inventory.Reserve(ctx, orderID, order.Items)
+	if err != nil {
+		return Receipt{}, err
+	}
+	if err := c.Payments.Charge(ctx, order.AmountCents, order.PaymentToken, orderID); err != nil {
+		if releaseErr := c.Inventory.Release(ctx, reservationID); releaseErr != nil {
+			c.report(releaseErr)
+		}
+		return Receipt{}, err
+	}
+	if err := c.Mailer.Send(ctx, order.Email, orderID); err != nil {
+		c.report(err)
+	}
+	return Receipt{OrderID: orderID, Status: "paid", PaidAt: c.Now()}, nil
+}

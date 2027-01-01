@@ -15,14 +15,14 @@
 
 **Ingestion** (asynchronous, [queue](../../guides/async-work-and-messaging.md)):
 
-1. A connector detects a new or changed document and emits an event (outbox, [lesson 09.05](../../lessons/09-reliability/05-outbox-and-inbox/README.md)).
-2. A worker extracts text, splits it into chunks with overlap ([lesson 13.02](../../lessons/13-ai/02-text-chunking/README.md)), embeds the chunks in batches, and upserts rows with `doc_id`, `chunk_index`, `acl` (who may read), `version` and the text.
+1. A connector detects a new or changed document and emits an event (outbox, [lesson 09.05](../../tracks/node/09-reliability/05-outbox-and-inbox/README.md)).
+2. A worker extracts text, splits it into chunks with overlap ([lesson 13.02](../../tracks/node/13-ai/02-text-chunking/README.md)), embeds the chunks in batches, and upserts rows with `doc_id`, `chunk_index`, `acl` (who may read), `version` and the text.
 3. Old versions of the document's chunks are deleted after the new ones are in. Embedding calls are idempotent per `(doc_id, version, chunk_index)`.
 
 **Query**:
 
 1. Authenticate the user and resolve their groups.
-2. Embed the question. Run vector search with an ACL filter applied **inside** the query ([lesson 13.01](../../lessons/13-ai/01-vector-search/README.md)), plus keyword search. Merge with reciprocal rank fusion and rerank the top 30 down to about 6.
+2. Embed the question. Run vector search with an ACL filter applied **inside** the query ([lesson 13.01](../../tracks/node/13-ai/01-vector-search/README.md)), plus keyword search. Merge with reciprocal rank fusion and rerank the top 30 down to about 6.
 3. Build the prompt: instructions, retrieved chunks in delimited blocks with ids, the question. Ask for an answer using only the sources and for citation ids.
 4. Stream the answer. Resolve citation ids to document links. Log the trace.
 
@@ -33,7 +33,7 @@
 ## Scaling
 
 - Embedding throughput is bounded by the provider's rate limit. Queue ingestion and prioritize fresh edits over backfills.
-- Approximate nearest-neighbor indexes trade recall for speed. Measure recall against exact search ([lesson 13.01](../../lessons/13-ai/01-vector-search/README.md)) when you tune parameters.
+- Approximate nearest-neighbor indexes trade recall for speed. Measure recall against exact search ([lesson 13.01](../../tracks/node/13-ai/01-vector-search/README.md)) when you tune parameters.
 - Cache embeddings of repeated questions and, carefully, full answers for identical question and ACL pairs.
 - Partition by tenant if tenants are large or isolation is contractual.
 
@@ -50,7 +50,7 @@
 
 ## Evaluation
 
-Build a set of real questions with the document ids that answer them. Track retrieval recall at 6, answer correctness (rubric or model-graded, calibrated on human labels), citation accuracy and refusal on unanswerable questions ([lesson 13.04](../../lessons/13-ai/04-eval-harness/README.md)). Run it on every change to chunking, embeddings, retrieval or prompts.
+Build a set of real questions with the document ids that answer them. Track retrieval recall at 6, answer correctness (rubric or model-graded, calibrated on human labels), citation accuracy and refusal on unanswerable questions ([lesson 13.04](../../tracks/node/13-ai/04-eval-harness/README.md)). Run it on every change to chunking, embeddings, retrieval or prompts.
 
 ## Trade-offs
 

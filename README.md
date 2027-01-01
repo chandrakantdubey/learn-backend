@@ -1,51 +1,49 @@
 # Learn Backend
 
-A hands-on backend engineering course in Node.js. You learn by making failing tests pass: **62 lessons** (plus 45 in **Python** and 42 in **Go**), **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated learning-resources library and cheat sheets. No dependencies, no frameworks to install, no videos.
+A hands-on, open-source backend engineering course. The backend concepts are taught once, in a language-neutral [curriculum](curriculum/README.md), and practiced in **Node.js, Python and Go** with the same lesson ids. You learn by making failing tests pass: **62 Node.js lessons, 62 Python lessons and 55 Go lessons**, **17 projects** (a WebSocket server, a DNS server, a Redis-compatible server, an auth service, a Raft cluster, a matching engine, a scripting language and more), deep-dive guides, system design write-ups, a curated resource library and cheat sheets. Standard library only: nothing to install beyond the language.
 
 ```bash
 git clone https://github.com/chandrakantdubey/learn-backend.git
 cd learn-backend
-npm run list                 # all lessons
-npm run check -- 01.01       # run lesson 01.01's tests, then edit its exercise.mjs
-npm run progress             # see what you have completed
-npm run projects             # all projects
+npm run tracks               # the languages and their lesson counts
+npm run check -- 04.03       # Node.js: run lesson 04.03's tests, then edit its exercise.mjs
+npm run py -- check 04.03    # the same lesson in Python
+npm run go -- check 04.03    # and in Go
+npm run progress             # what you have finished (npm run py -- progress, npm run go -- progress)
 npm run project -- redis-server
 ```
 
-Requires Node.js 22.13 or newer (Python 3.11+ and Go 1.22+ only for their tracks). See [getting started](docs/getting-started.md).
+Requires Node.js 22.13 or newer for the tooling. Python 3.11+ and Go 1.22+ only for their tracks. See [getting started](docs/getting-started.md).
 
 ## How it works
 
-**Lessons** are short and focused. Each folder has a `README.md` (the concept and the rules), an `exercise.mjs` with TODOs, a `test.mjs` that grades it, and a `solution.mjs` to compare against. You implement the real thing, not a toy: a router, a JWT verifier, a token bucket, a transaction wrapper, a circuit breaker, a Prometheus exporter.
+**Concepts are shared, lessons are per language.** Each module has a [concept page](curriculum/README.md) that explains the ideas that hold in every language and where the languages differ. Every language track then has the same modules and lesson ids: `04.03` is the router everywhere, so you can learn in one language and compare with another. Modules 01 to 03 are about the language itself (data and errors, async or concurrency, runtime and I/O), so each language teaches what is idiomatic for it.
 
-**Projects** are larger. Each has a README with the background (byte layouts, protocol rules, state machines), an exact contract, an acceptance suite, a `starter/` to edit and a `reference/` solution to read after you have tried.
+**Lessons** are short and focused. Each folder has a `README.md` with the exact task, a starter file with TODOs, tests that grade it, and a reference solution. You implement the real thing, not a toy: a router, a JWT verifier, a token bucket, a transaction wrapper, a circuit breaker, a Prometheus exporter, an agent loop.
 
-## Lessons
+**Projects** are larger. Each has a language-neutral README with the background (byte layouts, protocol rules, state machines), an exact contract, an acceptance suite, a `starter/` to edit and a `reference/` solution to read after you have tried.
 
-| # | Module | You build |
-|---|---|---|
-| [01](lessons/01-javascript) | JavaScript for backend | data reshaping helpers, an error model, safe JSON handling, memoization |
-| [02](lessons/02-async) | Async | timeouts, bounded concurrency, retry with backoff, cancellation, event loop prediction |
-| [03](lessons/03-node) | Node.js runtime | env config loader, atomic file writes, stream line parser, event emitter, TCP framing |
-| [04](lessons/04-http) | HTTP | request parser, raw server, router, body reader, middleware, a mini web framework, ETags and negotiation |
-| [05](lessons/05-api-design) | API design | validation, cursor pagination, safe filtering and sorting, idempotency keys, rate limiting, merge patch with optimistic locking |
-| [06](lessons/06-databases) | Databases (SQLite) | queries, joins, aggregation, constraints, repository layer and SQL injection, transactions, indexes and `EXPLAIN`, migrations |
-| [07](lessons/07-security) | Security | password hashing, cookies and sessions, JWT, authorization, SSRF and path traversal guards, CORS and CSRF, signed webhooks |
-| [08](lessons/08-testing) | Testing | mutation-style test writing, dependency injection and saga compensation |
-| [09](lessons/09-reliability) | Reliability | job queue with dead letters, circuit breaker, LRU cache with single-flight, graceful shutdown, outbox and inbox |
-| [10](lessons/10-operations) | Operations | structured logging with redaction, metrics, health checks |
-| [11](lessons/11-distributed) | Distributed systems | consistent hashing, Bloom filter, Lamport and vector clocks, CRDTs |
-| [12](lessons/12-performance) | Performance | latency percentiles and histograms, Little's law and queueing math |
-| [13](lessons/13-ai) | AI backends | vector search, text chunking for RAG, the tool-call agent loop, an evaluation harness |
+## Curriculum
 
-## Python and Go
+| # | Module | You build | Node.js | Python | Go |
+|---|---|---|---|---|---|
+| 01 | Language for backend work | reshaping data, an error model, strict JSON, closures and caching | [JavaScript](tracks/node/01-javascript/README.md) | [Python](tracks/python/01-python/README.md) | [Go](tracks/go/01-go/README.md) |
+| 02 | Async and concurrency | timeouts, cancellation, bounded concurrency, retry with backoff, and the language's concurrency model | [async](tracks/node/02-async/README.md) | [asyncio](tracks/python/02-async/README.md) | [goroutines](tracks/go/02-concurrency/README.md) |
+| 03 | Runtime, files and I/O | config from the environment, atomic file writes, streams, event emitter, binary framing | [Node.js](tracks/node/03-node/README.md) | [Python](tracks/python/03-runtime/README.md) | [Go](tracks/go/03-runtime/README.md) |
+| [04](curriculum/04-http.md) | HTTP | request parser, raw server, router, body reader, middleware, a mini framework, ETags | [04](tracks/node/04-http/README.md) | [04](tracks/python/04-http/README.md) | [04](tracks/go/04-http/README.md) |
+| [05](curriculum/05-api-design.md) | API design | validation, cursor pagination, safe filtering and sorting, idempotency keys, rate limiting, merge patch | [05](tracks/node/05-api-design/README.md) | [05](tracks/python/05-api-design/README.md) | [05](tracks/go/05-api-design/README.md) |
+| [06](curriculum/06-databases.md) | Databases (SQLite) | queries, joins, aggregation, constraints, injection, transactions, indexes and `EXPLAIN`, migrations | [06](tracks/node/06-databases/README.md) | [06](tracks/python/06-databases/README.md) | [06](tracks/go/06-databases/README.md) (migrations) |
+| [07](curriculum/07-security.md) | Security | password hashing, cookies, signed tokens, authorization, SSRF and path traversal guards, CORS and CSRF, webhooks | [07](tracks/node/07-security/README.md) | [07](tracks/python/07-security/README.md) | [07](tracks/go/07-security/README.md) |
+| [08](curriculum/08-testing.md) | Testing | mutation-style test writing, fakes and saga compensation | [08](tracks/node/08-testing/README.md) | [08](tracks/python/08-testing/README.md) | [08](tracks/go/08-testing/README.md) |
+| [09](curriculum/09-reliability.md) | Reliability | job queue with dead letters, circuit breaker, LRU cache with single-flight, graceful shutdown, outbox and inbox | [09](tracks/node/09-reliability/README.md) | [09](tracks/python/09-reliability/README.md) | [09](tracks/go/09-reliability/README.md) |
+| [10](curriculum/10-operations.md) | Operations | structured logging with redaction, Prometheus metrics, health checks | [10](tracks/node/10-operations/README.md) | [10](tracks/python/10-operations/README.md) | [10](tracks/go/10-operations/README.md) |
+| [11](curriculum/11-distributed.md) | Distributed systems | consistent hashing, Bloom filter, Lamport and vector clocks, CRDTs | [11](tracks/node/11-distributed/README.md) | [11](tracks/python/11-distributed/README.md) | [11](tracks/go/11-distributed/README.md) |
+| [12](curriculum/12-performance.md) | Performance | latency percentiles and histograms, Little's law and queueing math | [12](tracks/node/12-performance/README.md) | [12](tracks/python/12-performance/README.md) | [12](tracks/go/12-performance/README.md) |
+| [13](curriculum/13-ai.md) | AI backends | vector search, chunking for RAG, the tool-call agent loop, an evaluation harness | [13](tracks/node/13-ai/README.md) | [13](tracks/python/13-ai/README.md) | [13](tracks/go/13-ai/README.md) |
 
-The core service building blocks are also available in [Python](tracks/python) and [Go](tracks/go), with the same tests-first workflow and standard library only: routing, validation, signed tokens, token bucket, LRU cache, retry with backoff, idempotency keys, circuit breaker, cursor pagination, bounded concurrency, consistent hashing, Bloom filters, logical clocks, latency percentiles, signed webhooks, an HTTP parser, binary framing, a job queue with dead letters, configuration, middleware, ETags, merge patch, authorization, SSRF guards, structured logging, Prometheus metrics, health checks, single-flight, PBKDF2 password hashing, cookies, the outbox pattern, cancellation, event emitters, graceful shutdown, a migration runner, a JSON HTTP API, vector search, chunking, a tool-call loop and an eval harness. See [tracks/README.md](tracks/README.md), the [Python lessons](tracks/python/README.md), the [Go lessons](tracks/go/README.md) and the [Python and Go resources](docs/learning-resources/python-and-go.md). Python also has three SQL lessons on `sqlite3`.
+The full topic-by-language table is in [curriculum/README.md](curriculum/README.md#coverage). Go has no SQL lessons (06.01 to 06.07) because its standard library has no database driver.
 
-```bash
-npm run py -- check 01   # Python 3.11+
-npm run go -- check 01   # Go 1.22+
-```
+**More languages are welcome.** A language is a folder under `tracks/` with a `track.json`: the runner, `npm run verify`, the coverage tables and the website pick it up with no code changes. See [adding a language or framework](docs/adding-a-language.md).
 
 ## Projects
 
@@ -99,13 +97,14 @@ Details, prerequisites and time estimates are in [docs/projects.md](docs/project
 ## Repository layout
 
 ```text
-lessons/      62 lessons in 13 modules
-tracks/       language tracks (Python, Go; template for more), each with a track.json
+curriculum/   shared concept pages, one per module, and the coverage table
+tracks/       one folder per language (node/, python/, go/, _template/), each with a track.json
+              and lessons in <NN-module>/<NN-topic>/
 projects/     17 projects, each with starter, reference solution and acceptance tests
 guides/       18 deep-dive guides and Node.js references
 docs/         getting started, study plan, project index, cheat sheets,
               architecture/ (system design write-ups), learning-resources/ (curated links by topic), templates/ (design doc, ADR, runbook, postmortem)
-tools/        lesson and project runner, maintainer checks
+tools/        track runner, project runner, coverage generator, site builder, maintainer checks
 ```
 
 ## Roadmap
@@ -114,4 +113,4 @@ What is intentionally left for later, and where to help, is in [ROADMAP.md](ROAD
 
 ## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). `npm run verify` checks that every lesson solution passes, every starter fails, every project reference passes its suite while its starter fails, and every relative Markdown link resolves. Released under the [MIT License](LICENSE).
+See [CONTRIBUTING.md](CONTRIBUTING.md). `npm run verify` checks that, in every language, every lesson solution passes and every starter fails, then that every project reference passes its suite while its starter fails, the coverage tables are current, and every relative Markdown link resolves. Released under the [MIT License](LICENSE).

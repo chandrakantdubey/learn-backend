@@ -1,24 +1,26 @@
 {
   "name": "learn-backend",
   "version": "1.0.0",
-  "description": "Hands-on backend engineering course: lessons with failing tests you make pass in Node.js, Python and Go, deep-dive guides and capstone projects. No dependencies.",
+  "description": "Hands-on backend engineering course: shared backend concepts with test-graded lessons in Node.js, Python and Go (more languages welcome), deep-dive guides and capstone projects. No dependencies.",
   "type": "module",
   "private": true,
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
-    "list": "node tools/cli.mjs list",
-    "check": "node tools/cli.mjs check",
-    "progress": "node tools/cli.mjs progress",
-    "solution": "node tools/cli.mjs solution",
+    "list": "node tools/track.mjs node list",
+    "check": "node tools/track.mjs node check",
+    "progress": "node tools/track.mjs node progress",
+    "solution": "node tools/track.mjs node solution",
     "verify": "node tools/cli.mjs verify",
     "projects": "node tools/cli.mjs projects",
     "project": "node tools/cli.mjs project",
     "py": "node tools/track.mjs python",
     "go": "node tools/track.mjs go",
     "track": "node tools/track.mjs",
-    "tracks": "node tools/track.mjs tracks"
+    "tracks": "node tools/track.mjs tracks",
+    "node": "node tools/track.mjs node",
+    "coverage": "node tools/coverage.mjs"
   },
   "repository": {
     "type": "git",

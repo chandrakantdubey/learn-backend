@@ -1,13 +1,13 @@
 # Python and Go
 
-Resources for working through the [Python and Go tracks](../../tracks/README.md). Both languages are used for backend services for different reasons: Python for fast iteration, data work and a huge library ecosystem; Go for simple deployment, predictable performance and first-class concurrency. Learn one well first, then read the other to see which ideas carry over.
+Resources for working through the [Python](../../tracks/python/README.md) and [Go](../../tracks/go/README.md) tracks. Both languages are used for backend services for different reasons: Python for fast iteration, data work and a huge library ecosystem; Go for simple deployment, predictable performance and first-class concurrency. Learn one well first, then read the other to see which ideas carry over.
 
 ## Python
 
 What to learn, in order: the language and data model, packaging and virtual environments, the standard library (`json`, `sqlite3`, `hashlib`, `hmac`, `asyncio`, `logging`, `unittest`), type hints, WSGI and ASGI, then a framework.
 
 - [The Python tutorial](https://docs.python.org/3/tutorial/) and the [standard library reference](https://docs.python.org/3/library/index.html): the official, free starting point.
-- [`asyncio` tasks and timeouts](https://docs.python.org/3/library/asyncio-task.html): the reference for the [timeouts lesson](../../tracks/python/34-timeouts-and-cancellation/README.md).
+- [`asyncio` tasks and timeouts](https://docs.python.org/3/library/asyncio-task.html): the reference for the [timeouts lesson](../../tracks/python/02-async/01-timeouts-and-cancellation/README.md).
 - [`sqlite3`](https://docs.python.org/3/library/sqlite3.html): used by the SQL lessons 39 to 41.
 - [`hashlib`](https://docs.python.org/3/library/hashlib.html), [`hmac`](https://docs.python.org/3/library/hmac.html) and [`secrets`](https://docs.python.org/3/library/secrets.html): password hashing, signing and tokens.
 - [PEP 3333 (WSGI)](https://peps.python.org/pep-3333/): the contract behind lesson 38 and every Python web framework. [`wsgiref`](https://docs.python.org/3/library/wsgiref.html) is the reference server.
@@ -35,10 +35,15 @@ What to learn, in order: the tour, the type system and interfaces, errors as val
 
 ## Practice in this repository
 
+Both tracks follow the [curriculum](../../curriculum/README.md), so lesson ids match the Node.js track.
+
 | Topic | Python | Go |
 |---|---|---|
-| Concurrency and cancellation | [10](../../tracks/python/10-bounded-concurrency/README.md), [34](../../tracks/python/34-timeouts-and-cancellation/README.md) | [10](../../tracks/go/10-bounded-concurrency/README.md), [34](../../tracks/go/34-timeouts-and-cancellation/README.md) |
-| HTTP | [16](../../tracks/python/16-http-request-parser/README.md), [38](../../tracks/python/38-http-api-handler/README.md) | [16](../../tracks/go/16-http-request-parser/README.md), [38](../../tracks/go/38-http-api-handler/README.md) |
-| Security | [03](../../tracks/python/03-signed-tokens/README.md), [26](../../tracks/python/26-safe-paths-and-urls/README.md), [31](../../tracks/python/31-password-hashing/README.md) | [03](../../tracks/go/03-signed-tokens/README.md), [26](../../tracks/go/26-safe-paths-and-urls/README.md), [31](../../tracks/go/31-password-hashing/README.md) |
-| Reliability | [08](../../tracks/python/08-circuit-breaker/README.md), [18](../../tracks/python/18-job-queue/README.md), [33](../../tracks/python/33-outbox-and-inbox/README.md) | [08](../../tracks/go/08-circuit-breaker/README.md), [18](../../tracks/go/18-job-queue/README.md), [33](../../tracks/go/33-outbox-and-inbox/README.md) |
-| Databases | [39 to 41](../../tracks/python/39-sql-queries/README.md), [37](../../tracks/python/37-migrations-runner/README.md) | [37](../../tracks/go/37-migrations-runner/README.md) |
+| The language | [01 Python for backend](../../tracks/python/01-python/README.md) | [01 Go for backend](../../tracks/go/01-go/README.md) |
+| Concurrency and cancellation | [02 Async with asyncio](../../tracks/python/02-async/README.md) | [02 Concurrency](../../tracks/go/02-concurrency/README.md) |
+| Files, streams and framing | [03 Runtime](../../tracks/python/03-runtime/README.md) | [03 Runtime](../../tracks/go/03-runtime/README.md) |
+| HTTP | [04.02 raw server](../../tracks/python/04-http/02-raw-server/README.md), [04.06 WSGI app](../../tracks/python/04-http/06-mini-framework/README.md) | [04.02 raw server](../../tracks/go/04-http/02-raw-server/README.md), [04.06 http.Handler](../../tracks/go/04-http/06-mini-framework/README.md) |
+| Security | [07 Security](../../tracks/python/07-security/README.md) | [07 Security](../../tracks/go/07-security/README.md) |
+| Reliability | [09 Reliability](../../tracks/python/09-reliability/README.md) | [09 Reliability](../../tracks/go/09-reliability/README.md) |
+| Databases | [06 Databases](../../tracks/python/06-databases/README.md) (SQLite) | [06.08 migrations](../../tracks/go/06-databases/08-migrations/README.md) |
+| AI backends | [13 AI backends](../../tracks/python/13-ai/README.md) | [13 AI backends](../../tracks/go/13-ai/README.md) |
