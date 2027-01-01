@@ -1,0 +1,135 @@
+package lesson
+
+import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+)
+
+const maxFormBytes = 64 * 1024
+
+// CSRFConfig configures CSRFProtect.
+type CSRFConfig struct {
+	AllowedOrigins []string
+	// Secret enables the synchronizer token check when it is not empty.
+	Secret string
+	// SessionID returns the session id of the request, or "" when there is none.
+	SessionID func(r *http.Request) string
+}
+
+func CSRFToken(sessionID, secret string) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(sessionID))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func VerifyCSRFToken(sessionID, token, secret string) bool {
+	// hmac.Equal is constant time and returns false for different lengths.
+	return hmac.Equal([]byte(token), []byte(CSRFToken(sessionID, secret)))
+}
+
+// originOf returns scheme://host[:port] of an http(s) URL, or "".
+func originOf(value string) string {
+	u, err := url.Parse(value)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	origin := u.Scheme + "://" + host
+	port := u.Port()
+	if port != "" && !(u.Scheme == "http" && port == "80") && !(u.Scheme == "https" && port == "443") {
+		origin += ":" + port
+	}
+	return origin
+}
+
+func CheckProvenance(method string, header http.Header, allowedOrigins []string) (bool, string) {
+	switch strings.ToUpper(method) {
+	case "GET", "HEAD", "OPTIONS":
+		return true, "safe_method"
+	}
+	if v := header.Values("Sec-Fetch-Site"); len(v) > 0 {
+		if v[0] == "same-origin" || v[0] == "none" {
+			return true, "fetch_metadata"
+		}
+		return false, "cross_site"
+	}
+	if v := header.Values("Origin"); len(v) > 0 {
+		if slices.Contains(allowedOrigins, v[0]) {
+			return true, "origin"
+		}
+		return false, "origin_not_allowed"
+	}
+	if v := header.Values("Referer"); len(v) > 0 {
+		if o := originOf(v[0]); o != "" && slices.Contains(allowedOrigins, o) {
+			return true, "referer"
+		}
+		return false, "referer_not_allowed"
+	}
+	return false, "no_provenance"
+}
+
+func reject(w http.ResponseWriter, reason string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusForbidden)
+	io.WriteString(w, `{"error":"csrf","reason":"`+reason+`"}`)
+}
+
+func CSRFProtect(next http.Handler, cfg CSRFConfig) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ok, reason := CheckProvenance(r.Method, r.Header, cfg.AllowedOrigins)
+		if !ok {
+			reject(w, reason)
+			return
+		}
+		if cfg.Secret == "" || reason == "safe_method" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		sessionID := ""
+		if cfg.SessionID != nil {
+			sessionID = cfg.SessionID(r)
+		}
+		if sessionID == "" {
+			reject(w, "session_missing")
+			return
+		}
+
+		token, found := "", false
+		if v := r.Header.Values("X-CSRF-Token"); len(v) > 0 {
+			token, found = v[0], true
+		} else if strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded") {
+			body, err := io.ReadAll(io.LimitReader(r.Body, maxFormBytes+1))
+			if err != nil || len(body) > maxFormBytes {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusRequestEntityTooLarge)
+				io.WriteString(w, `{"error":"body_too_large"}`)
+				return
+			}
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			if form, err := url.ParseQuery(string(body)); err == nil {
+				if v, ok := form["_csrf"]; ok {
+					token, found = v[0], true
+				}
+			}
+		}
+		if !found {
+			reject(w, "token_missing")
+			return
+		}
+		if !VerifyCSRFToken(sessionID, token, cfg.Secret) {
+			reject(w, "token_invalid")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}

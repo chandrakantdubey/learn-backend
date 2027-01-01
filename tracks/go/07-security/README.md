@@ -14,4 +14,7 @@ The Go lessons for the shared [Security module](../../../curriculum/security/REA
 | [07.05 Path traversal and SSRF guards](05-untrusted-input/README.md) | `npm run go -- check 07.05` |
 | [07.06 CORS, CSRF and security headers](06-cors-csrf-headers/README.md) | `npm run go -- check 07.06` |
 | [07.07 Signed webhooks](07-signed-webhooks/README.md) | `npm run go -- check 07.07` |
+| [07.08 Output encoding and CSP](08-output-encoding/README.md) | `npm run go -- check 07.08` |
+| [07.09 CSRF protection middleware](09-csrf/README.md) | `npm run go -- check 07.09` |
+| [07.10 Safe file uploads](10-safe-uploads/README.md) | `npm run go -- check 07.10` |
 <!-- /generated:lessons -->

@@ -1,0 +1,210 @@
+package lesson
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Options holds the optional Set-Cookie attributes. Zero values mean "not set":
+// a zero Expires, a nil MaxAge, and empty Domain, Path and SameSite.
+type Options struct {
+	Expires     time.Time
+	MaxAge      *int64
+	Domain      string
+	Path        string
+	Secure      bool
+	HttpOnly    bool
+	SameSite    string
+	Partitioned bool
+}
+
+// Pair is one name=value entry of a Cookie request header.
+type Pair struct {
+	Name  string
+	Value string
+}
+
+const (
+	maxPair = 4096
+	maxAttr = 1024
+)
+
+func isTokenByte(c byte) bool {
+	switch {
+	case c >= '0' && c <= '9', c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z':
+		return true
+	}
+	return strings.IndexByte("!#$%&'*+-.^_`|~", c) >= 0
+}
+
+func validName(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if !isTokenByte(s[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func isCookieOctet(c byte) bool {
+	return c == 0x21 || (c >= 0x23 && c <= 0x2b) || (c >= 0x2d && c <= 0x3a) ||
+		(c >= 0x3c && c <= 0x5b) || (c >= 0x5d && c <= 0x7e)
+}
+
+func isQuoted(v string) bool {
+	return len(v) >= 2 && v[0] == '"' && v[len(v)-1] == '"'
+}
+
+func validValue(v string) bool {
+	if isQuoted(v) {
+		v = v[1 : len(v)-1]
+	}
+	for i := 0; i < len(v); i++ {
+		if !isCookieOctet(v[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func validLabel(l string) bool {
+	if l == "" || l[0] == '-' || l[len(l)-1] == '-' {
+		return false
+	}
+	for i := 0; i < len(l); i++ {
+		c := l[i]
+		if c != '-' && !(c >= '0' && c <= '9') && !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') {
+			return false
+		}
+	}
+	return true
+}
+
+func checkDomain(d string) (string, error) {
+	d = strings.TrimPrefix(d, ".")
+	if d == "" || len(d) > maxAttr {
+		return "", errors.New("invalid domain length")
+	}
+	for _, l := range strings.Split(d, ".") {
+		if !validLabel(l) {
+			return "", errors.New("invalid domain")
+		}
+	}
+	return d, nil
+}
+
+func checkPath(p string) error {
+	if !strings.HasPrefix(p, "/") || len(p) > maxAttr {
+		return errors.New("invalid path")
+	}
+	for i := 0; i < len(p); i++ {
+		if p[i] < 0x20 || p[i] > 0x7e || p[i] == ';' {
+			return errors.New("invalid path")
+		}
+	}
+	return nil
+}
+
+// SetCookie returns a Set-Cookie header value, or an error when the cookie is invalid.
+func SetCookie(name, value string, o Options) (string, error) {
+	if !validName(name) {
+		return "", errors.New("invalid cookie name")
+	}
+	if !validValue(value) {
+		return "", errors.New("invalid cookie value")
+	}
+	if len(name)+len(value) > maxPair {
+		return "", errors.New("cookie too large")
+	}
+	lower := strings.ToLower(name)
+	if strings.HasPrefix(lower, "__secure-") && !o.Secure {
+		return "", errors.New("__Secure- requires Secure")
+	}
+	if strings.HasPrefix(lower, "__host-") {
+		if !o.Secure || o.Path != "/" || o.Domain != "" {
+			return "", errors.New("__Host- requires Secure, Path=/ and no Domain")
+		}
+	}
+
+	parts := []string{name + "=" + value}
+	if !o.Expires.IsZero() {
+		t := o.Expires.UTC()
+		if t.Year() < 1601 || t.Year() > 9999 {
+			return "", errors.New("expires year out of range")
+		}
+		parts = append(parts, "Expires="+t.Format("Mon, 02 Jan 2006 15:04:05")+" GMT")
+	}
+	if o.MaxAge != nil {
+		parts = append(parts, "Max-Age="+strconv.FormatInt(*o.MaxAge, 10))
+	}
+	if o.Domain != "" {
+		d, err := checkDomain(o.Domain)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, "Domain="+d)
+	}
+	if o.Path != "" {
+		if err := checkPath(o.Path); err != nil {
+			return "", err
+		}
+		parts = append(parts, "Path="+o.Path)
+	}
+	if o.Secure {
+		parts = append(parts, "Secure")
+	}
+	if o.HttpOnly {
+		parts = append(parts, "HttpOnly")
+	}
+	if o.SameSite != "" {
+		var canonical string
+		switch strings.ToLower(o.SameSite) {
+		case "strict":
+			canonical = "Strict"
+		case "lax":
+			canonical = "Lax"
+		case "none":
+			canonical = "None"
+		default:
+			return "", fmt.Errorf("invalid SameSite %q", o.SameSite)
+		}
+		if canonical == "None" && !o.Secure {
+			return "", errors.New("SameSite=None requires Secure")
+		}
+		parts = append(parts, "SameSite="+canonical)
+	}
+	if o.Partitioned {
+		if !o.Secure {
+			return "", errors.New("Partitioned requires Secure")
+		}
+		parts = append(parts, "Partitioned")
+	}
+	return strings.Join(parts, "; "), nil
+}
+
+// ParseCookieHeader parses a Cookie request header into pairs, in order.
+func ParseCookieHeader(header string) []Pair {
+	var pairs []Pair
+	for _, piece := range strings.Split(header, ";") {
+		name, raw, found := strings.Cut(piece, "=")
+		if !found {
+			continue
+		}
+		name = strings.Trim(name, " \t")
+		raw = strings.Trim(raw, " \t")
+		if !validName(name) || !validValue(raw) || len(name)+len(raw) > maxPair {
+			continue
+		}
+		if isQuoted(raw) {
+			raw = raw[1 : len(raw)-1]
+		}
+		pairs = append(pairs, Pair{name, raw})
+	}
+	return pairs
+}

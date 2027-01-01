@@ -41,6 +41,8 @@ Node.js exposes `node:http` with streams. Python's standard interface is WSGI (s
 | Middleware composition | [04.05](../../tracks/node/04-http/05-middleware-compose/README.md) | [04.05](../../tracks/python/04-http/05-middleware-compose/README.md) | [04.05](../../tracks/go/04-http/05-middleware-compose/README.md) |
 | Build a mini web framework | [04.06](../../tracks/node/04-http/06-mini-framework/README.md) | [04.06](../../tracks/python/04-http/06-mini-framework/README.md) | [04.06](../../tracks/go/04-http/06-mini-framework/README.md) |
 | Content negotiation, ETags and Cache-Control | [04.07](../../tracks/node/04-http/07-negotiation-and-caching/README.md) | [04.07](../../tracks/python/04-http/07-negotiation-and-caching/README.md) | [04.07](../../tracks/go/04-http/07-negotiation-and-caching/README.md) |
+| Chunked encoding and message framing | [04.08](../../tracks/node/04-http/08-chunked-encoding/README.md) | [04.08](../../tracks/python/04-http/08-chunked-encoding/README.md) | [04.08](../../tracks/go/04-http/08-chunked-encoding/README.md) |
+| Set-Cookie and Cookie headers | [04.09](../../tracks/node/04-http/09-cookies/README.md) | [04.09](../../tracks/python/04-http/09-cookies/README.md) | [04.09](../../tracks/go/04-http/09-cookies/README.md) |
 <!-- /generated:lessons -->
 
 ## Go deeper

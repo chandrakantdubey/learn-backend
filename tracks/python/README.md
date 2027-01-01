@@ -14,7 +14,7 @@ Without npm: `cd tracks/python/04-http/03-router && python3 -m unittest test_les
 ## Modules
 
 <!-- generated:lessons -->
-62 lessons in 13 modules.
+77 lessons in 15 modules.
 
 **[01 Python for backend](01-python/README.md)**
 
@@ -48,6 +48,8 @@ Without npm: `cd tracks/python/04-http/03-router && python3 -m unittest test_les
 - [04.05 Middleware composition](04-http/05-middleware-compose/README.md)
 - [04.06 A JSON HTTP API as a WSGI app](04-http/06-mini-framework/README.md)
 - [04.07 ETags and conditional requests](04-http/07-negotiation-and-caching/README.md)
+- [04.08 Chunked encoding and message framing](04-http/08-chunked-encoding/README.md)
+- [04.09 Set-Cookie and Cookie headers](04-http/09-cookies/README.md)
 
 **[05 API design](05-api-design/README.md)**
 
@@ -78,6 +80,9 @@ Without npm: `cd tracks/python/04-http/03-router && python3 -m unittest test_les
 - [07.05 Path traversal and SSRF guards](07-security/05-untrusted-input/README.md)
 - [07.06 CORS, CSRF and security headers](07-security/06-cors-csrf-headers/README.md)
 - [07.07 Signed webhooks](07-security/07-signed-webhooks/README.md)
+- [07.08 Output encoding and CSP](07-security/08-output-encoding/README.md)
+- [07.09 CSRF protection middleware](07-security/09-csrf/README.md)
+- [07.10 Safe file uploads](07-security/10-safe-uploads/README.md)
 
 **[08 Testing](08-testing/README.md)**
 
@@ -116,6 +121,22 @@ Without npm: `cd tracks/python/04-http/03-router && python3 -m unittest test_les
 - [13.02 Text chunking for retrieval](13-ai/02-text-chunking/README.md)
 - [13.03 Tool calls and the agent loop](13-ai/03-tool-call-loop/README.md)
 - [13.04 An evaluation harness](13-ai/04-eval-harness/README.md)
+
+**[14 Networking](14-networking/README.md)**
+
+- [14.01 Length-prefixed framing over TCP](14-networking/01-length-prefixed-framing/README.md)
+- [14.02 DNS query encoder and response decoder](14-networking/02-dns-query/README.md)
+- [14.03 Connection pool](14-networking/03-connection-pool/README.md)
+- [14.04 Socket deadlines](14-networking/04-socket-deadlines/README.md)
+- [14.05 TCP proxy](14-networking/05-tcp-proxy/README.md)
+
+**[15 Text and regular expressions](15-text/README.md)**
+
+- [15.01 A UTF-8 decoder and encoder](15-text/01-utf8-decoder/README.md)
+- [15.02 A regular expression cookbook](15-text/02-regex-cookbook/README.md)
+- [15.03 A Thompson NFA matcher](15-text/03-nfa-matcher/README.md)
+- [15.04 Regular expression safety](15-text/04-regex-safety/README.md)
+- [15.05 A tokenizer and parser for filter expressions](15-text/05-tokenizer/README.md)
 <!-- /generated:lessons -->
 
 Concepts shared with the other languages: [curriculum](../../curriculum/README.md). Other tracks: [Node.js](../node/README.md), [Go](../go/README.md). Further reading: [Python and Go resources](../../docs/learning-resources/python-and-go.md).

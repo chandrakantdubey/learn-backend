@@ -1,0 +1,203 @@
+package lesson
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"net"
+	"syscall"
+	"time"
+)
+
+var (
+	// ErrDeadline: the deadline passed before the operation finished.
+	ErrDeadline = errors.New("deadline exceeded")
+	// ErrReset: the peer reset the connection (RST).
+	ErrReset = errors.New("connection reset by peer")
+	// ErrLineTooLong: a line exceeded maxLen before its newline arrived.
+	ErrLineTooLong = errors.New("line too long")
+)
+
+// ClosedError means the peer closed the connection (EOF).
+// Partial holds the bytes received before it (empty if none).
+type ClosedError struct {
+	Partial []byte
+}
+
+func (e *ClosedError) Error() string { return "peer closed the connection" }
+
+// Deadline is a point in time after which work must stop. Its clock is injectable.
+type Deadline struct {
+	at  time.Time
+	now func() time.Time
+}
+
+// NewDeadline returns a deadline d from now. A nil now means time.Now.
+func NewDeadline(d time.Duration, now func() time.Time) Deadline {
+	if now == nil {
+		now = time.Now
+	}
+	return Deadline{at: now().Add(d), now: now}
+}
+
+// Remaining is the time left, never negative.
+func (d Deadline) Remaining() time.Duration {
+	if left := d.at.Sub(d.now()); left > 0 {
+		return left
+	}
+	return 0
+}
+
+// Expired reports whether no time is left.
+func (d Deadline) Expired() bool { return d.Remaining() == 0 }
+
+// Child returns a sub-budget of at most max that never outlives d.
+func (d Deadline) Child(max time.Duration) Deadline {
+	return NewDeadline(min(max, d.Remaining()), d.now)
+}
+
+// translate maps low-level errors to the lesson's errors.
+func translate(err error) error {
+	switch {
+	case errors.Is(err, ErrDeadline), errors.Is(err, ErrReset):
+		return err
+	case errors.Is(err, syscall.ECONNRESET), errors.Is(err, syscall.EPIPE):
+		return ErrReset
+	}
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return ErrDeadline
+	}
+	return err
+}
+
+// Reader wraps a connection and buffers what it receives.
+type Reader struct {
+	conn    net.Conn
+	buf     []byte
+	ended   bool
+	failure error
+}
+
+func NewReader(conn net.Conn) *Reader { return &Reader{conn: conn} }
+
+func (r *Reader) take(n int) []byte {
+	out := append([]byte(nil), r.buf[:n]...)
+	r.buf = r.buf[n:]
+	return out
+}
+
+// fill calls ready until it reports a result, reading from the connection when it must wait.
+func (r *Reader) fill(d Deadline, ready func() (done bool, err error)) error {
+	for {
+		if done, err := ready(); done || err != nil {
+			return err
+		}
+		if r.failure != nil {
+			return r.failure
+		}
+		if r.ended {
+			return &ClosedError{Partial: r.take(len(r.buf))}
+		}
+		if d.Expired() {
+			return ErrDeadline
+		}
+		r.conn.SetReadDeadline(time.Now().Add(d.Remaining()))
+		chunk := make([]byte, 4096)
+		n, err := r.conn.Read(chunk)
+		r.buf = append(r.buf, chunk[:n]...)
+		switch {
+		case err == nil:
+		case errors.Is(err, io.EOF):
+			r.ended = true
+		default:
+			translated := translate(err)
+			if translated == ErrDeadline {
+				return ErrDeadline // bytes read before the timeout stay buffered
+			}
+			r.failure = translated
+		}
+	}
+}
+
+// ReadExactly returns exactly n bytes.
+func (r *Reader) ReadExactly(n int, d Deadline) ([]byte, error) {
+	var out []byte
+	err := r.fill(d, func() (bool, error) {
+		if len(r.buf) < n {
+			return false, nil
+		}
+		out = r.take(n)
+		return true, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ReadLine returns one line without its LF or CRLF terminator.
+func (r *Reader) ReadLine(d Deadline, maxLen int) (string, error) {
+	var line string
+	err := r.fill(d, func() (bool, error) {
+		i := bytes.IndexByte(r.buf, '\n')
+		length := i
+		if i < 0 {
+			length = len(r.buf)
+		}
+		if length > maxLen {
+			return false, ErrLineTooLong
+		}
+		if i < 0 {
+			return false, nil
+		}
+		raw := r.take(i + 1)[:i]
+		line = string(bytes.TrimSuffix(raw, []byte("\r")))
+		return true, nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return line, nil
+}
+
+// WriteAll writes all of data before the deadline.
+func WriteAll(conn net.Conn, data []byte, d Deadline) error {
+	for len(data) > 0 {
+		if d.Expired() {
+			return ErrDeadline
+		}
+		conn.SetWriteDeadline(time.Now().Add(d.Remaining()))
+		n, err := conn.Write(data)
+		data = data[n:]
+		if err != nil {
+			return translate(err)
+		}
+	}
+	return nil
+}
+
+// Connect dials addr within the deadline.
+func Connect(addr string, d Deadline) (net.Conn, error) {
+	if d.Expired() {
+		return nil, ErrDeadline
+	}
+	conn, err := net.DialTimeout("tcp", addr, d.Remaining())
+	if err != nil {
+		return nil, translate(err)
+	}
+	return conn, nil
+}
+
+// Request connects, writes payload, reads one line and closes, all within one deadline.
+func Request(addr string, payload []byte, d Deadline) (string, error) {
+	conn, err := Connect(addr, d)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close()
+	if err := WriteAll(conn, payload, d); err != nil {
+		return "", err
+	}
+	return NewReader(conn).ReadLine(d, 1024)
+}

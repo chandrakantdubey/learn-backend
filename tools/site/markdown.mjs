@@ -177,7 +177,7 @@ export function renderBlocks(lines, ctx, collect) {
     // <details> and <summary> lines pass through, so "Check yourself" answers can be folded. The inside is Markdown.
     if (/^\s*<\/?details( open)?>\s*$/.test(line)) { html += `${line.trim()}\n`; i++; continue; }
     const summary = /^\s*<summary>(.*)<\/summary>\s*$/.exec(line);
-    if (summary) { html += `<summary>${renderInline(summary[1], ctx)}</summary>\n`; i++; continue; }
+    if (summary) { html += `<summary>${renderInline(summary[1].replace(/<code>(.*?)<\/code>/g, (_, c) => `\`${c.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')}\``), ctx)}</summary>\n`; i++; continue; }
 
     // Tab group: two or more "**Label** (`file`)" lines, each followed by a fenced block (written by tools/examples.mjs).
     if (TAB_LABEL.test(line)) {

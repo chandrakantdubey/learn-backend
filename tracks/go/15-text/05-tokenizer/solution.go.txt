@@ -1,0 +1,531 @@
+package lesson
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// MaxDepth is the deepest nesting of parentheses and `not` the parser accepts.
+const MaxDepth = 100
+
+// FilterError is a syntax error with its position in the source.
+type FilterError struct {
+	Msg    string
+	Line   int
+	Column int
+	Offset int
+}
+
+func (e *FilterError) Error() string {
+	return fmt.Sprintf("%s at line %d column %d", e.Msg, e.Line, e.Column)
+}
+
+// Token is one lexical unit.
+type Token struct {
+	Type   string // "ident", "string", "number", "keyword", "op", "punct", "eof"
+	Value  any    // string, float64, or nil for eof
+	Offset int
+	Line   int
+	Column int
+}
+
+// Node is a parsed filter expression.
+type Node struct {
+	Kind    string // "or", "and", "not", "cmp", "in"
+	Left    *Node
+	Right   *Node
+	Operand *Node
+	Field   string
+	Op      string
+	Value   any
+	Values  []any
+}
+
+var keywords = map[string]bool{"and": true, "or": true, "not": true, "in": true, "true": true, "false": true, "null": true}
+
+var simpleEscapes = map[rune]rune{'"': '"', '\\': '\\', '/': '/', 'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}
+
+func isDigit(r rune) bool      { return r >= '0' && r <= '9' }
+func isIdentStart(r rune) bool { return r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') }
+func isIdentChar(r rune) bool  { return isIdentStart(r) || isDigit(r) }
+
+func isHex(r rune) bool {
+	return isDigit(r) || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')
+}
+
+// Tokenize splits src into tokens, ending with an "eof" token.
+func Tokenize(src string) ([]Token, error) {
+	c := []rune(src)
+	n := len(c)
+	at := func(k int) rune {
+		if k < n {
+			return c[k]
+		}
+		return -1
+	}
+	var tokens []Token
+	i, line, lineStart := 0, 1, 0
+	fail := func(msg string, pos int) ([]Token, error) {
+		return nil, &FilterError{Msg: msg, Line: line, Column: pos - lineStart + 1, Offset: pos}
+	}
+	unit := func(k int) int {
+		if at(k) != '\\' || at(k+1) != 'u' {
+			return -1
+		}
+		for d := 2; d < 6; d++ {
+			if !isHex(at(k + d)) {
+				return -1
+			}
+		}
+		v, _ := strconv.ParseInt(string(c[k+2:k+6]), 16, 32)
+		return int(v)
+	}
+
+	for i < n {
+		ch := c[i]
+		if ch == '\n' {
+			i++
+			line++
+			lineStart = i
+			continue
+		}
+		if ch == ' ' || ch == '\t' || ch == '\r' {
+			i++
+			continue
+		}
+		start := i
+		push := func(typ string, value any) {
+			tokens = append(tokens, Token{Type: typ, Value: value, Offset: start, Line: line, Column: start - lineStart + 1})
+		}
+		switch {
+		case ch == '"':
+			i++
+			var out []rune
+			for {
+				if i >= n || c[i] == '\n' {
+					return fail("unterminated string", start)
+				}
+				d := c[i]
+				if d == '"' {
+					i++
+					break
+				}
+				if d != '\\' {
+					out = append(out, d)
+					i++
+					continue
+				}
+				esc := at(i + 1)
+				if esc == -1 || esc == '\n' {
+					return fail("unterminated string", start)
+				}
+				if esc == 'u' {
+					hi := unit(i)
+					if hi < 0 || (hi >= 0xDC00 && hi <= 0xDFFF) {
+						return fail("invalid \\u escape", i)
+					}
+					if hi >= 0xD800 && hi <= 0xDBFF {
+						lo := unit(i + 6)
+						if lo < 0xDC00 || lo > 0xDFFF {
+							return fail("invalid \\u escape", i)
+						}
+						out = append(out, rune((hi-0xD800)*0x400+(lo-0xDC00)+0x10000))
+						i += 12
+					} else {
+						out = append(out, rune(hi))
+						i += 6
+					}
+					continue
+				}
+				r, ok := simpleEscapes[esc]
+				if !ok {
+					return fail("invalid escape \\"+string(esc), i)
+				}
+				out = append(out, r)
+				i += 2
+			}
+			push("string", string(out))
+		case isDigit(ch) || ch == '-':
+			j := i
+			if c[j] == '-' {
+				j++
+			}
+			if !isDigit(at(j)) {
+				return fail("unexpected character '-'", i)
+			}
+			if c[j] == '0' {
+				j++
+			} else {
+				for isDigit(at(j)) {
+					j++
+				}
+			}
+			if at(j) == '.' {
+				j++
+				if !isDigit(at(j)) {
+					return fail("invalid number", i)
+				}
+				for isDigit(at(j)) {
+					j++
+				}
+			}
+			if isIdentChar(at(j)) || at(j) == '.' {
+				return fail("invalid number", i)
+			}
+			v, _ := strconv.ParseFloat(string(c[i:j]), 64)
+			push("number", v)
+			i = j
+		case isIdentStart(ch):
+			j := i
+			for isIdentChar(at(j)) || at(j) == '.' {
+				j++
+			}
+			word := string(c[i:j])
+			for _, seg := range strings.Split(word, ".") {
+				if seg == "" || !isIdentStart(rune(seg[0])) {
+					return fail("invalid identifier", i)
+				}
+			}
+			if keywords[word] {
+				push("keyword", word)
+			} else {
+				push("ident", word)
+			}
+			i = j
+		case ch == '=':
+			push("op", "=")
+			i++
+		case ch == '!':
+			if at(i+1) != '=' {
+				return fail("unexpected character '!'", i)
+			}
+			push("op", "!=")
+			i += 2
+		case ch == '<' || ch == '>':
+			if at(i+1) == '=' {
+				push("op", string(ch)+"=")
+				i += 2
+			} else {
+				push("op", string(ch))
+				i++
+			}
+		case strings.ContainsRune("()[],", ch):
+			push("punct", string(ch))
+			i++
+		default:
+			return fail("unexpected character '"+string(ch)+"'", i)
+		}
+	}
+	tokens = append(tokens, Token{Type: "eof", Offset: n, Line: line, Column: n - lineStart + 1})
+	return tokens, nil
+}
+
+func describe(t Token) string {
+	switch t.Type {
+	case "eof":
+		return "end of input"
+	case "string":
+		return "string " + strconv.Quote(t.Value.(string))
+	case "number":
+		return "number " + strconv.FormatFloat(t.Value.(float64), 'g', -1, 64)
+	case "ident":
+		return "identifier " + t.Value.(string)
+	}
+	return "'" + t.Value.(string) + "'"
+}
+
+type parser struct {
+	tokens []Token
+	pos    int
+	depth  int
+}
+
+func (p *parser) peek() Token { return p.tokens[p.pos] }
+
+func (p *parser) is(typ, value string) bool {
+	t := p.peek()
+	return t.Type == typ && t.Value == value
+}
+
+func (p *parser) fail(t Token, msg string) error {
+	return &FilterError{Msg: msg, Line: t.Line, Column: t.Column, Offset: t.Offset}
+}
+
+func (p *parser) unexpected(t Token, expected string) error {
+	return p.fail(t, "expected "+expected+", found "+describe(t))
+}
+
+func (p *parser) enter(t Token) error {
+	p.depth++
+	if p.depth > MaxDepth {
+		return p.fail(t, "nesting too deep")
+	}
+	return nil
+}
+
+func (p *parser) expectPunct(ch string) error {
+	if !p.is("punct", ch) {
+		return p.unexpected(p.peek(), "'"+ch+"'")
+	}
+	p.pos++
+	return nil
+}
+
+func (p *parser) value() (any, error) {
+	t := p.peek()
+	switch {
+	case t.Type == "string" || t.Type == "number":
+		p.pos++
+		return t.Value, nil
+	case p.is("keyword", "true"):
+		p.pos++
+		return true, nil
+	case p.is("keyword", "false"):
+		p.pos++
+		return false, nil
+	case p.is("keyword", "null"):
+		p.pos++
+		return nil, nil
+	}
+	return nil, p.unexpected(t, "a value")
+}
+
+func (p *parser) primary() (*Node, error) {
+	t := p.peek()
+	if p.is("punct", "(") {
+		if err := p.enter(t); err != nil {
+			return nil, err
+		}
+		p.pos++
+		inner, err := p.or()
+		if err != nil {
+			return nil, err
+		}
+		if err := p.expectPunct(")"); err != nil {
+			return nil, err
+		}
+		p.depth--
+		return inner, nil
+	}
+	if t.Type != "ident" {
+		return nil, p.unexpected(t, "a field name or (")
+	}
+	p.pos++
+	field := t.Value.(string)
+	next := p.peek()
+	if next.Type == "op" {
+		p.pos++
+		v, err := p.value()
+		if err != nil {
+			return nil, err
+		}
+		return &Node{Kind: "cmp", Field: field, Op: next.Value.(string), Value: v}, nil
+	}
+	if p.is("keyword", "in") {
+		p.pos++
+		if err := p.expectPunct("["); err != nil {
+			return nil, err
+		}
+		values := []any{}
+		if !p.is("punct", "]") {
+			for {
+				v, err := p.value()
+				if err != nil {
+					return nil, err
+				}
+				values = append(values, v)
+				if !p.is("punct", ",") {
+					break
+				}
+				p.pos++
+			}
+		}
+		if err := p.expectPunct("]"); err != nil {
+			return nil, err
+		}
+		return &Node{Kind: "in", Field: field, Values: values}, nil
+	}
+	return nil, p.unexpected(next, "a comparison operator or 'in'")
+}
+
+func (p *parser) not() (*Node, error) {
+	t := p.peek()
+	if !p.is("keyword", "not") {
+		return p.primary()
+	}
+	if err := p.enter(t); err != nil {
+		return nil, err
+	}
+	p.pos++
+	operand, err := p.not()
+	if err != nil {
+		return nil, err
+	}
+	p.depth--
+	return &Node{Kind: "not", Operand: operand}, nil
+}
+
+func (p *parser) and() (*Node, error) {
+	left, err := p.not()
+	if err != nil {
+		return nil, err
+	}
+	for p.is("keyword", "and") {
+		p.pos++
+		right, err := p.not()
+		if err != nil {
+			return nil, err
+		}
+		left = &Node{Kind: "and", Left: left, Right: right}
+	}
+	return left, nil
+}
+
+func (p *parser) or() (*Node, error) {
+	left, err := p.and()
+	if err != nil {
+		return nil, err
+	}
+	for p.is("keyword", "or") {
+		p.pos++
+		right, err := p.and()
+		if err != nil {
+			return nil, err
+		}
+		left = &Node{Kind: "or", Left: left, Right: right}
+	}
+	return left, nil
+}
+
+// Parse parses src into a tree.
+func Parse(src string) (*Node, error) {
+	tokens, err := Tokenize(src)
+	if err != nil {
+		return nil, err
+	}
+	p := &parser{tokens: tokens}
+	ast, err := p.or()
+	if err != nil {
+		return nil, err
+	}
+	if p.peek().Type != "eof" {
+		return nil, p.unexpected(p.peek(), "'and', 'or' or end of input")
+	}
+	return ast, nil
+}
+
+func lookup(record map[string]any, path string) any {
+	var cur any = record
+	for _, seg := range strings.Split(path, ".") {
+		m, ok := cur.(map[string]any)
+		if !ok {
+			return nil
+		}
+		cur, ok = m[seg]
+		if !ok {
+			return nil
+		}
+	}
+	return cur
+}
+
+// classify returns the kind of v: "null", "bool", "number", "string" or "other".
+func classify(v any) (string, float64) {
+	switch x := v.(type) {
+	case nil:
+		return "null", 0
+	case bool:
+		return "bool", 0
+	case string:
+		return "string", 0
+	case int:
+		return "number", float64(x)
+	case int32:
+		return "number", float64(x)
+	case int64:
+		return "number", float64(x)
+	case float32:
+		return "number", float64(x)
+	case float64:
+		return "number", x
+	}
+	return "other", 0
+}
+
+func equal(a, b any) bool {
+	ka, na := classify(a)
+	kb, nb := classify(b)
+	if ka != kb {
+		return false
+	}
+	switch ka {
+	case "null":
+		return true
+	case "bool":
+		return a.(bool) == b.(bool)
+	case "string":
+		return a.(string) == b.(string)
+	case "number":
+		return na == nb
+	}
+	return false
+}
+
+func compare(op string, a, b any) bool {
+	ka, na := classify(a)
+	kb, nb := classify(b)
+	if ka != kb || (ka != "number" && ka != "string") {
+		return false
+	}
+	var order int
+	if ka == "number" {
+		switch {
+		case na < nb:
+			order = -1
+		case na > nb:
+			order = 1
+		}
+	} else {
+		order = strings.Compare(a.(string), b.(string)) // byte order of UTF-8 is code point order
+	}
+	switch op {
+	case "<":
+		return order < 0
+	case "<=":
+		return order <= 0
+	case ">":
+		return order > 0
+	}
+	return order >= 0
+}
+
+// Evaluate reports whether record satisfies the filter.
+func Evaluate(n *Node, record map[string]any) bool {
+	switch n.Kind {
+	case "or":
+		return Evaluate(n.Left, record) || Evaluate(n.Right, record)
+	case "and":
+		return Evaluate(n.Left, record) && Evaluate(n.Right, record)
+	case "not":
+		return !Evaluate(n.Operand, record)
+	case "in":
+		v := lookup(record, n.Field)
+		for _, x := range n.Values {
+			if equal(v, x) {
+				return true
+			}
+		}
+		return false
+	case "cmp":
+		v := lookup(record, n.Field)
+		switch n.Op {
+		case "=":
+			return equal(v, n.Value)
+		case "!=":
+			return !equal(v, n.Value)
+		}
+		return compare(n.Op, v, n.Value)
+	}
+	panic("unknown node kind " + n.Kind)
+}

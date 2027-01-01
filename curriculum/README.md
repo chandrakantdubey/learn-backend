@@ -16,19 +16,23 @@ flowchart LR
 ## Contents
 
 <!-- generated:handbook -->
-13 parts, 0 chapters so far.
+13 parts, 7 chapters so far.
 
-**Part 1. Foundations: how a server runs**
+**Part 1. [Foundations: how a server runs](foundations/README.md)**
 
-Chapters in progress.
+- **1.** [Processes, the kernel and system calls](foundations/01-processes-and-system-calls.md)
+- **2.** [File descriptors and I/O](foundations/02-file-descriptors-and-io.md)
+- **3.** [Memory](foundations/03-memory.md)
+- **5.** [Concurrency models](foundations/05-concurrency-models.md)
+- **6.** [Shared state](foundations/06-shared-state.md)
 
-**Part 2. Networking**
+**Part 2. [Networking](networking/README.md)**
 
-Chapters in progress.
+- **2.** [TCP in depth](networking/02-tcp.md)
 
-**Part 3. Text, encodings and regular expressions**
+**Part 3. [Text, encodings and regular expressions](text/README.md)**
 
-Chapters in progress.
+- **7.** [Catastrophic backtracking and ReDoS](text/07-catastrophic-backtracking.md)
 
 **Part 4. [HTTP](http/README.md)**
 
@@ -89,7 +93,7 @@ Chapters in progress.
 This table is generated from the lessons on disk (`npm run coverage`) and checked by `npm run verify`.
 
 <!-- generated:coverage -->
-Lessons per language: Node.js 62, Python 62, Go 55. "not yet" marks a gap that a contributor can fill.
+Lessons per language: Node.js 77, Python 77, Go 70. "not yet" marks a gap that a contributor can fill.
 
 | Topic | Node.js | Python | Go |
 |---|---|---|---|
@@ -101,6 +105,8 @@ Lessons per language: Node.js 62, Python 62, Go 55. "not yet" marks a gap that a
 | Middleware composition | [04.05](../tracks/node/04-http/05-middleware-compose/README.md) | [04.05](../tracks/python/04-http/05-middleware-compose/README.md) | [04.05](../tracks/go/04-http/05-middleware-compose/README.md) |
 | Build a mini web framework | [04.06](../tracks/node/04-http/06-mini-framework/README.md) | [04.06](../tracks/python/04-http/06-mini-framework/README.md) | [04.06](../tracks/go/04-http/06-mini-framework/README.md) |
 | Content negotiation, ETags and Cache-Control | [04.07](../tracks/node/04-http/07-negotiation-and-caching/README.md) | [04.07](../tracks/python/04-http/07-negotiation-and-caching/README.md) | [04.07](../tracks/go/04-http/07-negotiation-and-caching/README.md) |
+| Chunked encoding and message framing | [04.08](../tracks/node/04-http/08-chunked-encoding/README.md) | [04.08](../tracks/python/04-http/08-chunked-encoding/README.md) | [04.08](../tracks/go/04-http/08-chunked-encoding/README.md) |
+| Set-Cookie and Cookie headers | [04.09](../tracks/node/04-http/09-cookies/README.md) | [04.09](../tracks/python/04-http/09-cookies/README.md) | [04.09](../tracks/go/04-http/09-cookies/README.md) |
 | **[05 API design](api-design/README.md)** | | | |
 | Input validation | [05.01](../tracks/node/05-api-design/01-input-validation/README.md) | [05.01](../tracks/python/05-api-design/01-input-validation/README.md) | [05.01](../tracks/go/05-api-design/01-input-validation/README.md) |
 | Pagination | [05.02](../tracks/node/05-api-design/02-pagination/README.md) | [05.02](../tracks/python/05-api-design/02-pagination/README.md) | [05.02](../tracks/go/05-api-design/02-pagination/README.md) |
@@ -125,6 +131,9 @@ Lessons per language: Node.js 62, Python 62, Go 55. "not yet" marks a gap that a
 | Defending against untrusted input | [07.05](../tracks/node/07-security/05-untrusted-input/README.md) | [07.05](../tracks/python/07-security/05-untrusted-input/README.md) | [07.05](../tracks/go/07-security/05-untrusted-input/README.md) |
 | CORS, CSRF and security headers | [07.06](../tracks/node/07-security/06-cors-csrf-headers/README.md) | [07.06](../tracks/python/07-security/06-cors-csrf-headers/README.md) | [07.06](../tracks/go/07-security/06-cors-csrf-headers/README.md) |
 | Signed webhooks | [07.07](../tracks/node/07-security/07-signed-webhooks/README.md) | [07.07](../tracks/python/07-security/07-signed-webhooks/README.md) | [07.07](../tracks/go/07-security/07-signed-webhooks/README.md) |
+| Output encoding and CSP | [07.08](../tracks/node/07-security/08-output-encoding/README.md) | [07.08](../tracks/python/07-security/08-output-encoding/README.md) | [07.08](../tracks/go/07-security/08-output-encoding/README.md) |
+| CSRF protection middleware | [07.09](../tracks/node/07-security/09-csrf/README.md) | [07.09](../tracks/python/07-security/09-csrf/README.md) | [07.09](../tracks/go/07-security/09-csrf/README.md) |
+| Safe file uploads | [07.10](../tracks/node/07-security/10-safe-uploads/README.md) | [07.10](../tracks/python/07-security/10-safe-uploads/README.md) | [07.10](../tracks/go/07-security/10-safe-uploads/README.md) |
 | **[08 Testing](testing/README.md)** | | | |
 | Tests that catch bugs | [08.01](../tracks/node/08-testing/01-tests-that-catch-bugs/README.md) | [08.01](../tracks/python/08-testing/01-tests-that-catch-bugs/README.md) | [08.01](../tracks/go/08-testing/01-tests-that-catch-bugs/README.md) |
 | Dependency injection, fakes and compensation | [08.02](../tracks/node/08-testing/02-fakes-and-compensation/README.md) | [08.02](../tracks/python/08-testing/02-fakes-and-compensation/README.md) | [08.02](../tracks/go/08-testing/02-fakes-and-compensation/README.md) |
@@ -151,6 +160,18 @@ Lessons per language: Node.js 62, Python 62, Go 55. "not yet" marks a gap that a
 | Text chunking for retrieval | [13.02](../tracks/node/13-ai/02-text-chunking/README.md) | [13.02](../tracks/python/13-ai/02-text-chunking/README.md) | [13.02](../tracks/go/13-ai/02-text-chunking/README.md) |
 | Tool calls and the agent loop | [13.03](../tracks/node/13-ai/03-tool-call-loop/README.md) | [13.03](../tracks/python/13-ai/03-tool-call-loop/README.md) | [13.03](../tracks/go/13-ai/03-tool-call-loop/README.md) |
 | An evaluation harness | [13.04](../tracks/node/13-ai/04-eval-harness/README.md) | [13.04](../tracks/python/13-ai/04-eval-harness/README.md) | [13.04](../tracks/go/13-ai/04-eval-harness/README.md) |
+| **[14 Networking](networking/README.md)** | | | |
+| Length-prefixed framing over TCP | [14.01](../tracks/node/14-networking/01-length-prefixed-framing/README.md) | [14.01](../tracks/python/14-networking/01-length-prefixed-framing/README.md) | [14.01](../tracks/go/14-networking/01-length-prefixed-framing/README.md) |
+| DNS query encoder and response decoder | [14.02](../tracks/node/14-networking/02-dns-query/README.md) | [14.02](../tracks/python/14-networking/02-dns-query/README.md) | [14.02](../tracks/go/14-networking/02-dns-query/README.md) |
+| Connection pool | [14.03](../tracks/node/14-networking/03-connection-pool/README.md) | [14.03](../tracks/python/14-networking/03-connection-pool/README.md) | [14.03](../tracks/go/14-networking/03-connection-pool/README.md) |
+| Socket deadlines | [14.04](../tracks/node/14-networking/04-socket-deadlines/README.md) | [14.04](../tracks/python/14-networking/04-socket-deadlines/README.md) | [14.04](../tracks/go/14-networking/04-socket-deadlines/README.md) |
+| TCP proxy | [14.05](../tracks/node/14-networking/05-tcp-proxy/README.md) | [14.05](../tracks/python/14-networking/05-tcp-proxy/README.md) | [14.05](../tracks/go/14-networking/05-tcp-proxy/README.md) |
+| **[15 Text, encodings and regular expressions](text/README.md)** | | | |
+| A UTF-8 decoder and encoder | [15.01](../tracks/node/15-text/01-utf8-decoder/README.md) | [15.01](../tracks/python/15-text/01-utf8-decoder/README.md) | [15.01](../tracks/go/15-text/01-utf8-decoder/README.md) |
+| A regular expression cookbook | [15.02](../tracks/node/15-text/02-regex-cookbook/README.md) | [15.02](../tracks/python/15-text/02-regex-cookbook/README.md) | [15.02](../tracks/go/15-text/02-regex-cookbook/README.md) |
+| A Thompson NFA matcher | [15.03](../tracks/node/15-text/03-nfa-matcher/README.md) | [15.03](../tracks/python/15-text/03-nfa-matcher/README.md) | [15.03](../tracks/go/15-text/03-nfa-matcher/README.md) |
+| Regular expression safety | [15.04](../tracks/node/15-text/04-regex-safety/README.md) | [15.04](../tracks/python/15-text/04-regex-safety/README.md) | [15.04](../tracks/go/15-text/04-regex-safety/README.md) |
+| A tokenizer and parser for filter expressions | [15.05](../tracks/node/15-text/05-tokenizer/README.md) | [15.05](../tracks/python/15-text/05-tokenizer/README.md) | [15.05](../tracks/go/15-text/05-tokenizer/README.md) |
 <!-- /generated:coverage -->
 
 ## Contributing

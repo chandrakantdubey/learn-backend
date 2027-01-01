@@ -13,7 +13,7 @@ export function loadHandbook() {
       ? readdirSync(dir).filter((f) => /^\d\d-.+\.md$/.test(f)).sort().map((f) => {
         const src = `curriculum/${p.slug}/${f}`;
         const title = (readFileSync(join(root, src), 'utf8').match(/^#\s+(.+)$/m) || [, f])[1];
-        return { file: f, src, title };
+        return { file: f, src, title, number: Number(f.slice(0, 2)) };
       })
       : [];
     return { ...p, index: `curriculum/${p.slug}/README.md`, chapters };

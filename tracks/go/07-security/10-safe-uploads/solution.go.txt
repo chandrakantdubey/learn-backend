@@ -1,0 +1,294 @@
+package lesson
+
+import (
+	"archive/zip"
+	"bytes"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"unicode"
+)
+
+// Errors returned by this package. Use errors.Is to test for them.
+var (
+	ErrBadInput        = errors.New("bad input")
+	ErrUnsupportedType = errors.New("unsupported file type")
+	ErrTypeMismatch    = errors.New("declared type does not match content")
+	ErrTooLarge        = errors.New("upload too large")
+
+	ErrUnsafeEntry      = errors.New("unsafe archive entry name")
+	ErrSymlink          = errors.New("symlink in archive")
+	ErrDuplicateEntry   = errors.New("duplicate archive entry")
+	ErrCompressionRatio = errors.New("compression ratio too high")
+	ErrArchiveTooLarge  = errors.New("archive expands too far")
+	ErrTooManyEntries   = errors.New("too many archive entries")
+)
+
+// ZipLimits bounds an extraction. A zero field means the default:
+// MaxEntries 100, MaxTotalBytes 10 MiB, MaxRatio 100.
+type ZipLimits struct {
+	MaxEntries    int
+	MaxTotalBytes int64
+	MaxRatio      int
+}
+
+var types = map[string]struct{ ext, mime string }{
+	"png":  {"png", "image/png"},
+	"jpeg": {"jpg", "image/jpeg"},
+	"pdf":  {"pdf", "application/pdf"},
+	"zip":  {"zip", "application/zip"},
+}
+
+// StorageName is a random name whose extension comes from the detected type,
+// never from the client.
+func StorageName(kind string, random []byte) (string, error) {
+	t, ok := types[kind]
+	if !ok {
+		return "", fmt.Errorf("%w: unknown kind %q", ErrBadInput, kind)
+	}
+	if len(random) != 16 {
+		return "", fmt.Errorf("%w: random must be 16 bytes", ErrBadInput)
+	}
+	return hex.EncodeToString(random) + "." + t.ext, nil
+}
+
+func removed(r rune) bool {
+	return r <= 0x1f || (r >= 0x7f && r <= 0x9f) ||
+		(r >= 0x200b && r <= 0x200f) || (r >= 0x202a && r <= 0x202e) ||
+		(r >= 0x2066 && r <= 0x2069) || r == 0xfeff
+}
+
+func SanitizeDisplayName(name string) string {
+	if i := strings.LastIndexAny(name, `/\`); i >= 0 {
+		name = name[i+1:]
+	}
+	var b strings.Builder
+	inSpace := false
+	for _, r := range name {
+		switch {
+		case r == ' ' || r == '\t' || r == '\r' || r == '\n':
+			if !inSpace {
+				b.WriteRune(' ')
+			}
+			inSpace = true
+			continue
+		case removed(r):
+			// Dropped after whitespace was collapsed, so it separates two runs.
+			inSpace = false
+			continue
+		case strings.ContainsRune(`<>:"|?*`, r):
+			b.WriteRune('_')
+		default:
+			b.WriteRune(r)
+		}
+		inSpace = false
+	}
+	runes := []rune(strings.Trim(b.String(), " ."))
+	if len(runes) > 100 {
+		runes = runes[:100]
+	}
+	s := strings.Trim(string(runes), " .")
+	if s == "" {
+		return "upload"
+	}
+	return s
+}
+
+func DetectType(data []byte) string {
+	switch {
+	case bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")):
+		return "png"
+	case bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff}):
+		return "jpeg"
+	case bytes.HasPrefix(data, []byte("%PDF-")):
+		return "pdf"
+	case bytes.HasPrefix(data, []byte("PK\x03\x04")), bytes.HasPrefix(data, []byte("PK\x05\x06")):
+		return "zip"
+	}
+	return ""
+}
+
+func ValidateUpload(declaredType string, data []byte) (string, error) {
+	kind := DetectType(data)
+	if kind == "" {
+		return "", ErrUnsupportedType
+	}
+	declared, _, _ := strings.Cut(declaredType, ";")
+	declared = strings.ToLower(strings.TrimSpace(declared))
+	if declared == "application/x-zip-compressed" {
+		declared = "application/zip"
+	}
+	if declared != types[kind].mime {
+		return "", fmt.Errorf("%w: declared %q, content is %s", ErrTypeMismatch, declared, types[kind].mime)
+	}
+	return kind, nil
+}
+
+// ReadLimited never reads more than maxBytes+1 bytes from r.
+func ReadLimited(r io.Reader, maxBytes int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > maxBytes {
+		return nil, ErrTooLarge
+	}
+	return data, nil
+}
+
+// SafeEntryName returns the normalized relative name. A trailing "/" is kept.
+func SafeEntryName(name string) (string, error) {
+	bad := func(why string) (string, error) {
+		return "", fmt.Errorf("%w: %q: %s", ErrUnsafeEntry, name, why)
+	}
+	if name == "" {
+		return bad("empty")
+	}
+	if strings.ContainsRune(name, 0) {
+		return bad("NUL byte")
+	}
+	unified := strings.ReplaceAll(name, `\`, "/")
+	if strings.HasPrefix(unified, "/") {
+		return bad("absolute path")
+	}
+	if len(unified) >= 2 && unified[1] == ':' && unicode.IsLetter(rune(unified[0])) && unified[0] < 0x80 {
+		return bad("drive letter")
+	}
+	var parts []string
+	for _, part := range strings.Split(unified, "/") {
+		switch part {
+		case "", ".":
+		case "..":
+			if len(parts) == 0 {
+				return bad("escapes the destination")
+			}
+			parts = parts[:len(parts)-1]
+		default:
+			parts = append(parts, part)
+		}
+	}
+	if len(parts) == 0 {
+		return bad("no file name")
+	}
+	out := strings.Join(parts, "/")
+	if strings.HasSuffix(unified, "/") {
+		out += "/"
+	}
+	return out, nil
+}
+
+type plannedEntry struct {
+	file  *zip.File
+	key   string
+	isDir bool
+	data  []byte
+}
+
+func ExtractZip(zipData []byte, destDir string, limits ZipLimits) ([]string, error) {
+	if limits.MaxEntries == 0 {
+		limits.MaxEntries = 100
+	}
+	if limits.MaxTotalBytes == 0 {
+		limits.MaxTotalBytes = 10 << 20
+	}
+	if limits.MaxRatio == 0 {
+		limits.MaxRatio = 100
+	}
+	zr, err := zip.NewReader(bytes.NewReader(zipData), int64(len(zipData)))
+	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
+		return nil, err
+	}
+	if len(zr.File) > limits.MaxEntries {
+		return nil, fmt.Errorf("%w: more than %d", ErrTooManyEntries, limits.MaxEntries)
+	}
+
+	// Validate every header before reading or writing anything.
+	var plan []*plannedEntry
+	seen := map[string]bool{}
+	var total uint64
+	for _, f := range zr.File {
+		name, err := SafeEntryName(f.Name)
+		if err != nil {
+			return nil, err
+		}
+		if f.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("%w: %q", ErrSymlink, f.Name)
+		}
+		key := strings.TrimSuffix(name, "/")
+		if seen[key] {
+			return nil, fmt.Errorf("%w: %q", ErrDuplicateEntry, key)
+		}
+		seen[key] = true
+		if f.UncompressedSize64 > 0 &&
+			(f.CompressedSize64 == 0 || f.UncompressedSize64 > uint64(limits.MaxRatio)*f.CompressedSize64) {
+			return nil, fmt.Errorf("%w: %q", ErrCompressionRatio, key)
+		}
+		total += f.UncompressedSize64
+		if total > uint64(limits.MaxTotalBytes) {
+			return nil, fmt.Errorf("%w: more than %d bytes", ErrArchiveTooLarge, limits.MaxTotalBytes)
+		}
+		plan = append(plan, &plannedEntry{file: f, key: key, isDir: strings.HasSuffix(name, "/")})
+	}
+
+	// Inflate into memory (bounded by MaxTotalBytes) before writing anything.
+	for _, p := range plan {
+		if p.isDir {
+			continue
+		}
+		rc, err := p.file.Open()
+		if err != nil {
+			return nil, err
+		}
+		want := int64(p.file.UncompressedSize64)
+		p.data, err = io.ReadAll(io.LimitReader(rc, want+1))
+		rc.Close()
+		if err != nil {
+			return nil, err
+		}
+		if int64(len(p.data)) != want {
+			return nil, fmt.Errorf("%w: %q does not match its declared size", ErrArchiveTooLarge, p.key)
+		}
+	}
+
+	root, err := filepath.Abs(destDir)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		return nil, err
+	}
+	var written []string
+	for _, p := range plan {
+		target := filepath.Join(root, filepath.FromSlash(p.key))
+		if !strings.HasPrefix(target, root+string(filepath.Separator)) {
+			return nil, fmt.Errorf("%w: %q escapes the destination", ErrUnsafeEntry, p.key)
+		}
+		if p.isDir {
+			if err := os.MkdirAll(target, 0o755); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return nil, err
+		}
+		f, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if err != nil {
+			return nil, err
+		}
+		_, werr := f.Write(p.data)
+		cerr := f.Close()
+		if werr != nil {
+			return nil, werr
+		}
+		if cerr != nil {
+			return nil, cerr
+		}
+		written = append(written, p.key)
+	}
+	return written, nil
+}

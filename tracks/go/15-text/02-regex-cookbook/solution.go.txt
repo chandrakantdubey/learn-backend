@@ -1,0 +1,143 @@
+package lesson
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// Every pattern is compiled once, named, and anchored. RE2 (Go's engine) runs
+// in time linear in the input, but the patterns are written so that they would
+// also be safe in a backtracking engine.
+
+const quoted = `"((?:[^"\\]|\\.)*)"`
+
+var accessLogRE = regexp.MustCompile(
+	`^(\S+) (\S+) (\S+) \[([0-9]{2}/[A-Za-z]{3}/[0-9]{4}:[0-9]{2}:[0-9]{2}:[0-9]{2} [+-][0-9]{4})\] ` +
+		`"([A-Z]+) ([^\s"]+) (HTTP/[0-9]+(?:\.[0-9]+)?)" ([0-9]{3}) ([0-9]+|-)` +
+		`(?: ` + quoted + ` ` + quoted + `)?$`)
+
+const ident = `(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)`
+
+var semverRE = regexp.MustCompile(
+	`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)` +
+		`(?:-(` + ident + `(?:\.` + ident + `)*))?` +
+		`(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$`)
+
+var isoRE = regexp.MustCompile(
+	`^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])` +
+		`(?:T(?:[01][0-9]|2[0-3]):[0-5][0-9](?::(?:[0-5][0-9]|60)(?:\.[0-9]+)?)?` +
+		`(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?)?$`)
+
+var uuidRE = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$`)
+
+var slugRE = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+
+var pairRE = regexp.MustCompile(`(?:^|\s)([A-Za-z_][A-Za-z0-9_.-]*)=(?:` + quoted + `|([^\s"]+))`)
+
+var unescapeRE = regexp.MustCompile(`\\(["\\])`)
+
+// A field ends at a comma or at the end of the text. Go skips an empty match
+// that touches the previous match, so the empty field after a final comma is
+// added by hand.
+var fieldRE = regexp.MustCompile(`((?:[^",]|"[^"]*"?)*)(,|$)`)
+
+type AccessLogEntry struct {
+	Host, Ident, User, Time, Method, Path, Protocol string
+	Status, Bytes                                   int
+	Referer, UserAgent                              string
+}
+
+type Semver struct {
+	Major, Minor, Patch int
+	Prerelease, Build   []string
+}
+
+type KeyValue struct {
+	Key, Value string
+}
+
+func dash(s string) string {
+	if s == "-" {
+		return ""
+	}
+	return s
+}
+
+func ParseAccessLog(line string) (AccessLogEntry, bool) {
+	m := accessLogRE.FindStringSubmatch(line)
+	if m == nil {
+		return AccessLogEntry{}, false
+	}
+	status, _ := strconv.Atoi(m[8])
+	size := -1
+	if m[9] != "-" {
+		n, err := strconv.Atoi(m[9])
+		if err != nil {
+			return AccessLogEntry{}, false
+		}
+		size = n
+	}
+	return AccessLogEntry{
+		Host: m[1], Ident: dash(m[2]), User: dash(m[3]), Time: m[4],
+		Method: m[5], Path: m[6], Protocol: m[7], Status: status, Bytes: size,
+		Referer: dash(m[10]), UserAgent: dash(m[11]),
+	}, true
+}
+
+func ParseSemver(text string) (Semver, bool) {
+	m := semverRE.FindStringSubmatch(text)
+	if m == nil {
+		return Semver{}, false
+	}
+	var nums [3]int
+	for i := range nums {
+		n, err := strconv.Atoi(m[i+1])
+		if err != nil {
+			return Semver{}, false
+		}
+		nums[i] = n
+	}
+	v := Semver{Major: nums[0], Minor: nums[1], Patch: nums[2]}
+	if m[4] != "" {
+		v.Prerelease = strings.Split(m[4], ".")
+	}
+	if m[5] != "" {
+		v.Build = strings.Split(m[5], ".")
+	}
+	return v, true
+}
+
+func IsISODateTime(text string) bool { return isoRE.MatchString(text) }
+
+func IsUUID(text string) bool { return uuidRE.MatchString(text) }
+
+func IsSlug(text string) bool { return len(text) <= 64 && slugRE.MatchString(text) }
+
+func ExtractKeyValues(text string) []KeyValue {
+	var pairs []KeyValue
+	for _, m := range pairRE.FindAllStringSubmatchIndex(text, -1) {
+		key := text[m[2]:m[3]]
+		var value string
+		if m[4] >= 0 { // quoted
+			value = unescapeRE.ReplaceAllString(text[m[4]:m[5]], "$1")
+		} else {
+			value = text[m[6]:m[7]]
+		}
+		pairs = append(pairs, KeyValue{key, value})
+	}
+	return pairs
+}
+
+func SplitOutsideQuotes(text string) []string {
+	var fields []string
+	trailingComma := false
+	for _, m := range fieldRE.FindAllStringSubmatch(text, -1) {
+		fields = append(fields, m[1])
+		trailingComma = m[2] == ","
+	}
+	if trailingComma {
+		fields = append(fields, "")
+	}
+	return fields
+}

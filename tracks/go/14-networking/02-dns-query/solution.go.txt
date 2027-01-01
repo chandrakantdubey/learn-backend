@@ -1,0 +1,295 @@
+package lesson
+
+import (
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net"
+	"strings"
+	"time"
+)
+
+const (
+	TypeA     uint16 = 1
+	TypeCNAME uint16 = 5
+	TypeAAAA  uint16 = 28
+)
+
+const maxName = 255
+
+var (
+	ErrTimeout   = errors.New("dns: timeout")
+	ErrMalformed = errors.New("dns: malformed message")
+)
+
+type Question struct {
+	Name string
+	Type uint16
+}
+
+type Record struct {
+	Name string
+	Type uint16
+	TTL  uint32
+	Data string
+}
+
+type Response struct {
+	ID        uint16
+	QR        bool
+	Opcode    int
+	AA        bool
+	TC        bool
+	RD        bool
+	RA        bool
+	RCode     int
+	Questions []Question
+	Answers   []Record
+}
+
+func EncodeName(name string) ([]byte, error) {
+	name = strings.TrimSuffix(name, ".")
+	var out []byte
+	if name != "" {
+		for _, label := range strings.Split(name, ".") {
+			if label == "" {
+				return nil, errors.New("dns: empty label")
+			}
+			if len(label) > 63 {
+				return nil, errors.New("dns: label longer than 63 bytes")
+			}
+			for i := 0; i < len(label); i++ {
+				if label[i] > 0x7f {
+					return nil, errors.New("dns: name must be ASCII")
+				}
+			}
+			out = append(out, byte(len(label)))
+			out = append(out, label...)
+		}
+	}
+	out = append(out, 0)
+	if len(out) > maxName {
+		return nil, errors.New("dns: name longer than 255 bytes")
+	}
+	return out, nil
+}
+
+func BuildQuery(id uint16, name string, qtype uint16, rd bool) ([]byte, error) {
+	if qtype != TypeA && qtype != TypeAAAA && qtype != TypeCNAME {
+		return nil, fmt.Errorf("dns: unsupported type %d", qtype)
+	}
+	encoded, err := EncodeName(name)
+	if err != nil {
+		return nil, err
+	}
+	msg := make([]byte, 12, 12+len(encoded)+4)
+	binary.BigEndian.PutUint16(msg[0:], id)
+	if rd {
+		binary.BigEndian.PutUint16(msg[2:], 0x0100)
+	}
+	binary.BigEndian.PutUint16(msg[4:], 1)
+	msg = append(msg, encoded...)
+	msg = binary.BigEndian.AppendUint16(msg, qtype)
+	msg = binary.BigEndian.AppendUint16(msg, 1)
+	return msg, nil
+}
+
+func malformed(why string) error { return fmt.Errorf("%w: %s", ErrMalformed, why) }
+
+// readName returns the name and the offset just after it as written at start.
+func readName(buf []byte, start int) (string, int, error) {
+	var labels []string
+	pos := start
+	after := -1
+	total := 1
+	for {
+		if pos >= len(buf) {
+			return "", 0, malformed("name runs past the end")
+		}
+		l := int(buf[pos])
+		switch {
+		case l&0xc0 == 0xc0:
+			if pos+1 >= len(buf) {
+				return "", 0, malformed("truncated pointer")
+			}
+			target := (l&0x3f)<<8 | int(buf[pos+1])
+			// Pointing strictly backwards guarantees the walk terminates.
+			if target >= pos {
+				return "", 0, malformed("pointer does not point backwards")
+			}
+			if after < 0 {
+				after = pos + 2
+			}
+			pos = target
+		case l&0xc0 != 0:
+			return "", 0, malformed("reserved label type")
+		case l == 0:
+			if after < 0 {
+				after = pos + 1
+			}
+			return strings.Join(labels, "."), after, nil
+		default:
+			if pos+1+l > len(buf) {
+				return "", 0, malformed("label runs past the end")
+			}
+			total += l + 1
+			if total > maxName {
+				return "", 0, malformed("name too long")
+			}
+			labels = append(labels, string(buf[pos+1:pos+1+l]))
+			pos += 1 + l
+		}
+	}
+}
+
+func DecodeResponse(buf []byte) (*Response, error) {
+	if len(buf) < 12 {
+		return nil, malformed("truncated header")
+	}
+	flags := binary.BigEndian.Uint16(buf[2:])
+	qd := int(binary.BigEndian.Uint16(buf[4:]))
+	an := int(binary.BigEndian.Uint16(buf[6:]))
+	res := &Response{
+		ID:     binary.BigEndian.Uint16(buf),
+		QR:     flags&0x8000 != 0,
+		Opcode: int(flags>>11) & 0xf,
+		AA:     flags&0x0400 != 0,
+		TC:     flags&0x0200 != 0,
+		RD:     flags&0x0100 != 0,
+		RA:     flags&0x0080 != 0,
+		RCode:  int(flags & 0xf),
+	}
+	pos := 12
+	for i := 0; i < qd; i++ {
+		name, next, err := readName(buf, pos)
+		if err != nil {
+			return nil, err
+		}
+		if next+4 > len(buf) {
+			return nil, malformed("truncated question")
+		}
+		res.Questions = append(res.Questions, Question{name, binary.BigEndian.Uint16(buf[next:])})
+		pos = next + 4
+	}
+	for i := 0; i < an; i++ {
+		name, next, err := readName(buf, pos)
+		if err != nil {
+			return nil, err
+		}
+		if next+10 > len(buf) {
+			return nil, malformed("truncated record")
+		}
+		code := binary.BigEndian.Uint16(buf[next:])
+		ttl := binary.BigEndian.Uint32(buf[next+4:])
+		rdlen := int(binary.BigEndian.Uint16(buf[next+8:]))
+		start := next + 10
+		if start+rdlen > len(buf) {
+			return nil, malformed("rdata runs past the end")
+		}
+		rdata := buf[start : start+rdlen]
+		var data string
+		switch code {
+		case TypeA:
+			if rdlen != 4 {
+				return nil, malformed("A record must have 4 bytes")
+			}
+			data = net.IP(rdata).String()
+		case TypeAAAA:
+			if rdlen != 16 {
+				return nil, malformed("AAAA record must have 16 bytes")
+			}
+			groups := make([]string, 8)
+			for g := range groups {
+				groups[g] = hex.EncodeToString(rdata[g*2 : g*2+2])
+			}
+			data = strings.Join(groups, ":")
+		case TypeCNAME:
+			target, end, err := readName(buf, start)
+			if err != nil {
+				return nil, err
+			}
+			if end > start+rdlen {
+				return nil, malformed("CNAME runs past its rdata")
+			}
+			data = target
+		default:
+			data = hex.EncodeToString(rdata)
+		}
+		res.Answers = append(res.Answers, Record{name, code, ttl, data})
+		pos = start + rdlen
+	}
+	return res, nil
+}
+
+func AddressesFor(resp *Response, name string, qtype uint16) []string {
+	norm := func(s string) string { return strings.ToLower(strings.TrimSuffix(s, ".")) }
+	current := norm(name)
+	seen := map[string]bool{}
+	for !seen[current] {
+		seen[current] = true
+		next := ""
+		for _, r := range resp.Answers {
+			if r.Type == TypeCNAME && norm(r.Name) == current {
+				next = norm(r.Data)
+				break
+			}
+		}
+		if next == "" {
+			break
+		}
+		current = next
+	}
+	var out []string
+	for _, r := range resp.Answers {
+		if r.Type == qtype && norm(r.Name) == current {
+			out = append(out, r.Data)
+		}
+	}
+	return out
+}
+
+// Resolve sends one query to addr ("127.0.0.1:53") and waits up to timeout for the matching reply.
+func Resolve(addr string, id uint16, name string, qtype uint16, timeout time.Duration) (*Response, error) {
+	query, err := BuildQuery(id, name, qtype, true)
+	if err != nil {
+		return nil, err
+	}
+	server, err := net.ResolveUDPAddr("udp", addr)
+	if err != nil {
+		return nil, err
+	}
+	conn, err := net.ListenUDP("udp", &net.UDPAddr{IP: server.IP})
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	if _, err := conn.WriteToUDP(query, server); err != nil {
+		return nil, err
+	}
+	if err := conn.SetReadDeadline(time.Now().Add(timeout)); err != nil {
+		return nil, err
+	}
+	buf := make([]byte, 4096)
+	for {
+		n, from, err := conn.ReadFromUDP(buf)
+		if err != nil {
+			var ne net.Error
+			if errors.As(err, &ne) && ne.Timeout() {
+				return nil, ErrTimeout
+			}
+			return nil, err
+		}
+		if !from.IP.Equal(server.IP) || from.Port != server.Port || n < 2 || binary.BigEndian.Uint16(buf) != id {
+			continue
+		}
+		res, err := DecodeResponse(buf[:n])
+		if err != nil {
+			return nil, err
+		}
+		if !res.QR {
+			continue
+		}
+		return res, nil
+	}
+}

@@ -1,0 +1,214 @@
+package lesson
+
+import (
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"strings"
+	"unicode"
+)
+
+var htmlReplacer = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
+
+func EscapeHTML(s string) string { return htmlReplacer.Replace(s) }
+
+// Everything except ASCII letters, digits and ",._-" becomes a numeric entity.
+// Non-ASCII characters are kept.
+func EscapeAttr(s string) string {
+	var b strings.Builder
+	for _, c := range s {
+		switch {
+		case c >= 0x80, c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9',
+			c == ',', c == '.', c == '_', c == '-':
+			b.WriteRune(c)
+		default:
+			fmt.Fprintf(&b, "&#x%X;", c)
+		}
+	}
+	return b.String()
+}
+
+func EscapeJSString(s string) string {
+	var b strings.Builder
+	for _, c := range s {
+		switch {
+		case c == '\\':
+			b.WriteString(`\\`)
+		case strings.ContainsRune("'\"`<>&$", c), c < 0x20, c == 0x7f, c == 0x2028, c == 0x2029:
+			fmt.Fprintf(&b, `\u%04X`, c)
+		default:
+			b.WriteRune(c)
+		}
+	}
+	return b.String()
+}
+
+func isControl(c rune) bool { return c < 0x20 || c == 0x7f }
+
+func SafeURL(url string) (string, bool) {
+	// Browsers ignore tab, CR and LF anywhere in a URL and trim leading/trailing controls and spaces.
+	s := strings.Map(func(c rune) rune {
+		if c == '\t' || c == '\n' || c == '\r' {
+			return -1
+		}
+		return c
+	}, url)
+	s = strings.TrimFunc(s, func(c rune) bool { return c <= 0x20 })
+	if s == "" || strings.IndexFunc(s, isControl) >= 0 {
+		return "", false
+	}
+	prefix := s
+	if end := strings.IndexAny(s, "/?#"); end >= 0 {
+		prefix = s[:end]
+	}
+	if strings.Contains(prefix, "&") { // possible character reference in the scheme
+		return "", false
+	}
+	colon := strings.Index(prefix, ":")
+	if colon < 0 {
+		return s, true // relative reference
+	}
+	switch strings.ToLower(prefix[:colon]) {
+	case "http", "https", "mailto":
+		return s, true
+	}
+	return "", false
+}
+
+var pathRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$`)
+
+func escapeURL(v string) string {
+	if u, ok := SafeURL(v); ok {
+		return EscapeAttr(u)
+	}
+	return EscapeAttr("#")
+}
+
+func lookup(data map[string]any, path string) string {
+	var value any = data
+	for _, key := range strings.Split(path, ".") {
+		m, ok := value.(map[string]any)
+		if !ok {
+			return ""
+		}
+		if value, ok = m[key]; !ok {
+			return ""
+		}
+	}
+	switch v := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return v
+	default:
+		return fmt.Sprint(v)
+	}
+}
+
+func RenderTemplate(tmpl string, data map[string]any) (string, error) {
+	var out strings.Builder
+	for {
+		open := strings.Index(tmpl, "{{")
+		if open < 0 {
+			out.WriteString(tmpl)
+			return out.String(), nil
+		}
+		end := strings.Index(tmpl[open+2:], "}}")
+		if end < 0 {
+			return "", errors.New("unclosed {{")
+		}
+		out.WriteString(tmpl[:open])
+		tag := strings.TrimSpace(tmpl[open+2 : open+2+end])
+		tmpl = tmpl[open+2+end+2:]
+
+		context, path := "html", tag
+		if colon := strings.Index(tag, ":"); colon >= 0 {
+			context = strings.TrimSpace(tag[:colon])
+			path = strings.TrimSpace(tag[colon+1:])
+		}
+		var escape func(string) string
+		switch context {
+		case "html":
+			escape = EscapeHTML
+		case "attr":
+			escape = EscapeAttr
+		case "js":
+			escape = EscapeJSString
+		case "url":
+			escape = escapeURL
+		default:
+			return "", fmt.Errorf("unknown context: %s", context)
+		}
+		if !pathRe.MatchString(path) {
+			return "", fmt.Errorf("invalid path: %s", path)
+		}
+		out.WriteString(escape(lookup(data, path)))
+	}
+}
+
+func GenerateNonce(r io.Reader) (string, error) {
+	if r == nil {
+		r = rand.Reader
+	}
+	buf := make([]byte, 16)
+	if _, err := io.ReadFull(r, buf); err != nil {
+		return "", fmt.Errorf("random source failed: %w", err)
+	}
+	return base64.StdEncoding.EncodeToString(buf), nil
+}
+
+type CSPOptions struct {
+	ImgSrc     []string
+	ConnectSrc []string
+	ReportURI  string // empty means no report-uri
+}
+
+var nonceRe = regexp.MustCompile(`^[A-Za-z0-9+/]{22,}={0,2}$`)
+
+func checkSources(name string, list []string) error {
+	for _, item := range list {
+		if item == "" || strings.IndexFunc(item, func(c rune) bool {
+			return unicode.IsSpace(c) || c == ';' || c == ',' || isControl(c)
+		}) >= 0 {
+			return fmt.Errorf("invalid %s source: %q", name, item)
+		}
+	}
+	return nil
+}
+
+func BuildCSP(nonce string, opts CSPOptions) (string, error) {
+	if !nonceRe.MatchString(nonce) {
+		return "", errors.New("invalid nonce")
+	}
+	if err := checkSources("img-src", opts.ImgSrc); err != nil {
+		return "", err
+	}
+	if err := checkSources("connect-src", opts.ConnectSrc); err != nil {
+		return "", err
+	}
+	if opts.ReportURI != "" {
+		if err := checkSources("report-uri", []string{opts.ReportURI}); err != nil {
+			return "", err
+		}
+	}
+	directives := []string{
+		"default-src 'self'",
+		"script-src 'nonce-" + nonce + "' 'strict-dynamic'",
+		"object-src 'none'",
+		"base-uri 'none'",
+		"frame-ancestors 'none'",
+	}
+	if len(opts.ImgSrc) > 0 {
+		directives = append(directives, strings.Join(append([]string{"img-src", "'self'"}, opts.ImgSrc...), " "))
+	}
+	if len(opts.ConnectSrc) > 0 {
+		directives = append(directives, strings.Join(append([]string{"connect-src", "'self'"}, opts.ConnectSrc...), " "))
+	}
+	if opts.ReportURI != "" {
+		directives = append(directives, "report-uri "+opts.ReportURI)
+	}
+	return strings.Join(directives, "; "), nil
+}

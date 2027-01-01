@@ -153,7 +153,7 @@ function navHtml(current) {
     if (!index) continue;
     const chapters = part.chapters.map((c) => pageBySrc.get(c.src)).filter(Boolean);
     const open = current.src === index.src || chapters.some((c) => c.src === current.src);
-    html += `<details${open ? ' open' : ''}><summary>${escapeHtml(part.title)}</summary><ul>${link(index, 'Overview')}${chapters.map((c, n) => link(c, `${n + 1}. ${c.title}`)).join('')}</ul></details>`;
+    html += `<details${open ? ' open' : ''}><summary>${escapeHtml(part.title)}</summary><ul>${link(index, 'Overview')}${chapters.map((c) => link(c, `${Number(c.src.split('/').pop().slice(0, 2))}. ${c.title}`)).join('')}</ul></details>`;
   }
 
   html += '<h4>Lessons</h4><ul>';
@@ -290,7 +290,9 @@ function chapterMeta(page) {
   const words = read(page.src).replace(/```[\s\S]*?```/g, ' ').split(/\s+/).length;
   const minutes = Math.max(1, Math.round(words / 220));
   const isIndex = page.src === page.part.index;
-  return `<p class="chapter-meta">${isIndex ? 'Handbook part' : `Part: <a href="${relFrom(page.out, pageBySrc.get(page.part.index).out)}">${escapeHtml(page.part.title)}</a>`} · ${minutes} min read</p>`;
+  const index = pageBySrc.get(page.part.index);
+  const partLabel = index ? `<a href="${relFrom(page.out, index.out)}">${escapeHtml(page.part.title)}</a>` : escapeHtml(page.part.title);
+  return `<p class="chapter-meta">${isIndex ? 'Handbook part' : `Part: ${partLabel}`} · ${minutes} min read</p>`;
 }
 
 function chapterNav(page) {

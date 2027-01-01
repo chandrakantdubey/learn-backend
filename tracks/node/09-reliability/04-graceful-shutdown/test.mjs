@@ -12,13 +12,16 @@ async function start(t, handler) {
   return { server, port: server.address().port, base: `http://127.0.0.1:${server.address().port}` };
 }
 
+// Resolves when the server has received a request, so a test never races the client's connect.
+const arrival = (server) => new Promise((resolve) => server.once('request', () => resolve()));
 const slow = (ms) => (req, res) => setTimeout(() => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('done'); }, ms);
 
 test('in-flight requests complete before shutdown resolves', async (t) => {
   const { server, base } = await start(t, slow(150));
   const shutdown = createShutdown(server, { timeoutMs: 5000 });
+  const arrived = arrival(server);
   const inflight = fetch(`${base}/`).then(async (r) => ({ status: r.status, body: await r.text() }));
-  await new Promise((r) => setTimeout(r, 30));
+  await arrived;
   const started = performance.now();
   const result = await shutdown.run();
   assert.deepEqual(await inflight, { status: 200, body: 'done' });
@@ -29,8 +32,9 @@ test('in-flight requests complete before shutdown resolves', async (t) => {
 test('new connections are refused once shutdown has begun', async (t) => {
   const { server, port, base } = await start(t, slow(100));
   const shutdown = createShutdown(server, { timeoutMs: 5000 });
+  const arrived = arrival(server);
   const inflight = fetch(`${base}/`).then((r) => r.text());
-  await new Promise((r) => setTimeout(r, 20));
+  await arrived;
   const p = shutdown.run();
   assert.equal(shutdown.isShuttingDown, true);
   await new Promise((r) => setTimeout(r, 10));
@@ -61,8 +65,9 @@ test('idle keep-alive connections do not delay shutdown', async (t) => {
 test('a stuck request is cut off at the deadline and reported as forced', async (t) => {
   const { server, base } = await start(t, () => { /* never responds */ });
   const shutdown = createShutdown(server, { timeoutMs: 100 });
+  const arrived = arrival(server);
   const stuck = fetch(`${base}/`).then(() => 'responded', () => 'aborted');
-  await new Promise((r) => setTimeout(r, 30));
+  await arrived;
   const started = performance.now();
   const result = await shutdown.run();
   assert.equal(result.forced, true);
@@ -74,8 +79,9 @@ test('onClose runs after the server has drained, and also when forced', async (t
   const order = [];
   const { server, base } = await start(t, (req, res) => setTimeout(() => { order.push('response'); res.end('x'); }, 50));
   const shutdown = createShutdown(server, { onClose: async () => { order.push('onClose'); } });
+  const arrived = arrival(server);
   const p = fetch(`${base}/`).then((r) => r.text());
-  await new Promise((r) => setTimeout(r, 10));
+  await arrived;
   await shutdown.run();
   await p;
   assert.deepEqual(order, ['response', 'onClose']);
@@ -83,8 +89,9 @@ test('onClose runs after the server has drained, and also when forced', async (t
   const forcedOrder = [];
   const second = await start(t, () => {});
   const sd = createShutdown(second.server, { timeoutMs: 50, onClose: async () => { forcedOrder.push('onClose'); } });
+  const secondArrived = arrival(second.server);
   fetch(`${second.base}/`).catch(() => {});
-  await new Promise((r) => setTimeout(r, 20));
+  await secondArrived;
   assert.equal((await sd.run()).forced, true);
   assert.deepEqual(forcedOrder, ['onClose']);
 });

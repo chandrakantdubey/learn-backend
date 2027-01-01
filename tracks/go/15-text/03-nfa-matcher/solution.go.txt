@@ -1,0 +1,288 @@
+package lesson
+
+import "fmt"
+
+type PatternError struct {
+	Msg string
+	Pos int
+}
+
+func (e *PatternError) Error() string {
+	return fmt.Sprintf("%s at position %d", e.Msg, e.Pos)
+}
+
+// AST node kinds.
+type kind int
+
+const (
+	kChar kind = iota
+	kAny
+	kBol
+	kEol
+	kCat
+	kAlt
+	kStar
+	kPlus
+	kQuest
+)
+
+type node struct {
+	kind  kind
+	ch    rune
+	items []*node // kCat, kAlt
+	sub   *node   // kStar, kPlus, kQuest
+}
+
+// parser is a recursive descent parser. Grammar:
+//
+//	alt    = concat ('|' concat)*
+//	concat = repeat*
+//	repeat = atom ('*' | '+' | '?')?
+//	atom   = '(' alt ')' | '.' | '^' | '$' | '\' any | literal
+type parser struct {
+	chars []rune
+	pos   int
+}
+
+func isQuant(r rune) bool { return r == '*' || r == '+' || r == '?' }
+
+func (p *parser) more() bool { return p.pos < len(p.chars) }
+
+func (p *parser) alt() (*node, error) {
+	first, err := p.concat()
+	if err != nil {
+		return nil, err
+	}
+	branches := []*node{first}
+	for p.more() && p.chars[p.pos] == '|' {
+		p.pos++
+		b, err := p.concat()
+		if err != nil {
+			return nil, err
+		}
+		branches = append(branches, b)
+	}
+	if len(branches) == 1 {
+		return first, nil
+	}
+	return &node{kind: kAlt, items: branches}, nil
+}
+
+func (p *parser) concat() (*node, error) {
+	cat := &node{kind: kCat}
+	for p.more() && p.chars[p.pos] != '|' && p.chars[p.pos] != ')' {
+		n, err := p.repeat()
+		if err != nil {
+			return nil, err
+		}
+		cat.items = append(cat.items, n)
+	}
+	return cat, nil
+}
+
+func (p *parser) repeat() (*node, error) {
+	n, err := p.atom()
+	if err != nil {
+		return nil, err
+	}
+	if p.more() && isQuant(p.chars[p.pos]) {
+		if n.kind == kBol || n.kind == kEol {
+			return nil, &PatternError{"cannot repeat an anchor", p.pos}
+		}
+		k := map[rune]kind{'*': kStar, '+': kPlus, '?': kQuest}[p.chars[p.pos]]
+		p.pos++
+		n = &node{kind: k, sub: n}
+		if p.more() && isQuant(p.chars[p.pos]) {
+			return nil, &PatternError{"repeated quantifier", p.pos}
+		}
+	}
+	return n, nil
+}
+
+func (p *parser) atom() (*node, error) {
+	c := p.chars[p.pos]
+	switch {
+	case isQuant(c):
+		return nil, &PatternError{"nothing to repeat", p.pos}
+	case c == '(':
+		p.pos++
+		inner, err := p.alt()
+		if err != nil {
+			return nil, err
+		}
+		if !p.more() {
+			return nil, &PatternError{"missing )", len(p.chars)}
+		}
+		p.pos++ // the ')'
+		return inner, nil
+	case c == '\\':
+		if p.pos+1 >= len(p.chars) {
+			return nil, &PatternError{"trailing backslash", p.pos}
+		}
+		ch := p.chars[p.pos+1]
+		p.pos += 2
+		return &node{kind: kChar, ch: ch}, nil
+	}
+	p.pos++
+	switch c {
+	case '.':
+		return &node{kind: kAny}, nil
+	case '^':
+		return &node{kind: kBol}, nil
+	case '$':
+		return &node{kind: kEol}, nil
+	}
+	return &node{kind: kChar, ch: c}, nil
+}
+
+// NFA states. Index 0 is the accepting state.
+type op int
+
+const (
+	opMatch op = iota
+	opChar
+	opAny
+	opBol
+	opEol
+	opSplit
+)
+
+type state struct {
+	op   op
+	ch   rune
+	out  int
+	out2 int
+}
+
+type builder struct {
+	states []state
+}
+
+func (b *builder) add(s state) int {
+	b.states = append(b.states, s)
+	return len(b.states) - 1
+}
+
+// build compiles n so that it continues with state next. Fragments are wired
+// together back to front. It returns the index of the fragment's first state.
+func (b *builder) build(n *node, next int) int {
+	switch n.kind {
+	case kChar:
+		return b.add(state{op: opChar, ch: n.ch, out: next})
+	case kAny:
+		return b.add(state{op: opAny, out: next})
+	case kBol:
+		return b.add(state{op: opBol, out: next})
+	case kEol:
+		return b.add(state{op: opEol, out: next})
+	case kCat:
+		for i := len(n.items) - 1; i >= 0; i-- {
+			next = b.build(n.items[i], next)
+		}
+		return next
+	case kAlt:
+		starts := make([]int, len(n.items))
+		for i, item := range n.items {
+			starts[i] = b.build(item, next)
+		}
+		s := starts[len(starts)-1]
+		for i := len(starts) - 2; i >= 0; i-- {
+			s = b.add(state{op: opSplit, out: starts[i], out2: s})
+		}
+		return s
+	case kStar:
+		split := b.add(state{op: opSplit, out2: next})
+		b.states[split].out = b.build(n.sub, split)
+		return split
+	case kPlus:
+		split := b.add(state{op: opSplit, out2: next})
+		start := b.build(n.sub, split)
+		b.states[split].out = start
+		return start
+	case kQuest:
+		body := b.build(n.sub, next)
+		return b.add(state{op: opSplit, out: body, out2: next})
+	}
+	panic("unknown node")
+}
+
+type Matcher struct {
+	states []state
+	start  int
+}
+
+func Compile(pattern string) (*Matcher, error) {
+	p := &parser{chars: []rune(pattern)}
+	ast, err := p.alt()
+	if err != nil {
+		return nil, err
+	}
+	if p.more() {
+		return nil, &PatternError{"unmatched )", p.pos}
+	}
+	b := &builder{states: []state{{op: opMatch}}}
+	start := b.build(ast, 0)
+	return &Matcher{states: b.states, start: start}, nil
+}
+
+// set is a sparse set of state indexes: O(1) add, membership and clear.
+type set struct {
+	dense []int
+	seen  []bool
+}
+
+func newSet(n int) *set { return &set{seen: make([]bool, n)} }
+
+func (s *set) clear() {
+	for _, i := range s.dense {
+		s.seen[i] = false
+	}
+	s.dense = s.dense[:0]
+}
+
+// follow adds index and everything reachable from it without consuming a character.
+func (m *Matcher) follow(s *set, index, pos, length int, stack []int) []int {
+	stack = append(stack[:0], index)
+	for len(stack) > 0 {
+		i := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if s.seen[i] {
+			continue
+		}
+		s.seen[i] = true
+		s.dense = append(s.dense, i)
+		st := m.states[i]
+		switch {
+		case st.op == opSplit:
+			stack = append(stack, st.out, st.out2)
+		case st.op == opBol && pos == 0, st.op == opEol && pos == length:
+			stack = append(stack, st.out)
+		}
+	}
+	return stack
+}
+
+func (m *Matcher) MatchString(text string) bool {
+	chars := []rune(text)
+	n := len(chars)
+	current, next := newSet(len(m.states)), newSet(len(m.states))
+	var stack []int
+	for pos := 0; ; pos++ {
+		stack = m.follow(current, m.start, pos, n, stack) // a match may begin anywhere
+		if current.seen[0] {
+			return true
+		}
+		if pos == n {
+			return false
+		}
+		c := chars[pos]
+		next.clear()
+		for _, i := range current.dense {
+			st := m.states[i]
+			if (st.op == opChar && st.ch == c) || (st.op == opAny && c != '\n') {
+				stack = m.follow(next, st.out, pos+1, n, stack)
+			}
+		}
+		current, next = next, current
+	}
+}

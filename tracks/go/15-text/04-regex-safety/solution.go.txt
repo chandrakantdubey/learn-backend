@@ -1,0 +1,527 @@
+package lesson
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"sort"
+	"strconv"
+	"unicode/utf8"
+)
+
+type PatternError struct {
+	Msg string
+	Pos int
+}
+
+func (e *PatternError) Error() string {
+	return fmt.Sprintf("%s at position %d", e.Msg, e.Pos)
+}
+
+type Finding struct {
+	Kind     string
+	Position int
+	Reason   string
+}
+
+// ---- character sets ----------------------------------------------------
+// A set holds code points from a finite universe: U+0000 to U+00FF plus every
+// rune in the pattern. Two sets overlap when they share a member.
+
+type runeSet map[rune]bool
+
+func (s runeSet) overlaps(o runeSet) bool {
+	for r := range s {
+		if o[r] {
+			return true
+		}
+	}
+	return false
+}
+
+func union(sets ...runeSet) runeSet {
+	out := runeSet{}
+	for _, s := range sets {
+		for r := range s {
+			out[r] = true
+		}
+	}
+	return out
+}
+
+func isDigit(c rune) bool { return c >= '0' && c <= '9' }
+func isWord(c rune) bool {
+	return isDigit(c) || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_'
+}
+func isSpace(c rune) bool { return c == ' ' || (c >= 9 && c <= 13) }
+func not(f func(rune) bool) func(rune) bool {
+	return func(c rune) bool { return !f(c) }
+}
+
+var classEscapes = map[rune]func(rune) bool{
+	'd': isDigit, 'D': not(isDigit),
+	'w': isWord, 'W': not(isWord),
+	's': isSpace, 'S': not(isSpace),
+}
+
+// ---- parser ------------------------------------------------------------
+
+type nodeKind int
+
+const (
+	kSet nodeKind = iota
+	kEmpty
+	kGroup  // alts are kSeq nodes
+	kSeq    // kids are the items
+	kRepeat // kids[0] is the body
+)
+
+type node struct {
+	kind      nodeKind
+	set       runeSet
+	kids      []*node
+	min       int
+	unbounded bool
+	position  int
+}
+
+type parser struct {
+	chars    []rune
+	i        int
+	universe []rune
+}
+
+type quantifier struct {
+	min       int
+	unbounded bool
+	length    int
+}
+
+func (p *parser) n() int { return len(p.chars) }
+
+func (p *parser) setOf(pred func(rune) bool) *node {
+	s := runeSet{}
+	for _, r := range p.universe {
+		if pred(r) {
+			s[r] = true
+		}
+	}
+	return &node{kind: kSet, set: s}
+}
+
+var quantRe = regexp.MustCompile(`^\{(\d+)(,(\d*))?\}`)
+
+func (p *parser) peekQuantifier() (*quantifier, error) {
+	switch p.chars[p.i] {
+	case '*':
+		return &quantifier{0, true, 1}, nil
+	case '+':
+		return &quantifier{1, true, 1}, nil
+	case '?':
+		return &quantifier{0, false, 1}, nil
+	case '{':
+		end := p.i + 24
+		if end > p.n() {
+			end = p.n()
+		}
+		m := quantRe.FindStringSubmatch(string(p.chars[p.i:end]))
+		if m == nil {
+			return nil, nil
+		}
+		low, _ := strconv.Atoi(m[1])
+		unbounded := m[2] != "" && m[3] == ""
+		if m[3] != "" {
+			if high, _ := strconv.Atoi(m[3]); high < low {
+				return nil, &PatternError{"invalid repeat count", p.i}
+			}
+		}
+		return &quantifier{low, unbounded, len(m[0])}, nil
+	}
+	return nil, nil
+}
+
+func (p *parser) parseAlt() (*node, error) {
+	seq, err := p.parseSeq()
+	if err != nil {
+		return nil, err
+	}
+	group := &node{kind: kGroup, kids: []*node{seq}}
+	for p.i < p.n() && p.chars[p.i] == '|' {
+		p.i++
+		seq, err := p.parseSeq()
+		if err != nil {
+			return nil, err
+		}
+		group.kids = append(group.kids, seq)
+	}
+	return group, nil
+}
+
+func (p *parser) parseSeq() (*node, error) {
+	seq := &node{kind: kSeq}
+	for p.i < p.n() && p.chars[p.i] != '|' && p.chars[p.i] != ')' {
+		if q, err := p.peekQuantifier(); err != nil {
+			return nil, err
+		} else if q != nil {
+			return nil, &PatternError{"nothing to repeat", p.i}
+		}
+		anchor := p.chars[p.i] == '^' || p.chars[p.i] == '$'
+		atom, err := p.parseAtom()
+		if err != nil {
+			return nil, err
+		}
+		var q *quantifier
+		if !anchor && p.i < p.n() {
+			if q, err = p.peekQuantifier(); err != nil {
+				return nil, err
+			}
+		}
+		if q != nil {
+			seq.kids = append(seq.kids, &node{kind: kRepeat, kids: []*node{atom}, min: q.min, unbounded: q.unbounded, position: p.i})
+			p.i += q.length
+		} else {
+			seq.kids = append(seq.kids, atom)
+		}
+	}
+	return seq, nil
+}
+
+func (p *parser) parseAtom() (*node, error) {
+	c := p.chars[p.i]
+	switch c {
+	case '(':
+		p.i++
+		if p.i < p.n() && p.chars[p.i] == '?' {
+			if p.i+1 >= p.n() || p.chars[p.i+1] != ':' {
+				return nil, &PatternError{"unsupported group", p.i}
+			}
+			p.i += 2
+		}
+		group, err := p.parseAlt()
+		if err != nil {
+			return nil, err
+		}
+		if p.i >= p.n() {
+			return nil, &PatternError{"missing )", p.n()}
+		}
+		p.i++
+		return group, nil
+	case '[':
+		return p.parseClass()
+	case '.':
+		p.i++
+		return p.setOf(func(r rune) bool { return r != '\n' }), nil
+	case '^', '$':
+		p.i++
+		return &node{kind: kEmpty}, nil
+	case '\\':
+		if p.i+1 >= p.n() {
+			return nil, &PatternError{"trailing backslash", p.i}
+		}
+		e := p.chars[p.i+1]
+		p.i += 2
+		if f, ok := classEscapes[e]; ok {
+			return p.setOf(f), nil
+		}
+		return p.setOf(func(r rune) bool { return r == e }), nil
+	}
+	p.i++
+	return p.setOf(func(r rune) bool { return r == c }), nil
+}
+
+// classItem reads one member of a class: pred for \d and friends, otherwise a rune.
+func (p *parser) classItem() (pred func(rune) bool, r rune, err error) {
+	c := p.chars[p.i]
+	if c == '\\' {
+		if p.i+1 >= p.n() {
+			return nil, 0, &PatternError{"trailing backslash", p.i}
+		}
+		e := p.chars[p.i+1]
+		p.i += 2
+		if f, ok := classEscapes[e]; ok {
+			return f, 0, nil
+		}
+		return nil, e, nil
+	}
+	p.i++
+	return nil, c, nil
+}
+
+func (p *parser) parseClass() (*node, error) {
+	start := p.i
+	p.i++
+	negate := p.i < p.n() && p.chars[p.i] == '^'
+	if negate {
+		p.i++
+	}
+	var preds []func(rune) bool
+	for {
+		if p.i >= p.n() {
+			return nil, &PatternError{"unterminated class", start}
+		}
+		if p.chars[p.i] == ']' {
+			p.i++
+			break
+		}
+		began := p.i
+		pred, lo, err := p.classItem()
+		if err != nil {
+			return nil, err
+		}
+		if pred != nil {
+			preds = append(preds, pred)
+			continue
+		}
+		if p.i+1 < p.n() && p.chars[p.i] == '-' && p.chars[p.i+1] != ']' {
+			p.i++
+			hiPred, hi, err := p.classItem()
+			if err != nil {
+				return nil, err
+			}
+			if hiPred != nil {
+				lo := lo
+				preds = append(preds, func(r rune) bool { return r == lo }, func(r rune) bool { return r == '-' }, hiPred)
+			} else {
+				if hi < lo {
+					return nil, &PatternError{"invalid range", began}
+				}
+				lo, hi := lo, hi
+				preds = append(preds, func(r rune) bool { return r >= lo && r <= hi })
+			}
+		} else {
+			lo := lo
+			preds = append(preds, func(r rune) bool { return r == lo })
+		}
+	}
+	inClass := func(r rune) bool {
+		for _, f := range preds {
+			if f(r) {
+				return true
+			}
+		}
+		return false
+	}
+	if negate {
+		return p.setOf(not(inClass)), nil
+	}
+	return p.setOf(inClass), nil
+}
+
+func parse(pattern string) (*node, error) {
+	p := &parser{chars: []rune(pattern)}
+	seen := map[rune]bool{}
+	for r := rune(0); r < 256; r++ {
+		seen[r] = true
+	}
+	for _, r := range p.chars {
+		seen[r] = true
+	}
+	for r := range seen {
+		p.universe = append(p.universe, r)
+	}
+	tree, err := p.parseAlt()
+	if err != nil {
+		return nil, err
+	}
+	if p.i < p.n() {
+		return nil, &PatternError{"unmatched )", p.i}
+	}
+	return tree, nil
+}
+
+// ---- analysis ----------------------------------------------------------
+
+func nullable(n *node) bool {
+	switch n.kind {
+	case kSet:
+		return false
+	case kEmpty:
+		return true
+	case kGroup:
+		for _, k := range n.kids {
+			if nullable(k) {
+				return true
+			}
+		}
+		return false
+	case kSeq:
+		for _, k := range n.kids {
+			if !nullable(k) {
+				return false
+			}
+		}
+		return true
+	}
+	return n.min == 0 || nullable(n.kids[0])
+}
+
+func first(n *node) runeSet {
+	switch n.kind {
+	case kSet:
+		return n.set
+	case kEmpty:
+		return runeSet{}
+	case kGroup:
+		sets := make([]runeSet, len(n.kids))
+		for i, k := range n.kids {
+			sets[i] = first(k)
+		}
+		return union(sets...)
+	case kSeq:
+		out := runeSet{}
+		for _, k := range n.kids {
+			out = union(out, first(k))
+			if !nullable(k) {
+				break
+			}
+		}
+		return out
+	}
+	return first(n.kids[0])
+}
+
+func last(n *node) runeSet {
+	switch n.kind {
+	case kSet:
+		return n.set
+	case kEmpty:
+		return runeSet{}
+	case kGroup:
+		sets := make([]runeSet, len(n.kids))
+		for i, k := range n.kids {
+			sets[i] = last(k)
+		}
+		return union(sets...)
+	case kSeq:
+		out := runeSet{}
+		for i := len(n.kids) - 1; i >= 0; i-- {
+			out = union(out, last(n.kids[i]))
+			if !nullable(n.kids[i]) {
+				break
+			}
+		}
+		return out
+	}
+	return last(n.kids[0])
+}
+
+func containsUnbounded(n *node) bool {
+	if n.kind == kRepeat && n.unbounded {
+		return true
+	}
+	for _, k := range n.kids {
+		if containsUnbounded(k) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasOverlappingAlternatives(n *node) bool {
+	if n.kind == kGroup && len(n.kids) > 1 {
+		firsts := make([]runeSet, len(n.kids))
+		for i, k := range n.kids {
+			firsts[i] = first(k)
+		}
+		for a := range firsts {
+			for b := a + 1; b < len(firsts); b++ {
+				if firsts[a].overlaps(firsts[b]) {
+					return true
+				}
+			}
+		}
+	}
+	for _, k := range n.kids {
+		if hasOverlappingAlternatives(k) {
+			return true
+		}
+	}
+	return false
+}
+
+func Analyze(pattern string) ([]Finding, error) {
+	tree, err := parse(pattern)
+	if err != nil {
+		return nil, err
+	}
+	findings := []Finding{}
+	var walk func(n *node)
+	walk = func(n *node) {
+		if n.kind == kRepeat && n.unbounded {
+			body := n.kids[0]
+			if containsUnbounded(body) && first(body).overlaps(last(body)) {
+				findings = append(findings, Finding{"nested-quantifier", n.position,
+					"an unbounded repeat wraps a body that contains another unbounded repeat, and the body can end with a character it can also start with, so one run of text can be split between the iterations in exponentially many ways"})
+			}
+			if hasOverlappingAlternatives(body) {
+				findings = append(findings, Finding{"overlapping-alternation", n.position,
+					"an unbounded repeat wraps an alternation whose branches can start with the same character, so a backtracking engine may try each branch for every repetition"})
+			}
+		}
+		if n.kind == kSeq {
+			for k := 1; k < len(n.kids); k++ {
+				a, b := n.kids[k-1], n.kids[k]
+				if a.kind == kRepeat && a.unbounded && b.kind == kRepeat && b.unbounded && last(a).overlaps(first(b)) {
+					findings = append(findings, Finding{"adjacent-overlap", b.position,
+						"two unbounded repeats follow each other and can match the same characters, so the text can be divided between them in many ways (polynomial time)"})
+				}
+			}
+		}
+		for _, k := range n.kids {
+			walk(k)
+		}
+	}
+	walk(tree)
+	sort.SliceStable(findings, func(i, j int) bool {
+		if findings[i].Position != findings[j].Position {
+			return findings[i].Position < findings[j].Position
+		}
+		return findings[i].Kind < findings[j].Kind
+	})
+	return findings, nil
+}
+
+// ---- validation --------------------------------------------------------
+
+type Result struct {
+	OK     bool
+	Reason string
+}
+
+func Validate(pattern, text string, maxLength int) (Result, error) {
+	if maxLength < 1 {
+		return Result{}, errors.New("maxLength must be a positive integer")
+	}
+	if utf8.RuneCountInString(text) > maxLength {
+		return Result{false, "too-long"}, nil
+	}
+	findings, err := Analyze(pattern)
+	if err != nil {
+		return Result{}, err
+	}
+	if len(findings) > 0 {
+		return Result{false, "unsafe-pattern"}, nil
+	}
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return Result{}, err
+	}
+	if re.MatchString(text) {
+		return Result{true, ""}, nil
+	}
+	return Result{false, "no-match"}, nil
+}
+
+// ---- rewrites ----------------------------------------------------------
+
+func Rewrites() map[string]string {
+	return map[string]string{
+		"nested-plus":  `^a+$`,
+		"alternation":  `^a+$`,
+		"words":        `^(?:\w+\s)*\w*$`,
+		"double-x":     `^x{2,}y$`,
+		"padded-words": `^\s*\w[\w\s]*$`,
+		"comma-lists":  `^(?:.*,)?$`,
+	}
+}
+

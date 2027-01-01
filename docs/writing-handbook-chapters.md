@@ -44,7 +44,7 @@ Use this order. Headings name the subject, never the template: write `## The thr
 
 10. `## References`: specifications first (RFCs, language documentation, vendor documentation), then books and articles. Only links you have checked.
 
-Length: usually 400 to 900 lines. Split a chapter that grows past about 1,000 lines and tell the maintainers.
+Length: usually 400 to 900 lines of prose, tables and diagrams, not counting the example copies between markers. Split a chapter whose prose grows past about 1,000 lines and tell the maintainers.
 
 ## Runnable examples
 

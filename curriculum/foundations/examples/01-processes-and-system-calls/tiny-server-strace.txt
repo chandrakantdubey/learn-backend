@@ -1,0 +1,20 @@
+$ strace -T -e trace=execve,socket,bind,listen,accept4,recvfrom,sendto,write,close,exit_group python3 tiny-server.py --serve
+# (another terminal: curl -s http://127.0.0.1:45279/). The 100 close(3) calls of interpreter start-up between execve and socket are cut.
+execve("/usr/bin/python3", ["python3", "tiny-server.py"], 0x7ffe03bcc940 /* 101 vars */) = 0 <0.000262>
+socket(AF_INET, SOCK_STREAM|SOCK_CLOEXEC, IPPROTO_IP) = 3 <0.000049>
+bind(3, {sa_family=AF_INET, sin_port=htons(0), sin_addr=inet_addr("127.0.0.1")}, 16) = 0 <0.000017>
+listen(3, 128)                          = 0 <0.000009>
+write(1, "listening on 127.0.0.1:45279\n", 29) = 29 <0.000036>
+accept4(3, {sa_family=AF_INET, sin_port=htons(48250), sin_addr=inet_addr("127.0.0.1")}, [16], SOCK_CLOEXEC) = 4 <1.600865>
+recvfrom(4, "GET / HTTP/1.1\r\nHost: 127.0.0.1:"..., 4096, 0, NULL, NULL) = 79 <0.000006>
+sendto(4, "HTTP/1.1 200 OK\r\nContent-Length:"..., 63, 0, NULL, 0) = 63 <0.000027>
+close(4)                                = 0 <0.000046>
+close(3)                                = 0 <0.000011>
+exit_group(0)                           = ?
++++ exited with 0 +++
+
+$ strace -f -c <command> 2>&1 | tail -1      # total number of system calls, Linux 7.3.10, strace 7.4
+/usr/bin/true    29 calls
+empty Go program 201 calls
+python3 -c 0     421 calls
+node -e 0        706 calls

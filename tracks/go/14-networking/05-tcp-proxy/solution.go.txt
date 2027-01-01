@@ -1,0 +1,155 @@
+package lesson
+
+import (
+	"io"
+	"net"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type Stats struct {
+	Active    int
+	Total     int
+	BytesUp   int64
+	BytesDown int64
+}
+
+type Proxy struct {
+	ln     net.Listener
+	target string
+
+	mu     sync.Mutex
+	conns  map[net.Conn]struct{}
+	closed bool
+	wg     sync.WaitGroup
+
+	active, total      atomic.Int64
+	bytesUp, bytesDown atomic.Int64
+}
+
+func StartProxy(listenAddr, targetAddr string) (*Proxy, error) {
+	ln, err := net.Listen("tcp", listenAddr)
+	if err != nil {
+		return nil, err
+	}
+	p := &Proxy{ln: ln, target: targetAddr, conns: map[net.Conn]struct{}{}}
+	p.wg.Add(1)
+	go p.acceptLoop()
+	return p, nil
+}
+
+func (p *Proxy) Addr() string { return p.ln.Addr().String() }
+
+func (p *Proxy) Stats() Stats {
+	return Stats{
+		Active:    int(p.active.Load()),
+		Total:     int(p.total.Load()),
+		BytesUp:   p.bytesUp.Load(),
+		BytesDown: p.bytesDown.Load(),
+	}
+}
+
+func (p *Proxy) Close() error {
+	p.mu.Lock()
+	already := p.closed
+	p.closed = true
+	for c := range p.conns {
+		c.Close()
+	}
+	p.mu.Unlock()
+	var err error
+	if !already {
+		err = p.ln.Close()
+	}
+	p.wg.Wait()
+	return err
+}
+
+func (p *Proxy) acceptLoop() {
+	defer p.wg.Done()
+	for {
+		c, err := p.ln.Accept()
+		if err != nil {
+			return
+		}
+		if !p.track(c) {
+			c.Close()
+			continue
+		}
+		p.wg.Add(1)
+		go p.handle(c.(*net.TCPConn))
+	}
+}
+
+// track registers a connection so that Close can reach it. It reports false
+// when the proxy is already closed.
+func (p *Proxy) track(c net.Conn) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed {
+		return false
+	}
+	p.conns[c] = struct{}{}
+	return true
+}
+
+func (p *Proxy) untrack(c net.Conn) {
+	p.mu.Lock()
+	delete(p.conns, c)
+	p.mu.Unlock()
+	c.Close()
+}
+
+func (p *Proxy) handle(client *net.TCPConn) {
+	defer p.wg.Done()
+	defer p.untrack(client)
+
+	d := net.Dialer{Timeout: 5 * time.Second}
+	c, err := d.Dial("tcp", p.target)
+	if err != nil {
+		return
+	}
+	upstream := c.(*net.TCPConn)
+	if !p.track(upstream) {
+		upstream.Close()
+		return
+	}
+	defer p.untrack(upstream)
+
+	p.active.Add(1)
+	p.total.Add(1)
+	defer p.active.Add(-1)
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() { defer wg.Done(); p.copy(upstream, client, &p.bytesUp) }()
+	go func() { defer wg.Done(); p.copy(client, upstream, &p.bytesDown) }()
+	wg.Wait()
+}
+
+// copy moves bytes from src to dst until EOF or error. io.Copy only reads
+// again after Write returned, so a slow dst slows src down: that is the
+// backpressure, and memory use stays at one buffer.
+func (p *Proxy) copy(dst, src *net.TCPConn, counter *atomic.Int64) {
+	_, err := io.Copy(&countingWriter{w: dst, n: counter}, src)
+	if err == nil {
+		// Clean EOF: forward it as a FIN and leave the other direction running.
+		dst.CloseWrite()
+		return
+	}
+	// Reset or other error: close both sides, which also unblocks the other copy.
+	dst.Close()
+	src.Close()
+}
+
+type countingWriter struct {
+	w io.Writer
+	n *atomic.Int64
+}
+
+func (c *countingWriter) Write(b []byte) (int, error) {
+	n, err := c.w.Write(b)
+	c.n.Add(int64(n))
+	return n, err
+}

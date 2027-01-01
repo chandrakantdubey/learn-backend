@@ -42,6 +42,9 @@ Every standard library has HMAC and SHA-256. Python has `hashlib.pbkdf2_hmac` an
 | Defending against untrusted input | [07.05](../../tracks/node/07-security/05-untrusted-input/README.md) | [07.05](../../tracks/python/07-security/05-untrusted-input/README.md) | [07.05](../../tracks/go/07-security/05-untrusted-input/README.md) |
 | CORS, CSRF and security headers | [07.06](../../tracks/node/07-security/06-cors-csrf-headers/README.md) | [07.06](../../tracks/python/07-security/06-cors-csrf-headers/README.md) | [07.06](../../tracks/go/07-security/06-cors-csrf-headers/README.md) |
 | Signed webhooks | [07.07](../../tracks/node/07-security/07-signed-webhooks/README.md) | [07.07](../../tracks/python/07-security/07-signed-webhooks/README.md) | [07.07](../../tracks/go/07-security/07-signed-webhooks/README.md) |
+| Output encoding and CSP | [07.08](../../tracks/node/07-security/08-output-encoding/README.md) | [07.08](../../tracks/python/07-security/08-output-encoding/README.md) | [07.08](../../tracks/go/07-security/08-output-encoding/README.md) |
+| CSRF protection middleware | [07.09](../../tracks/node/07-security/09-csrf/README.md) | [07.09](../../tracks/python/07-security/09-csrf/README.md) | [07.09](../../tracks/go/07-security/09-csrf/README.md) |
+| Safe file uploads | [07.10](../../tracks/node/07-security/10-safe-uploads/README.md) | [07.10](../../tracks/python/07-security/10-safe-uploads/README.md) | [07.10](../../tracks/go/07-security/10-safe-uploads/README.md) |
 <!-- /generated:lessons -->
 
 ## Go deeper

@@ -1,0 +1,29 @@
+$ strace -f -e trace=listen,io_uring_enter,epoll_ctl,epoll_pwait,accept4,read,write,close node server-and-client.mjs
+# Node.js 22.23 (libuv 1.51), main thread only, one request. fd 21 listens, 22 is the client socket, 23 the accepted socket, 15 the epoll instance.
+# The EPOLL_CTL_ADD calls do not appear as epoll_ctl: libuv submits them in batches through io_uring_enter.
+listen(21, 511)                 = 0
+io_uring_enter(16, 4, 4, IORING_ENTER_GETEVENTS, NULL, 0) = 4
+epoll_pwait(15, [{events=EPOLLIN, data=0x15}, {events=EPOLLOUT, data=0x16}], 1024, 0, NULL, 8) = 2
+accept4(21, NULL, NULL, SOCK_CLOEXEC|SOCK_NONBLOCK) = 23
+write(23, "pong\n", 5)          = 5
+write(22, "ping\n", 5)          = 5
+io_uring_enter(16, 2, 2, IORING_ENTER_GETEVENTS, NULL, 0) = 2
+io_uring_enter(16, 1, 1, IORING_ENTER_GETEVENTS, NULL, 0) = 1
+epoll_pwait(15, [{events=EPOLLIN, data=0x16}, {events=EPOLLIN, data=0x17}], 1024, 0, NULL, 8) = 2
+read(22, "pong\n", 65536)       = 5
+epoll_ctl(15, EPOLL_CTL_DEL, 22, 0x7ffdf08ad584) = 0
+close(22)                       = 0
+epoll_ctl(15, EPOLL_CTL_DEL, 21, 0x7ffdf08ad7e4) = 0
+close(21)                       = 0
+read(23, "ping\n", 65536)       = 5
+epoll_pwait(15, [{events=EPOLLIN|EPOLLHUP, data=0x17}], 1024, 0, NULL, 8) = 1
+read(23, "", 65536)             = 0
+epoll_ctl(15, EPOLL_CTL_DEL, 23, 0x7ffdf08b21a4) = 0
+close(23)                       = 0
+epoll_ctl(15, EPOLL_CTL_DEL, 2, 0x7ffdf08b21a4) = -1 ENOENT (No such file or directory)
+
+$ strace -f -c -e trace=epoll_ctl,epoll_wait,epoll_pwait,accept4 ...     # 300 echo connections
+                  Node.js   Python (selectors)     Go
+epoll_wait/pwait      308                   3   1181
+epoll_ctl             603                1501   1205
+accept4               300                 301    301

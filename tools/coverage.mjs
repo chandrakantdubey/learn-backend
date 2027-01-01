@@ -74,7 +74,7 @@ const topicTitle = (module, topic) => {
 {
   const file = 'curriculum/README.md';
   const blocks = handbook.map((part, n) => {
-    const chapters = part.chapters.map((c, i) => `${i + 1}. [${c.title}](${rel(file, c.src)})`).join('\n');
+    const chapters = part.chapters.map((c) => `- **${c.number}.** [${c.title}](${rel(file, c.src)})`).join('\n');
     const exists = existsSync(join(root, part.index));
     const head = `**Part ${n + 1}. ${exists ? `[${part.title}](${rel(file, part.index)})` : part.title}**`;
     return chapters ? `${head}\n\n${chapters}` : `${head}\n\nChapters in progress.`;
@@ -87,7 +87,7 @@ const topicTitle = (module, topic) => {
 for (const part of handbook) {
   const path = join(root, part.index);
   if (!existsSync(path) || !readFileSync(path, 'utf8').includes('<!-- generated:chapters -->')) continue;
-  const list = part.chapters.map((c, i) => `${i + 1}. [${c.title}](${rel(part.index, c.src)})`).join('\n');
+  const list = part.chapters.map((c) => `- **${c.number}.** [${c.title}](${rel(part.index, c.src)})`).join('\n');
   replaceSection(part.index, 'chapters', list || 'Chapters in progress.');
 }
 

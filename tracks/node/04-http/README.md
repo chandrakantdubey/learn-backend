@@ -14,4 +14,6 @@ The Node.js lessons for the shared [HTTP module](../../../curriculum/http/README
 | [04.05 Middleware composition](05-middleware-compose/README.md) | `npm run node -- check 04.05` |
 | [04.06 Build a mini web framework](06-mini-framework/README.md) | `npm run node -- check 04.06` |
 | [04.07 Content negotiation, ETags and Cache-Control](07-negotiation-and-caching/README.md) | `npm run node -- check 04.07` |
+| [04.08 Chunked encoding and message framing](08-chunked-encoding/README.md) | `npm run node -- check 04.08` |
+| [04.09 Set-Cookie and Cookie headers](09-cookies/README.md) | `npm run node -- check 04.09` |
 <!-- /generated:lessons -->

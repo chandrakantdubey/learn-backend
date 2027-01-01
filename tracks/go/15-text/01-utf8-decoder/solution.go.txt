@@ -1,0 +1,157 @@
+package lesson
+
+import (
+	"errors"
+	"fmt"
+)
+
+// ErrInvalidCodePoint is returned (wrapped) by Encode for values that are not
+// Unicode scalar values.
+var ErrInvalidCodePoint = errors.New("not a Unicode scalar value")
+
+// DecodeError reports an ill-formed sequence in fatal mode. Offset is the byte
+// offset, counted from the start of the stream, of the first byte of the
+// maximal subpart.
+type DecodeError struct{ Offset int }
+
+func (e *DecodeError) Error() string { return fmt.Sprintf("invalid UTF-8 at byte %d", e.Offset) }
+
+const replacement = 0xFFFD
+
+// Encode returns the UTF-8 bytes of codePoints.
+func Encode(codePoints []rune) ([]byte, error) {
+	var out []byte
+	for _, cp := range codePoints {
+		switch {
+		case cp < 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF):
+			return nil, fmt.Errorf("%w: %#x", ErrInvalidCodePoint, int64(cp))
+		case cp < 0x80:
+			out = append(out, byte(cp))
+		case cp < 0x800:
+			out = append(out, 0xC0|byte(cp>>6), 0x80|byte(cp&0x3F))
+		case cp < 0x10000:
+			out = append(out, 0xE0|byte(cp>>12), 0x80|byte(cp>>6&0x3F), 0x80|byte(cp&0x3F))
+		default:
+			out = append(out, 0xF0|byte(cp>>18), 0x80|byte(cp>>12&0x3F), 0x80|byte(cp>>6&0x3F), 0x80|byte(cp&0x3F))
+		}
+	}
+	return out, nil
+}
+
+// Decoder is an incremental UTF-8 decoder. It is the state machine from the
+// WHATWG Encoding Standard: the allowed range of the next continuation byte is
+// narrowed after E0, ED, F0 and F4, which rejects overlong forms, surrogates
+// and values above U+10FFFF.
+type Decoder struct {
+	fatal  bool
+	offset int // stream offset of the next byte
+	start  int // stream offset of the first byte of the sequence in progress
+	needed int
+	seen   int
+	cp     rune
+	lower  byte
+	upper  byte
+}
+
+// NewDecoder returns a decoder. In fatal mode it returns a *DecodeError
+// instead of emitting U+FFFD.
+func NewDecoder(fatal bool) *Decoder {
+	d := &Decoder{fatal: fatal}
+	d.reset()
+	return d
+}
+
+func (d *Decoder) reset() {
+	d.needed, d.seen, d.cp = 0, 0, 0
+	d.lower, d.upper = 0x80, 0xBF
+}
+
+// fail handles an ill-formed sequence that started at offset.
+func (d *Decoder) fail(out []rune, offset int) ([]rune, error) {
+	d.reset()
+	if d.fatal {
+		d.offset = 0
+		return out, &DecodeError{Offset: offset}
+	}
+	return append(out, replacement), nil
+}
+
+// Write returns the code points completed by chunk.
+func (d *Decoder) Write(chunk []byte) ([]rune, error) {
+	var out []rune
+	var err error
+	for i := 0; i < len(chunk); {
+		b := chunk[i]
+		switch {
+		case d.needed == 0:
+			d.start = d.offset
+			switch {
+			case b <= 0x7F:
+				out = append(out, rune(b))
+			case b >= 0xC2 && b <= 0xDF:
+				d.needed, d.cp = 1, rune(b&0x1F)
+			case b >= 0xE0 && b <= 0xEF:
+				if b == 0xE0 {
+					d.lower = 0xA0
+				}
+				if b == 0xED {
+					d.upper = 0x9F
+				}
+				d.needed, d.cp = 2, rune(b&0x0F)
+			case b >= 0xF0 && b <= 0xF4:
+				if b == 0xF0 {
+					d.lower = 0x90
+				}
+				if b == 0xF4 {
+					d.upper = 0x8F
+				}
+				d.needed, d.cp = 3, rune(b&0x07)
+			default:
+				if out, err = d.fail(out, d.start); err != nil {
+					return out, err
+				}
+			}
+		case b < d.lower || b > d.upper:
+			// End of the maximal subpart: replace it, then read b again.
+			if out, err = d.fail(out, d.start); err != nil {
+				return out, err
+			}
+			continue
+		default:
+			d.lower, d.upper = 0x80, 0xBF
+			d.cp = d.cp<<6 | rune(b&0x3F)
+			d.seen++
+			if d.seen == d.needed {
+				out = append(out, d.cp)
+				d.reset()
+			}
+		}
+		i++
+		d.offset++
+	}
+	return out, nil
+}
+
+// End flushes a truncated sequence.
+func (d *Decoder) End() ([]rune, error) {
+	var out []rune
+	var err error
+	pending, start := d.needed != 0, d.start
+	d.offset = 0
+	if pending {
+		out, err = d.fail(out, start)
+	}
+	d.reset()
+	return out, err
+}
+
+// Decode decodes all of data.
+func Decode(data []byte, fatal bool) ([]rune, error) {
+	d := NewDecoder(fatal)
+	out, err := d.Write(data)
+	if err != nil {
+		return out, err
+	}
+	tail, err := d.End()
+	return append(out, tail...), err
+}

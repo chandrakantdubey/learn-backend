@@ -1,0 +1,211 @@
+package lesson
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"sync"
+	"time"
+)
+
+// DefaultMaxFrameSize is used whenever a max argument is zero or negative.
+const DefaultMaxFrameSize = 1 << 20
+
+const headerSize = 4
+
+var (
+	ErrFrameTooLarge = errors.New("frame too large")
+	ErrTruncated     = errors.New("stream ended inside a frame")
+)
+
+func limit(max int) uint64 {
+	if max <= 0 {
+		max = DefaultMaxFrameSize
+	}
+	if uint64(max) > 0xFFFFFFFF {
+		return 0xFFFFFFFF
+	}
+	return uint64(max)
+}
+
+func EncodeFrame(payload []byte, max int) ([]byte, error) {
+	if uint64(len(payload)) > limit(max) {
+		return nil, fmt.Errorf("%w: %d bytes, limit %d", ErrFrameTooLarge, len(payload), limit(max))
+	}
+	out := make([]byte, headerSize+len(payload))
+	binary.BigEndian.PutUint32(out, uint32(len(payload)))
+	copy(out[headerSize:], payload)
+	return out, nil
+}
+
+type Decoder struct {
+	max uint64
+	buf []byte
+	err error
+}
+
+func NewDecoder(max int) *Decoder {
+	return &Decoder{max: limit(max)}
+}
+
+// Push adds bytes to the stream and returns every frame that is now complete.
+// On an oversized header it returns the frames completed before it together
+// with an error wrapping ErrFrameTooLarge; every later call returns that error.
+func (d *Decoder) Push(chunk []byte) ([][]byte, error) {
+	if d.err != nil {
+		return nil, d.err
+	}
+	d.buf = append(d.buf, chunk...)
+	var frames [][]byte
+	for len(d.buf) >= headerSize {
+		size := uint64(binary.BigEndian.Uint32(d.buf))
+		if size > d.max {
+			d.err = fmt.Errorf("%w: %d bytes, limit %d", ErrFrameTooLarge, size, d.max)
+			return frames, d.err
+		}
+		if uint64(len(d.buf)) < headerSize+size {
+			break
+		}
+		end := headerSize + int(size)
+		frame := make([]byte, size)
+		copy(frame, d.buf[headerSize:end])
+		frames = append(frames, frame)
+		d.buf = d.buf[end:]
+	}
+	return frames, nil
+}
+
+// Close reports ErrTruncated if the stream ended inside a frame.
+func (d *Decoder) Close() error {
+	if d.err != nil {
+		return d.err
+	}
+	if len(d.buf) > 0 {
+		return fmt.Errorf("%w: %d bytes buffered", ErrTruncated, len(d.buf))
+	}
+	return nil
+}
+
+func (d *Decoder) Pending() int { return len(d.buf) }
+
+type EchoServer struct {
+	ln    net.Listener
+	max   int
+	mu    sync.Mutex
+	conns map[net.Conn]struct{}
+	wg    sync.WaitGroup
+}
+
+func StartEchoServer(addr string, max int) (*EchoServer, error) {
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	s := &EchoServer{ln: ln, max: max, conns: map[net.Conn]struct{}{}}
+	s.wg.Add(1)
+	go s.acceptLoop()
+	return s, nil
+}
+
+func (s *EchoServer) Addr() string { return s.ln.Addr().String() }
+
+func (s *EchoServer) acceptLoop() {
+	defer s.wg.Done()
+	for {
+		conn, err := s.ln.Accept()
+		if err != nil {
+			return
+		}
+		s.mu.Lock()
+		s.conns[conn] = struct{}{}
+		s.mu.Unlock()
+		s.wg.Add(1)
+		go s.serve(conn)
+	}
+}
+
+func (s *EchoServer) serve(conn net.Conn) {
+	defer s.wg.Done()
+	defer func() {
+		s.mu.Lock()
+		delete(s.conns, conn)
+		s.mu.Unlock()
+		conn.Close()
+	}()
+	dec := NewDecoder(s.max)
+	buf := make([]byte, 4096)
+	for {
+		n, err := conn.Read(buf)
+		if n > 0 {
+			frames, derr := dec.Push(buf[:n])
+			for _, f := range frames {
+				out, _ := EncodeFrame(f, s.max)
+				if _, werr := conn.Write(out); werr != nil {
+					return
+				}
+			}
+			if derr != nil {
+				return
+			}
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+func (s *EchoServer) Close() error {
+	err := s.ln.Close()
+	s.mu.Lock()
+	for c := range s.conns {
+		c.Close()
+	}
+	s.mu.Unlock()
+	s.wg.Wait()
+	return err
+}
+
+func SendFrames(addr string, payloads [][]byte, max int, timeout time.Duration) ([][]byte, error) {
+	var wire []byte
+	for _, p := range payloads {
+		f, err := EncodeFrame(p, max)
+		if err != nil {
+			return nil, err
+		}
+		wire = append(wire, f...)
+	}
+	if len(payloads) == 0 {
+		return [][]byte{}, nil
+	}
+	conn, err := net.DialTimeout("tcp", addr, timeout)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	conn.SetDeadline(time.Now().Add(timeout))
+	if _, err := conn.Write(wire); err != nil {
+		return nil, err
+	}
+	dec := NewDecoder(max)
+	replies := [][]byte{}
+	buf := make([]byte, 4096)
+	for len(replies) < len(payloads) {
+		n, err := conn.Read(buf)
+		frames, derr := dec.Push(buf[:n])
+		replies = append(replies, frames...)
+		if derr != nil {
+			return nil, derr
+		}
+		if err != nil {
+			if errors.Is(err, io.EOF) && len(replies) < len(payloads) {
+				return nil, fmt.Errorf("connection closed after %d of %d replies: %w", len(replies), len(payloads), io.ErrUnexpectedEOF)
+			}
+			if len(replies) < len(payloads) {
+				return nil, err
+			}
+		}
+	}
+	return replies, nil
+}

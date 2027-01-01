@@ -1,0 +1,293 @@
+package lesson
+
+import (
+	"strconv"
+	"strings"
+)
+
+// FramingError reports a message framing violation. Code is one of the
+// strings listed in the README.
+type FramingError struct {
+	Code    string
+	Message string
+}
+
+func (e *FramingError) Error() string {
+	if e.Message != "" {
+		return e.Code + ": " + e.Message
+	}
+	return e.Code
+}
+
+// Options limits what a decoder accepts. A zero field selects the default.
+type Options struct {
+	MaxBodySize     int // default 1048576
+	MaxLineLength   int // default 1024
+	MaxTrailerBytes int // default 8192
+}
+
+const (
+	maxHexDigits = 15
+	maxSafeInt   = 1<<53 - 1
+)
+
+type state int
+
+const (
+	stateSize state = iota
+	stateData
+	stateDataEnd
+	stateTrailer
+	stateLength
+	stateDone
+)
+
+type BodyDecoder struct {
+	opts       Options
+	state      state
+	remaining  int  // data bytes left in the current chunk or Content-Length body
+	total      int  // decoded chunked bytes so far
+	line       []byte
+	crlfSeen   int
+	trailerLen int
+	trailers   [][2]string
+	err        error
+}
+
+func isTokenByte(c byte) bool {
+	switch {
+	case c >= '0' && c <= '9', c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z':
+		return true
+	}
+	return strings.IndexByte("!#$%&'*+-.^_`|~", c) >= 0
+}
+
+func isToken(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if !isTokenByte(s[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func isHex(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
+}
+
+func fail(code string) error { return &FramingError{Code: code} }
+
+func NewBodyDecoder(headers [][2]string, opts Options) (*BodyDecoder, error) {
+	if opts.MaxBodySize == 0 {
+		opts.MaxBodySize = 1048576
+	}
+	if opts.MaxLineLength == 0 {
+		opts.MaxLineLength = 1024
+	}
+	if opts.MaxTrailerBytes == 0 {
+		opts.MaxTrailerBytes = 8192
+	}
+	d := &BodyDecoder{opts: opts, state: stateDone}
+
+	var te, cl []string
+	for _, h := range headers {
+		switch strings.ToLower(h[0]) {
+		case "transfer-encoding":
+			te = append(te, h[1])
+		case "content-length":
+			cl = append(cl, h[1])
+		}
+	}
+
+	if len(te) > 0 && len(cl) > 0 {
+		return nil, &FramingError{Code: "conflicting_framing", Message: "both Transfer-Encoding and Content-Length"}
+	}
+
+	if len(te) > 0 {
+		codings := strings.Split(strings.Join(te, ","), ",")
+		if len(codings) != 1 || strings.ToLower(strings.TrimSpace(codings[0])) != "chunked" {
+			return nil, fail("unsupported_transfer_encoding")
+		}
+		d.state = stateSize
+		return d, nil
+	}
+
+	if len(cl) > 0 {
+		values := strings.Split(strings.Join(cl, ","), ",")
+		for i, v := range values {
+			v = strings.Trim(v, " \t")
+			values[i] = v
+			if v == "" {
+				return nil, fail("invalid_content_length")
+			}
+			for j := 0; j < len(v); j++ {
+				if v[j] < '0' || v[j] > '9' {
+					return nil, fail("invalid_content_length")
+				}
+			}
+			if n, err := strconv.ParseUint(v, 10, 64); err != nil || n > maxSafeInt {
+				return nil, fail("invalid_content_length")
+			}
+		}
+		for _, v := range values[1:] {
+			if v != values[0] {
+				return nil, fail("conflicting_content_length")
+			}
+		}
+		n, _ := strconv.ParseUint(values[0], 10, 64)
+		if n > uint64(opts.MaxBodySize) {
+			return nil, fail("body_too_large")
+		}
+		if n > 0 {
+			d.state = stateLength
+			d.remaining = int(n)
+		}
+	}
+	return d, nil
+}
+
+func (d *BodyDecoder) Done() bool { return d.state == stateDone }
+
+func (d *BodyDecoder) Trailers() [][2]string {
+	return append([][2]string(nil), d.trailers...)
+}
+
+func (d *BodyDecoder) End() error {
+	if d.state != stateDone {
+		return fail("incomplete_body")
+	}
+	return nil
+}
+
+func (d *BodyDecoder) Write(p []byte) (data []byte, done bool, rest []byte, err error) {
+	if d.err != nil {
+		return nil, false, nil, d.err
+	}
+	data, rest, err = d.consume(p)
+	if err != nil {
+		d.err = err
+		return nil, false, nil, err
+	}
+	return data, d.state == stateDone, rest, nil
+}
+
+func (d *BodyDecoder) consume(p []byte) (data, rest []byte, err error) {
+	i := 0
+	for i < len(p) && d.state != stateDone {
+		switch d.state {
+		case stateLength, stateData:
+			n := min(d.remaining, len(p)-i)
+			data = append(data, p[i:i+n]...)
+			i += n
+			d.remaining -= n
+			if d.remaining == 0 {
+				if d.state == stateLength {
+					d.state = stateDone
+				} else {
+					d.state = stateDataEnd
+				}
+			}
+		case stateDataEnd:
+			expected := byte('\r')
+			if d.crlfSeen == 1 {
+				expected = '\n'
+			}
+			if p[i] != expected {
+				return nil, nil, fail("missing_chunk_crlf")
+			}
+			i++
+			d.crlfSeen++
+			if d.crlfSeen == 2 {
+				d.crlfSeen = 0
+				d.state = stateSize
+			}
+		default: // stateSize or stateTrailer: accumulate one line
+			b := p[i]
+			i++
+			if d.state == stateTrailer {
+				d.trailerLen++
+				if d.trailerLen > d.opts.MaxTrailerBytes {
+					return nil, nil, fail("trailers_too_large")
+				}
+			}
+			if b == '\n' {
+				if err := d.finishLine(); err != nil {
+					return nil, nil, err
+				}
+				continue
+			}
+			d.line = append(d.line, b)
+			if len(d.line) > d.opts.MaxLineLength {
+				return nil, nil, fail("line_too_long")
+			}
+		}
+	}
+	return data, p[i:], nil
+}
+
+// finishLine handles a complete line (its LF has just arrived).
+func (d *BodyDecoder) finishLine() error {
+	line := d.line
+	d.line = nil
+	code := "invalid_chunk_size"
+	if d.state == stateTrailer {
+		code = "invalid_trailer"
+	}
+	if len(line) == 0 || line[len(line)-1] != '\r' {
+		return fail(code)
+	}
+	text := string(line[:len(line)-1])
+	if strings.ContainsAny(text, "\r\n") {
+		return fail(code)
+	}
+	if d.state == stateSize {
+		return d.chunkSize(text)
+	}
+	return d.trailerLine(text)
+}
+
+func (d *BodyDecoder) chunkSize(text string) error {
+	n := 0
+	for n < len(text) && isHex(text[n]) {
+		n++
+	}
+	if n == 0 || n > maxHexDigits {
+		return fail("invalid_chunk_size")
+	}
+	// After the digits: nothing, or optional spaces and tabs, ';' and anything.
+	if extra := strings.TrimLeft(text[n:], " \t"); text[n:] != "" && (extra == "" || extra[0] != ';') {
+		return fail("invalid_chunk_size")
+	}
+	size, _ := strconv.ParseUint(text[:n], 16, 64)
+	if d.total+int(size) > d.opts.MaxBodySize {
+		return fail("body_too_large")
+	}
+	d.total += int(size)
+	if size == 0 {
+		d.state = stateTrailer
+	} else {
+		d.remaining = int(size)
+		d.state = stateData
+	}
+	return nil
+}
+
+func (d *BodyDecoder) trailerLine(text string) error {
+	if text == "" {
+		d.state = stateDone
+		return nil
+	}
+	name, value, ok := strings.Cut(text, ":")
+	if !ok || !isToken(name) {
+		return fail("invalid_trailer")
+	}
+	name = strings.ToLower(name)
+	if name == "content-length" || name == "transfer-encoding" {
+		return fail("invalid_trailer")
+	}
+	d.trailers = append(d.trailers, [2]string{name, strings.Trim(value, " \t")})
+	return nil
+}

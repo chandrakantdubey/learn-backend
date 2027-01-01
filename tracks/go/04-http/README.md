@@ -14,4 +14,6 @@ The Go lessons for the shared [HTTP module](../../../curriculum/http/README.md).
 | [04.05 Middleware composition](05-middleware-compose/README.md) | `npm run go -- check 04.05` |
 | [04.06 A JSON HTTP API with `net/http`](06-mini-framework/README.md) | `npm run go -- check 04.06` |
 | [04.07 ETags and conditional requests](07-negotiation-and-caching/README.md) | `npm run go -- check 04.07` |
+| [04.08 Chunked encoding and message framing](08-chunked-encoding/README.md) | `npm run go -- check 04.08` |
+| [04.09 Set-Cookie and Cookie headers](09-cookies/README.md) | `npm run go -- check 04.09` |
 <!-- /generated:lessons -->

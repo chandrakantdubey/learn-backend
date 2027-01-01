@@ -1,0 +1,310 @@
+package lesson
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"time"
+)
+
+var (
+	ErrTimeout       = errors.New("pool: timed out waiting for a connection")
+	ErrClosed        = errors.New("pool: closed")
+	ErrNotCheckedOut = errors.New("pool: connection is not checked out")
+)
+
+type Config[T comparable] struct {
+	Create         func() (T, error)
+	Destroy        func(T)       // optional
+	Validate       func(T) bool  // optional
+	Max            int           // 0 means 10
+	AcquireTimeout time.Duration // 0 means 1s
+	IdleTimeout    time.Duration // 0 means 30s
+	Now            func() time.Time
+	// AfterFunc calls f after d and returns a function that cancels the call.
+	AfterFunc func(d time.Duration, f func()) (stop func())
+}
+
+type Stats struct {
+	Size    int // idle + lent + being created or destroyed
+	Idle    int
+	InUse   int
+	Waiting int
+}
+
+func realAfterFunc(d time.Duration, f func()) func() {
+	t := time.AfterFunc(d, f)
+	return func() { t.Stop() }
+}
+
+type result[T any] struct {
+	conn T
+	err  error
+}
+
+type waiter[T any] struct {
+	ch   chan result[T] // buffered, receives exactly one result
+	done bool
+}
+
+type idleConn[T any] struct {
+	conn  T
+	since time.Time
+}
+
+type Pool[T comparable] struct {
+	cfg Config[T]
+
+	mu      sync.Mutex
+	drained *sync.Cond
+	idle    []idleConn[T]           // oldest first
+	waiters []*waiter[T]            // callers still in line, oldest first
+	live    map[*waiter[T]]struct{} // every caller whose Acquire has not settled yet
+	out     map[T]struct{}
+	size    int
+	closed  bool
+}
+
+func NewPool[T comparable](cfg Config[T]) *Pool[T] {
+	if cfg.Max <= 0 {
+		cfg.Max = 10
+	}
+	if cfg.AcquireTimeout <= 0 {
+		cfg.AcquireTimeout = time.Second
+	}
+	if cfg.IdleTimeout <= 0 {
+		cfg.IdleTimeout = 30 * time.Second
+	}
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	if cfg.AfterFunc == nil {
+		cfg.AfterFunc = realAfterFunc
+	}
+	p := &Pool[T]{cfg: cfg, out: make(map[T]struct{}), live: make(map[*waiter[T]]struct{})}
+	p.drained = sync.NewCond(&p.mu)
+	return p
+}
+
+// Acquire lends a connection, waiting for one if the pool is at its limit.
+func (p *Pool[T]) Acquire(ctx context.Context) (T, error) {
+	var zero T
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return zero, ErrClosed
+	}
+	w := &waiter[T]{ch: make(chan result[T], 1)}
+	p.waiters = append(p.waiters, w)
+	p.live[w] = struct{}{}
+	stop := p.cfg.AfterFunc(p.cfg.AcquireTimeout, func() {
+		p.mu.Lock()
+		p.failLocked(w, ErrTimeout)
+		p.mu.Unlock()
+	})
+	p.pumpLocked()
+	p.mu.Unlock()
+	defer stop()
+
+	select {
+	case r := <-w.ch:
+		return r.conn, r.err
+	case <-ctx.Done():
+		p.mu.Lock()
+		p.failLocked(w, ctx.Err())
+		p.mu.Unlock()
+		r := <-w.ch // our error, or a connection that arrived a moment earlier
+		return r.conn, r.err
+	}
+}
+
+// Release returns a connection. A non-nil err means the connection is broken.
+func (p *Pool[T]) Release(conn T, err error) error {
+	p.mu.Lock()
+	if _, ok := p.out[conn]; !ok {
+		p.mu.Unlock()
+		return ErrNotCheckedOut
+	}
+	delete(p.out, conn)
+	if err != nil || p.closed {
+		p.mu.Unlock()
+		p.retire(conn)
+		return nil
+	}
+	retire := p.putBackLocked(conn)
+	p.mu.Unlock()
+	if retire {
+		p.retire(conn)
+	}
+	return nil
+}
+
+// EvictIdle destroys idle connections that have been idle for IdleTimeout or longer.
+func (p *Pool[T]) EvictIdle() int {
+	p.mu.Lock()
+	now := p.cfg.Now()
+	var stale []T
+	kept := p.idle[:0:0]
+	for _, e := range p.idle {
+		if now.Sub(e.since) >= p.cfg.IdleTimeout {
+			stale = append(stale, e.conn)
+		} else {
+			kept = append(kept, e)
+		}
+	}
+	p.idle = kept
+	p.mu.Unlock()
+	for _, c := range stale {
+		p.retire(c)
+	}
+	return len(stale)
+}
+
+// Close fails waiting callers, destroys idle connections and waits until every
+// connection has been released and destroyed.
+func (p *Pool[T]) Close() error {
+	p.mu.Lock()
+	p.closed = true
+	for w := range p.live {
+		p.failLocked(w, ErrClosed)
+	}
+	idle := p.idle
+	p.idle = nil
+	p.mu.Unlock()
+	for _, e := range idle {
+		p.retire(e.conn)
+	}
+	p.mu.Lock()
+	for p.size > 0 {
+		p.drained.Wait()
+	}
+	p.mu.Unlock()
+	return nil
+}
+
+func (p *Pool[T]) Stats() Stats {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return Stats{Size: p.size, Idle: len(p.idle), InUse: len(p.out), Waiting: len(p.waiters)}
+}
+
+// failLocked settles w with err unless it already has a result.
+func (p *Pool[T]) failLocked(w *waiter[T], err error) {
+	if w.done {
+		return
+	}
+	w.done = true
+	delete(p.live, w)
+	for i, other := range p.waiters {
+		if other == w {
+			p.waiters = append(p.waiters[:i], p.waiters[i+1:]...)
+			break
+		}
+	}
+	w.ch <- result[T]{err: err}
+}
+
+// deliverLocked lends conn to w. It reports false if w was already settled.
+func (p *Pool[T]) deliverLocked(conn T, w *waiter[T]) bool {
+	if w.done {
+		return false
+	}
+	w.done = true
+	delete(p.live, w)
+	p.out[conn] = struct{}{}
+	w.ch <- result[T]{conn: conn}
+	return true
+}
+
+// putBackLocked hands a connection nobody asked for to the next waiter or parks it.
+// It reports true if the caller must destroy it instead (the pool is closed).
+func (p *Pool[T]) putBackLocked(conn T) (retire bool) {
+	if p.closed {
+		return true
+	}
+	if len(p.waiters) > 0 {
+		w := p.waiters[0]
+		p.waiters = p.waiters[1:]
+		p.deliverLocked(conn, w)
+		return false
+	}
+	p.idle = append(p.idle, idleConn[T]{conn: conn, since: p.cfg.Now()})
+	return false
+}
+
+// retire closes a connection. Its slot is freed only after Destroy has returned.
+func (p *Pool[T]) retire(conn T) {
+	if p.cfg.Destroy != nil {
+		p.cfg.Destroy(conn)
+	}
+	p.mu.Lock()
+	p.size--
+	p.pumpLocked()
+	p.drained.Broadcast()
+	p.mu.Unlock()
+}
+
+func (p *Pool[T]) pumpLocked() {
+	for len(p.waiters) > 0 {
+		w := p.waiters[0]
+		if n := len(p.idle); n > 0 {
+			e := p.idle[n-1] // newest first
+			p.idle = p.idle[:n-1]
+			p.waiters = p.waiters[1:]
+			go p.serveIdle(e, w)
+		} else if p.size < p.cfg.Max {
+			p.size++
+			p.waiters = p.waiters[1:]
+			go p.serveNew(w)
+		} else {
+			return
+		}
+	}
+}
+
+func (p *Pool[T]) serveIdle(e idleConn[T], w *waiter[T]) {
+	healthy := p.cfg.Now().Sub(e.since) < p.cfg.IdleTimeout
+	if healthy && p.cfg.Validate != nil {
+		healthy = p.cfg.Validate(e.conn)
+	}
+	if !healthy {
+		p.retire(e.conn)
+		p.mu.Lock()
+		if !w.done {
+			p.waiters = append([]*waiter[T]{w}, p.waiters...)
+			p.pumpLocked()
+		}
+		p.mu.Unlock()
+		return
+	}
+	p.mu.Lock()
+	retire := false
+	if !p.deliverLocked(e.conn, w) {
+		retire = p.putBackLocked(e.conn)
+	}
+	p.mu.Unlock()
+	if retire {
+		p.retire(e.conn)
+	}
+}
+
+func (p *Pool[T]) serveNew(w *waiter[T]) {
+	conn, err := p.cfg.Create()
+	p.mu.Lock()
+	if err != nil {
+		p.size--
+		p.failLocked(w, err)
+		p.pumpLocked()
+		p.drained.Broadcast()
+		p.mu.Unlock()
+		return
+	}
+	retire := false
+	if !p.deliverLocked(conn, w) {
+		retire = p.putBackLocked(conn)
+	}
+	p.mu.Unlock()
+	if retire {
+		p.retire(conn)
+	}
+}
