@@ -275,7 +275,11 @@ export function renderMarkdown(source, ctx) {
       return n === 0 ? id : `${id}-${n}`;
     },
   };
-  const html = renderBlocks(source.replace(/\r\n/g, '\n').split('\n'), wrapped, headings);
+  // HTML comments (for example the <!-- generated:... --> markers) are hidden, as on GitHub. Code blocks keep them.
+  const text = source.replace(/\r\n/g, '\n').split(/(^```[\s\S]*?^```)/m)
+    .map((part) => (part.startsWith('```') ? part : part.replace(/<!--[\s\S]*?-->\n?/g, '')))
+    .join('');
+  const html = renderBlocks(text.split('\n'), wrapped, headings);
   const title = headings.find((h) => h.level === 1)?.text ?? '';
   return { html, headings, title };
 }

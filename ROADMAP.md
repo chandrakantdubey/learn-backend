@@ -11,6 +11,7 @@ The course is complete as published: a shared curriculum of 13 modules taught in
 | More languages | TypeScript, Rust, Java, Kotlin, C#, Ruby, PHP, Elixir | Follow [adding a language or framework](docs/adding-a-language.md) |
 | Framework tracks | FastAPI, Django, Express, Fastify, NestJS, Gin, Spring Boot, Axum | Use optional tracks so `npm run verify` stays dependency-free |
 | More AI lessons | Reranking and hybrid search fusion, prompt injection test suites, token budgeting, semantic caching | Extend module 13 and the Python and Go tracks together |
+| Diagrams | Sequence, state and architecture diagrams across lessons, guides, designs and projects | Planned in [docs/plans/diagrams.md](docs/plans/diagrams.md) |
 | Links | Some sites block automated checks or were unreachable when last checked | See the notes in [docs/resources.md](docs/resources.md) and re-run a link check before each release |
 
 ## How to contribute
