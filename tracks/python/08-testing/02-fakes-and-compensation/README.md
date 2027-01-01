@@ -2,6 +2,32 @@
 
 Code that calls a payment API, a mailer and a clock directly cannot be tested without those services, and cannot be tested for their *failures*. Pass dependencies in as arguments (dependency injection) and tests supply fakes: tiny in-memory objects whose behavior the test controls, including failing on demand.
 
+<!-- diagram:08-testing/02-fakes-and-compensation -->
+*Figure: checkout touches three systems, so it cannot use one database transaction. When the payment fails after stock was reserved, the compensation step releases the reservation. A failed receipt email is reported but undoes nothing.*
+
+```mermaid
+sequenceDiagram
+    participant C as Checkout
+    participant I as Inventory (fake)
+    participant P as Payments (fake)
+    participant M as Mailer (fake)
+    C->>I: reserve(order_id, items)
+    I-->>C: reservation_id
+    C->>P: charge(amount, token, idempotency_key = order_id)
+    alt payment fails
+        P-->>C: error
+        C->>I: release(reservation_id)
+        C-->>C: raise the payment error
+    else payment succeeds
+        C->>M: send(receipt)
+        alt mail fails
+            M-->>C: error, passed to on_error, still paid
+        end
+        C-->>C: paid receipt
+    end
+```
+<!-- /diagram:08-testing/02-fakes-and-compensation -->
+
 ## Concepts
 
 - Inject everything non-deterministic or external: network clients, clock, id generator, randomness.

@@ -9,6 +9,21 @@ A worker pool that reads from an unbounded queue will accept work faster than it
 - A failing item must not kill its worker. Record the error and keep going, or one bad input stops the pipeline.
 - Stop the workers when the work is done: cancel them, or send one sentinel per worker. Never leave tasks running after the function returns.
 
+*Figure: the producer waits when the bounded queue is full, which is backpressure. A fixed number of workers take items, and one sentinel per worker tells them to stop.*
+
+```mermaid
+flowchart LR
+    SRC["async source"] --> P["producer<br>await queue.put()"]
+    P --> Q[["asyncio.Queue(maxsize)<br>full: put() waits"]]
+    Q --> W1["worker 1"]
+    Q --> W2["worker 2"]
+    Q --> W3["worker 3"]
+    W1 --> R["results by index<br>errors collected"]
+    W2 --> R
+    W3 --> R
+    P -. "one sentinel per worker" .-> Q
+```
+
 ## Your task
 
 `async def run_pipeline(source, handle, workers=3, maxsize=10)`:

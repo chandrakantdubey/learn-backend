@@ -2,6 +2,23 @@
 
 Slow or unreliable work (sending email, resizing an image, calling a partner API) should not run inside the request. The request enqueues a job and returns; a worker processes it later. Queues change the failure model: jobs can run twice, run late, or fail forever.
 
+<!-- diagram:09-reliability/01-job-queue -->
+*Figure: a job is hidden while a worker holds it. An ack removes it, a nack or an expired visibility timeout makes it ready again after a backoff, and after the last attempt it moves to the dead-letter list.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Ready: enqueue
+    Ready --> Reserved: reserve (attempts + 1)
+    Reserved --> Done: ack
+    Reserved --> Backoff: nack, attempts left
+    Reserved --> Ready: visibility timeout, attempts left
+    Backoff --> Ready: base x 2^(attempts - 1) elapsed
+    Reserved --> Dead: nack or timeout on the last attempt
+    Done --> [*]
+    Dead --> [*]
+```
+<!-- /diagram:09-reliability/01-job-queue -->
+
 ## Concepts
 
 - **At-least-once**: if a worker crashes mid-job, the job runs again. Handlers must be idempotent (lesson 05.04).

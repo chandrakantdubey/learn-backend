@@ -36,6 +36,27 @@ S: 221 Bye
 - **Line endings** on the wire are always CRLF.
 - **Envelope vs headers.** `MAIL FROM` and `RCPT TO` are the envelope (where the message really goes, and where bounces return). The `To:` and `From:` headers are only what the recipient's mail program shows. Bcc recipients appear only in the envelope.
 
+*Figure: an SMTP session is a strict dialogue of commands and numbered replies. The message itself is sent after DATA and ends with a line containing only a dot.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as SMTP server
+    S-->>C: 220 mail.example.test ready
+    C->>S: EHLO client.example
+    S-->>C: 250-mail.example.test, 250 8BITMIME
+    C->>S: MAIL FROM:<app@example.com>
+    S-->>C: 250 OK
+    C->>S: RCPT TO:<ann@example.net>
+    S-->>C: 250 OK
+    C->>S: DATA
+    S-->>C: 354 end with a dot
+    C->>S: headers, blank line, body, then a line with "."
+    S-->>C: 250 queued
+    C->>S: QUIT
+    S-->>C: 221 bye
+```
+
 ### Message format (RFC 5322 + MIME)
 
 ```text
@@ -87,6 +108,19 @@ Edit `starter/index.mjs` (`npm run project -- smtp-mail`).
    - Always send `QUIT` and close the socket at the end, success or failure.
    - Socket errors, an unexpected close and timeouts (no reply within `timeoutMs`) are `network` errors. Garbage that is not a reply is a `protocol` error.
 7. `createMailQueue({ send, maxAttempts = 5, backoffMs = (attempt) => 1000 * 2 ** (attempt - 1), sleep })` returns `{ deliver(job), stats() }`. `deliver({ from, to, message })` calls `send` and retries: a retryable error (or recipients rejected with a `4xx` code) is retried after `await sleep(backoffMs(attempt))`, only for the still-undelivered recipients, up to `maxAttempts` attempts. A permanent error or permanently rejected recipients (`5xx`) are final. It resolves `{ status, attempts, delivered: [addr], failed: [{ address, code, message }] }` where `status` is `'sent'` (everyone delivered), `'partial'`, or `'failed'`. It never throws for delivery problems. `stats()` returns `{ sent, partial, failed }` counters.
+
+*Figure: the retry queue distinguishes temporary failures (4xx, network errors), which are retried with backoff, from permanent ones (5xx), which fail at once.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Sending: attempt due
+    Sending --> Sent: 250 after DATA
+    Sending --> Pending: 4xx or network error, attempts left
+    Sending --> Failed: 5xx, or attempts used
+    Sent --> [*]
+    Failed --> [*]
+```
 
 ## Tips
 

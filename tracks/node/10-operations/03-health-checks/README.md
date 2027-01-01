@@ -5,6 +5,23 @@ An orchestrator (Kubernetes, ECS, a load balancer) must know two different thing
 - **Liveness**: "is the process stuck and in need of a restart?" It checks only the process itself. A liveness probe that calls the database turns a database outage into a restart loop of every instance, which makes the outage worse.
 - **Readiness**: "should this instance receive traffic right now?" It checks what the instance needs to serve requests: the database, required caches. Failing readiness removes the instance from rotation without restarting it. It also fails during startup (warming up) and during shutdown (draining).
 
+<!-- diagram:10-operations/03-health-checks -->
+*Figure: liveness only says the process is not stuck, so it never calls dependencies. Readiness runs the dependency checks: a critical failure takes the instance out of rotation, an optional failure only marks it degraded.*
+
+```mermaid
+flowchart TD
+    O["Orchestrator / load balancer"] --> L["GET /livez"]
+    O --> R["GET /readyz"]
+    L --> L1["200 always while the process runs<br>(no dependency calls)"]
+    R --> C{"run every check"}
+    C --> DB["database: critical"]
+    C --> RC["recommendations: optional"]
+    DB -- "down" --> D503["status down: 503<br>stop sending traffic"]
+    RC -- "down" --> DEG["status degraded: 200<br>keep serving"]
+    DB -- "up" --> OK["status ok: 200"]
+```
+<!-- /diagram:10-operations/03-health-checks -->
+
 ## Concepts
 
 - Every dependency check needs its own **timeout**. A hung database connection must not make the health endpoint hang.

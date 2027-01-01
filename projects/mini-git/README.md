@@ -35,6 +35,20 @@ Initial commit
 
 **Refs.** `refs/heads/main` is a text file holding the commit SHA and a newline. `HEAD` contains `ref: refs/heads/main\n`.
 
+*Figure: Git stores content-addressed objects. A commit points to a tree and its parent, a tree points to blobs and subtrees, and every id is the SHA-1 of the object's bytes.*
+
+```mermaid
+flowchart TD
+    REF["refs/heads/main"] --> C2["commit b7e2<br>message, author"]
+    C2 -- "parent" --> C1["commit 91af"]
+    C2 --> T2["tree 4c0d"]
+    T2 --> B1["blob README.md"]
+    T2 --> ST["tree src/"]
+    ST --> B2["blob index.js"]
+    C1 --> T1["tree 7a11"]
+    T1 --> B1
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- mini-git`). The `dir` you pass in is the git directory itself (like a bare repository), for example `/tmp/demo.git`.

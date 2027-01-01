@@ -24,6 +24,21 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 
 `Sec-WebSocket-Accept` is `base64(sha1(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))`. The server proves it understood the upgrade; it is not a security mechanism.
 
+*Figure: the opening handshake is an ordinary HTTP request that asks to upgrade. The server proves it understood by hashing the client's key with the fixed GUID, then both sides switch to WebSocket frames on the same TCP connection.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: GET /chat HTTP/1.1, Upgrade: websocket, Connection: Upgrade, Sec-WebSocket-Key: K
+    S->>S: accept = base64(SHA-1(K + 258EAFA5-E914-47DA-95CA-C5AB0DC85B11))
+    S-->>C: 101 Switching Protocols, Sec-WebSocket-Accept: accept
+    C->>S: masked text frame
+    S-->>C: unmasked text frame
+    C->>S: ping
+    S-->>C: pong with the same payload
+```
+
 ### Frame layout
 
 ```text
@@ -49,6 +64,18 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 - Control frames (`0x8-0xF`) must have payload ≤ 125 bytes and must not be fragmented.
 - A message may be split into a first frame (text/binary, `FIN=0`), continuation frames, and a last frame with `FIN=1`. Control frames may appear between fragments.
 - Close payload: 2-byte status code (big-endian) plus optional UTF-8 reason. Common codes: 1000 normal, 1002 protocol error, 1007 invalid data (bad UTF-8), 1009 message too big.
+
+*Figure: the close handshake: either side sends a close frame with a status code, the other answers with its own close frame, and the TCP connection closes after both have been sent.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Connecting
+    Connecting --> Open: 101 sent
+    Open --> Closing: close frame sent or received
+    Closing --> Closed: both close frames exchanged
+    Open --> Closed: protocol error (close 1002) or socket lost
+    Closed --> [*]
+```
 
 ## What to build
 

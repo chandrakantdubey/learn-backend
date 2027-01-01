@@ -11,6 +11,18 @@ Practice: [lesson 06.08](../tracks/node/06-databases/08-migrations), [lesson 09.
 
 Keep the main branch releasable. Small, frequent changes are easier to review and to roll back than large ones.
 
+*Figure: one artifact is built once and promoted through every environment. The same image that passed staging is the one that runs in production.*
+
+```mermaid
+flowchart LR
+    C["commit"] --> CI["lint, tests, build"]
+    CI --> IMG["image v1.42 (built once)"]
+    IMG --> STG["staging + smoke tests"]
+    STG --> CAN["production canary 5%"]
+    CAN --> ALL["production 100%"]
+    CAN -- "metrics worse" --> RB["roll back"]
+```
+
 ## Release strategies
 
 | Strategy | How | Trade-off |
@@ -21,6 +33,18 @@ Keep the main branch releasable. Small, frequent changes are easier to review an
 | Feature flags | ship code dark, enable per user or percentage | decouples deploy from release; remove old flags |
 
 Two versions always run together during a rollout, so every change must be backward compatible with the previous version.
+
+*Figure: a canary release sends a small share of traffic to the new version and compares its metrics with the old one before going further.*
+
+```mermaid
+flowchart LR
+    LB["load balancer"] -- "95%" --> V1["version 1"]
+    LB -- "5%" --> V2["version 2 (canary)"]
+    V1 --> M["compare error rate<br>and latency"]
+    V2 --> M
+    M -- "same or better" --> UP["raise to 25%, 50%, 100%"]
+    M -- "worse" --> DOWN["send 0% to version 2"]
+```
 
 ## Database migrations without downtime
 
@@ -39,6 +63,22 @@ Rules:
 - Long locks block traffic. Set a lock timeout, and run big backfills in small batches with pauses.
 - Migrations are versioned, ordered and run once. Test them against production-sized data.
 - Rolling back code is easy. Rolling back data is not, so keep the previous schema usable by the previous code.
+
+*Figure: a column rename done with expand and contract takes several releases, and each release still works with the previous one.*
+
+```mermaid
+sequenceDiagram
+    participant R1 as Release 1
+    participant R2 as Release 2
+    participant R3 as Release 3
+    participant DB as Database
+    R1->>DB: add column full_name (nullable)
+    R1->>DB: write name and full_name
+    R1->>DB: backfill full_name in batches
+    R2->>DB: read full_name, still write both
+    R3->>DB: stop writing name
+    Note over DB: a later release drops name
+```
 
 ## Configuration and secrets
 

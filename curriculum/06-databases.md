@@ -11,6 +11,18 @@ Most backend bugs that lose money or data are database bugs: a missing constrain
 - Indexes follow queries: a composite index in the right column order can serve a filter and a sort at once. Read the query plan.
 - Migrations are versioned, applied in order exactly once, and never edited after release.
 
+*Figure: the application talks to the database through a repository that only uses parameters, inside transactions where writes belong together. Constraints and indexes live in the schema, changed only by migrations.*
+
+```mermaid
+flowchart LR
+    H["handler"] --> REPO["repository<br>parameterized SQL only"]
+    REPO --> TX["transaction<br>BEGIN ... COMMIT or ROLLBACK"]
+    TX --> DB[("database")]
+    DB --- CONS["constraints<br>NOT NULL, UNIQUE, CHECK, FK"]
+    DB --- IDX["indexes follow the queries"]
+    MIG["versioned migrations<br>applied in order, once"] --> DB
+```
+
 ## Where languages differ
 
 Node.js (`node:sqlite`) and Python (`sqlite3`) ship SQLite in the standard library, so both tracks have the full module. Go's standard library has `database/sql` but no driver, so the Go track covers the migration runner only. The SQL itself is the same everywhere.

@@ -28,6 +28,19 @@ Most practical brokers and worker systems provide at-least-once delivery: a mess
 
 “Exactly once” is not a general end-to-end property across a database, broker and external provider. State precisely which boundary deduplicates and what happens when the outcome is ambiguous.
 
+*Figure: a job moves through explicit states. Delivery is at least once, so the handler must be idempotent, and the state records why a job stopped.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Queued
+    Queued --> Running: worker claims
+    Running --> Succeeded: handler ok
+    Running --> RetryWait: transient error
+    RetryWait --> Queued: backoff elapsed
+    Running --> DeadLetter: permanent error or attempts used
+    Succeeded --> [*]
+```
+
 ## Retry policy and poison messages
 
 Retry only failures that may succeed later, such as a bounded network timeout or temporary dependency unavailability. Do not endlessly retry invalid input, permission failures or permanent business rejection. Use bounded attempts or an overall deadline, exponential backoff with jitter, and a retry budget that protects the dependency during an outage. Honor provider retry guidance when appropriate.
@@ -40,6 +53,22 @@ If a committed database change must create a message, direct dual writes can los
 
 For consumers that change local state, record the consumed event identifier in the same local transaction as the state change. This inbox/deduplication record makes repeated deliveries safe at that boundary. Cross-service business workflows often need a saga or explicit compensation; a chain of local transactions is not a single ACID transaction.
 
+*Figure: the outbox pattern: the business change and the event are one transaction, and a relay publishes the event afterwards, so a crash can delay an event but never lose it or invent one.*
+
+```mermaid
+sequenceDiagram
+    participant API
+    participant DB as Database
+    participant R as Relay
+    participant B as Broker
+    API->>DB: BEGIN, update order, insert outbox row, COMMIT
+    R->>DB: read unsent outbox rows
+    R->>B: publish order.paid
+    B-->>R: ack
+    R->>DB: mark row sent
+    Note over R,B: a crash before mark sent means<br>one more publish: consumers dedupe
+```
+
 ## Backpressure, ordering and shutdown
 
 - Bound queue depth, concurrency, payload size, processing time and per-tenant usage.
@@ -48,6 +77,16 @@ For consumers that change local state, record the consumed event identifier in t
 - Propagate cancellation and deadlines where supported; stop accepting new work during shutdown, finish or safely release active work, then acknowledge only completed work.
 - Make handlers safe to restart after process termination and deploy schema changes compatibly with queued old messages.
 - Track queue age and oldest-message age, not just count; stuck work can be invisible in a low-volume queue.
+
+*Figure: a bounded queue pushes back on producers when workers fall behind. Memory stays flat and latency stays bounded.*
+
+```mermaid
+flowchart LR
+    P["producers"] -- "enqueue, wait when full" --> Q[["bounded queue"]]
+    Q --> W["N workers"]
+    W --> D[("downstream")]
+    Q -- "full" --> BP["producer slows down<br>or returns 503"]
+```
 
 ## Practice lab: receipt generation
 

@@ -14,6 +14,18 @@ For any change that takes more than a few days or is hard to reverse, write a sh
 
 Share it early. The aim is to find the problems while changes are cheap. Record durable decisions as short **architecture decision records**: context, decision, consequences.
 
+*Figure: a change that is hard to reverse goes through a short design doc, review and a decision record before the code, and a runbook after it ships.*
+
+```mermaid
+flowchart LR
+    P["problem"] --> DD["design doc<br>goals, options, risks"]
+    DD --> RV["review with the people affected"]
+    RV --> ADR["ADR: decision + consequences"]
+    ADR --> BUILD["build in small changes"]
+    BUILD --> RB["runbook + dashboards"]
+    RB --> OPS["operate, postmortems feed<br>the next design"]
+```
+
 ## Code review
 
 - Review for correctness, clarity, tests and operational impact (logs, metrics, failure handling), not style that a formatter can enforce.
@@ -30,6 +42,16 @@ Share it early. The aim is to find the problems while changes are cheap. Record 
 
 - Track it where the team sees it. State the cost of carrying it (incidents, slowdowns), not just that it is ugly.
 - Pay it down alongside feature work in the area you are touching. Replace systems incrementally (strangler pattern) instead of rewriting.
+
+*Figure: the strangler pattern replaces an old system piece by piece behind the same entry point, so there is never a big-bang rewrite.*
+
+```mermaid
+flowchart LR
+    C["clients"] --> F["facade / router"]
+    F -- "/orders (migrated)" --> NEW["new service"]
+    F -- "everything else" --> OLD["legacy system"]
+    NEW -. "each release moves one more route" .-> F
+```
 
 ## Operating what you build
 

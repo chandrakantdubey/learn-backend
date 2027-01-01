@@ -9,6 +9,16 @@ Once data lives on more than one machine, you need tools for placing it, checkin
 - Wall clocks disagree. Lamport clocks give an order consistent with causality. Vector clocks also detect concurrent events.
 - CRDTs merge with a commutative, associative and idempotent function, so replicas converge without coordination.
 
+*Figure: the four building blocks answer four questions: where does a key live, is a key possibly present, which event happened first, and how do two replicas combine their changes.*
+
+```mermaid
+flowchart TD
+    Q1["where does key k live?"] --> A1["consistent hashing ring"]
+    Q2["could key k be in this file?"] --> A2["Bloom filter: no or maybe"]
+    Q3["did event a happen before b?"] --> A3["Lamport and vector clocks"]
+    Q4["two replicas changed the same data"] --> A4["CRDT merge: converges in any order"]
+```
+
 ## Where languages differ
 
 Very little: the algorithms are the same. Go needs explicit `uint32` and `uint64` arithmetic for hashing, Python has arbitrary-precision integers, and JavaScript numbers are doubles, so each lesson states its integer rules.

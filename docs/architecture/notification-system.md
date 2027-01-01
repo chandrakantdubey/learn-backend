@@ -15,6 +15,20 @@
 4. **Workers** per channel render the template and call the provider (SMTP, SMS gateway, push service).
 5. Providers report delivery, bounces and complaints via webhooks ([lesson 07.07](../../tracks/node/07-security/07-signed-webhooks)). The service records status and suppresses bad addresses.
 
+*Figure: events arrive through an outbox, are expanded by the notification service using templates and preferences, and fan out to per-channel, per-priority queues and workers.*
+
+```mermaid
+flowchart LR
+    SVC["producer services"] -- "outbox events" --> NS["notification service<br>templates + preferences"]
+    PREF[("preferences,<br>suppressions")] --> NS
+    NS --> QT[["transactional queues"]]
+    NS --> QB[["bulk queues"]]
+    QT --> WE["email workers"] --> SMTP["email provider"]
+    QT --> WS["SMS workers"] --> SMS["SMS gateway"]
+    QB --> WP["push workers"] --> PUSH["push service"]
+    SMTP -. "delivery webhooks" .-> NS
+```
+
 ## Data model
 
 - `preferences(user_id, channel, topic, enabled, quiet_hours)`
@@ -28,9 +42,42 @@
 - Circuit breaker per provider ([lesson 09.02](../../tracks/node/09-reliability/02-circuit-breaker)) and a fallback provider.
 - Rate limit per provider and per recipient so a bug cannot send 1,000 emails to one person.
 
+*Figure: a worker acknowledges the queue message only after the provider accepts. Failures retry with backoff and end in a dead-letter queue, and a breaker switches to the fallback provider.*
+
+```mermaid
+sequenceDiagram
+    participant Q as Queue
+    participant W as Worker
+    participant P as Primary provider
+    participant F as Fallback provider
+    Q->>W: message (attempt n)
+    W->>P: send with idempotency key
+    alt accepted
+        P-->>W: 202
+        W->>Q: ack
+    else error, breaker closed
+        W->>Q: nack, retry after backoff
+    else breaker open
+        W->>F: send
+        F-->>W: 202
+        W->>Q: ack
+    end
+    Note over Q: after the last attempt: dead-letter queue
+```
+
 ## Scaling
 
 Queues decouple spikes from workers. Scale workers by queue depth. Keep bulk and transactional traffic on separate queues and worker pools so a campaign cannot starve password resets. Batch push sends where the provider supports it.
+
+*Figure: a marketing campaign fills the bulk queue, but transactional messages have their own queue and workers, so password resets are not delayed.*
+
+```mermaid
+flowchart LR
+    CAMP["campaign: 2 million emails"] --> QB[["bulk queue<br>deep backlog"]]
+    RESET["password reset"] --> QT[["transactional queue<br>near empty"]]
+    QB --> WB["bulk workers<br>rate limited per provider"]
+    QT --> WT["transactional workers<br>sent in seconds"]
+```
 
 ## Trade-offs
 

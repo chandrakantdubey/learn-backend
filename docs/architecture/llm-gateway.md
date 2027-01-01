@@ -28,6 +28,28 @@ usage events -> queue -> [usage store] -> dashboards, budgets, billing
 - **Streaming**: proxy SSE end to end, count tokens as they arrive, cancel upstream on client disconnect.
 - **Usage events**: after each call emit `{team, feature, model, tokens_in, tokens_out, cost, latency, status}` through an outbox to a queue. Aggregation is eventually consistent. Budget enforcement reads a fast counter that is reconciled from the events.
 
+*Figure: one request through the gateway: authentication, quota in tokens, guardrails, cache, then routing to a provider with a fallback, and a usage event at the end.*
+
+```mermaid
+sequenceDiagram
+    participant T as Team service
+    participant G as LLM gateway
+    participant P as Primary provider
+    participant F as Fallback provider
+    participant U as Usage queue
+    T->>G: chat request, model alias smart
+    G->>G: auth, token quota, redact, cache lookup
+    G->>P: stream request
+    alt provider healthy
+        P-->>G: stream tokens
+    else error before the first token
+        G->>F: same request
+        F-->>G: stream tokens
+    end
+    G-->>T: stream tokens through
+    G->>U: usage event: team, model, tokens, cost
+```
+
 ## Failure modes
 
 - **Provider outage or throttling**: breaker opens, route to fallback, surface degraded status.
@@ -35,6 +57,20 @@ usage events -> queue -> [usage store] -> dashboards, budgets, billing
 - **Gateway down**: run several stateless instances behind a load balancer. Clients keep a short timeout and a retry with backoff. Keep the gateway out of the data plane for non-AI traffic.
 - **Logging leaks**: redact before writing, store prompts only when a team opts in, set retention limits.
 - **Key leakage**: provider keys exist only in the gateway's secret store, rotated, with provider-side spend caps.
+
+*Figure: a runaway client is contained by limits at three levels: requests per minute, tokens per minute and the monthly budget, with an alert on the spend rate.*
+
+```mermaid
+flowchart LR
+    R["team request"] --> RPM{"requests/min<br>under limit?"}
+    RPM -- "no" --> E1["429"]
+    RPM -- "yes" --> TPM{"tokens/min<br>under limit?"}
+    TPM -- "no" --> E2["429"]
+    TPM -- "yes" --> BUD{"monthly budget<br>left?"}
+    BUD -- "no" --> E3["budget error"]
+    BUD -- "yes" --> OK["forward to provider"]
+    OK -. "spend rate spikes" .-> ALERT["alert the owning team"]
+```
 
 ## Trade-offs
 

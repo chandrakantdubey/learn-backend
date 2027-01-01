@@ -9,6 +9,23 @@ A pipeline is a series of stages connected by channels: one goroutine produces v
 - Fan-out: start `n` goroutines reading the same input channel. Fan-in: a `sync.WaitGroup` tracks them, and one extra goroutine closes the output after `wg.Wait()`.
 - Order is not preserved by fan-out. If order matters, carry the index with each value.
 
+*Figure: each stage is a goroutine that reads from one channel and writes to the next. The sender closes its output when done, and every blocking send also watches `ctx.Done()`, so cancelling the context lets every stage exit instead of leaking.*
+
+```mermaid
+flowchart LR
+    G["Generate<br>1 goroutine"] -- "chan T" --> W1["worker 1"]
+    G -- "chan T" --> W2["worker 2"]
+    G -- "chan T" --> W3["worker 3"]
+    W1 -- "chan U" --> COL["Collect"]
+    W2 -- "chan U" --> COL
+    W3 -- "chan U" --> COL
+    WG["WaitGroup: close output<br>after every worker returns"] -.-> COL
+    CTX["ctx cancelled"] -. "every select returns" .-> G
+    CTX -.-> W1
+    CTX -.-> W2
+    CTX -.-> W3
+```
+
 ## Your task
 
 - `Generate[T any](ctx context.Context, items []T) <-chan T` sends each item, then closes the channel. It stops early and closes when `ctx` is cancelled.

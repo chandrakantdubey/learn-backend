@@ -2,6 +2,22 @@
 
 A signed token lets a server trust a claim without storing a session: the payload is readable by anyone, but only the holder of the secret can produce a valid signature. This is the idea behind JWTs. It is **signing**, not encryption: never put secrets in the payload.
 
+<!-- diagram:07-security/03-jwt-hs256 -->
+*Figure: the server signs header and payload with a secret. On each request it recomputes the signature and compares in constant time before it reads any claim, then checks expiry.*
+
+```mermaid
+flowchart TD
+    A["header.payload.signature"] --> B{"Three parts,<br>valid base64url and JSON,<br>alg is HS256?"}
+    B -- "no" --> M["malformed"]
+    B -- "yes" --> C["HMAC-SHA256(secret, header.payload)"]
+    C --> D{"constant-time equal<br>to signature?"}
+    D -- "no" --> BS["bad_signature"]
+    D -- "yes" --> E{"now < exp?"}
+    E -- "no" --> EX["expired"]
+    E -- "yes" --> OK["trust the claims"]
+```
+<!-- /diagram:07-security/03-jwt-hs256 -->
+
 ## Format
 
 ```text

@@ -16,11 +16,39 @@ Practice: lessons [11](../curriculum/11-distributed.md), [09](../curriculum/09-r
 - **Eventual**: replicas converge if writes stop. Cheap, but readers can see stale or reordered data.
 - In between: read-your-writes, monotonic reads, causal consistency. Often enough for user-facing features, and cheaper than linearizability.
 
+*Figure: with a timeout, the caller cannot tell these three outcomes apart, which is why retries must be safe to repeat.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: request 1
+    Note over C,S: lost on the way: never ran
+    C->>S: request 2
+    S->>S: runs
+    Note over C,S: reply lost: ran, client thinks it failed
+    C->>S: request 3
+    S->>S: still running after the timeout
+    Note over C: all three look like a timeout
+```
+
 ## Replication
 
 - **Single leader**: all writes go through one node, followers copy its log. Simple. Failover must avoid two leaders (split brain), usually with a lease or a consensus protocol.
 - **Multi-leader / leaderless**: accept writes in many places and resolve conflicts with last-write-wins, vector clocks ([11.03](../tracks/node/11-distributed/03-logical-clocks)) or CRDTs ([11.04](../tracks/node/11-distributed/04-crdts)). Leaderless stores use quorums: with `N` replicas, write to `W` and read from `R` where `R + W > N` so every read set overlaps the latest write set.
 - Asynchronous replication loses acknowledged writes if the leader dies. Synchronous replication blocks when a follower is down. Semi-synchronous (one synchronous follower) is the common compromise.
+
+*Figure: with N = 3 replicas, writing to 2 and reading from 2 guarantees that every read set overlaps the latest write set.*
+
+```mermaid
+flowchart LR
+    W["write v2<br>W = 2"] --> R1[("replica 1: v2")]
+    W --> R2[("replica 2: v2")]
+    R3[("replica 3: v1")]
+    RD["read<br>R = 2"] --> R2
+    RD --> R3
+    RD --> RES["newest of (v2, v1) = v2<br>R + W > N"]
+```
 
 ## Partitioning
 
@@ -35,6 +63,24 @@ Consensus makes several nodes agree on a value (a leader, the next log entry) de
 
 - Majority quorum of `2f + 1` nodes tolerates `f` failures.
 - A lock without a **fencing token** is unsafe: a paused client can wake up after its lease expired and write. The storage layer must reject writes with an older token.
+
+*Figure: a lock without a fencing token is unsafe: a client that paused past its lease writes after another client took over. The storage layer rejects the older token.*
+
+```mermaid
+sequenceDiagram
+    participant A as Client A
+    participant L as Lock service
+    participant B as Client B
+    participant S as Storage
+    A->>L: acquire
+    L-->>A: lease, token 33
+    Note over A: long GC pause, lease expires
+    B->>L: acquire
+    L-->>B: lease, token 34
+    B->>S: write, token 34
+    A->>S: write, token 33
+    S-->>A: rejected: token 33 < 34
+```
 
 ## Probabilistic and mergeable structures
 

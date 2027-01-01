@@ -6,6 +6,22 @@ Two problems appear whenever a service changes its database **and** tells anothe
 
 **Duplicate delivery.** Brokers and webhooks deliver *at least once*. A consumer that handles the same message twice charges twice.
 
+<!-- diagram:09-reliability/05-outbox-and-inbox -->
+*Figure: the data change and the event are written in one transaction. A separate relay publishes outbox rows at least once, and the consumer's inbox drops duplicates by message id.*
+
+```mermaid
+flowchart LR
+    subgraph Service["Order service"]
+        T["one transaction:<br>UPDATE orders<br>INSERT outbox row"] --> OB[("outbox")]
+        RL["relay"] --> OB
+    end
+    RL -- "publish, then mark sent<br>(at least once)" --> BR[["message broker"]]
+    BR --> IN{"Consumer inbox:<br>message id seen?"}
+    IN -- "yes" --> SKIP["skip duplicate"]
+    IN -- "no" --> H["handle, then record id"]
+```
+<!-- /diagram:09-reliability/05-outbox-and-inbox -->
+
 ## Transactional outbox
 
 Write the business change and a row in an `outbox` table **in the same local transaction**. A separate dispatcher reads unsent rows, publishes them, and marks them sent. If publishing fails or the process crashes before marking, the row is sent again: at-least-once, never lost.

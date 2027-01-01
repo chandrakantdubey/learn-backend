@@ -9,6 +9,16 @@ Performance work starts with measuring correctly. This module covers latency per
 - Little's law sizes pools: concurrency equals throughput times latency.
 - Queueing delay grows without limit near saturation. Keep headroom.
 
+*Figure: measuring correctly comes first: open-loop load, histograms and percentiles. Then queueing math explains the results and sizes the pools.*
+
+```mermaid
+flowchart LR
+    L["load test at a fixed<br>arrival rate (open loop)"] --> H["record latency<br>in a histogram"]
+    H --> P["p50, p95, p99<br>merged across servers"]
+    P --> Q["Little's law:<br>concurrency = rate x latency"]
+    Q --> S["size pools with headroom,<br>keep utilization below about 70%"]
+```
+
 ## Where languages differ
 
 The math is the same. Floating-point noise is the same too (`200 * 0.05` is not exactly `10` in any of them), so every track has to guard against it.

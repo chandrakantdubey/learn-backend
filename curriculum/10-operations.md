@@ -8,6 +8,18 @@ A service you cannot see into is a service you cannot fix. This module builds th
 - Metrics are cheap numbers: request rate, errors and latency histograms. Keep label cardinality low.
 - Liveness means "restart me". Readiness means "send me traffic". Keep dependency checks out of liveness, and mark optional dependencies so they degrade instead of failing readiness.
 
+*Figure: a service emits three signals for different consumers: logs for people investigating one request, metrics for dashboards and alerts, health endpoints for the orchestrator.*
+
+```mermaid
+flowchart LR
+    SVC["service"] --> LOGS["JSON log lines<br>secrets redacted"]
+    SVC --> MET["GET /metrics<br>counters, gauges, histograms"]
+    SVC --> HEALTH["/livez and /readyz"]
+    LOGS --> LS[("log storage<br>search one request")]
+    MET --> PROM[("Prometheus<br>dashboards, alerts")]
+    HEALTH --> ORCH["orchestrator<br>restart or stop traffic"]
+```
+
 ## Where languages differ
 
 Node.js has no standard logger, Python has `logging`, Go has `log/slog`. The lessons build the format by hand so the rules are visible, and the Prometheus text format is identical everywhere.

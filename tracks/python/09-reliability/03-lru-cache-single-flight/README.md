@@ -7,6 +7,27 @@ A cache needs a bound on size (or it is a memory leak) and a bound on staleness 
 - **LRU** evicts the entry unused for the longest time. In Python, `collections.OrderedDict.move_to_end` makes this cheap.
 - **TTL** expires entries by age. Check on read.
 
+<!-- diagram:09-reliability/03-lru-cache-single-flight -->
+*Figure: when a hot key expires, many requests miss at once. Single-flight lets the first one load the value while the rest wait for the same result, so the database sees one query instead of a stampede.*
+
+```mermaid
+sequenceDiagram
+    participant R1 as Request 1
+    participant R2 as Request 2..N
+    participant C as Cache + single-flight
+    participant DB as Database
+    R1->>C: get(product:7)
+    C->>C: miss, no load in flight: start one
+    C->>DB: SELECT ... WHERE id = 7
+    R2->>C: get(product:7)
+    C->>C: miss, load in flight: wait
+    DB-->>C: row
+    C->>C: store with TTL, evict least recently used if full
+    C-->>R1: value
+    C-->>R2: same value (no extra query)
+```
+<!-- /diagram:09-reliability/03-lru-cache-single-flight -->
+
 ## Part 1: LRU cache with TTL
 
 `Cache(max_size, ttl, now)` with injected `now()` in seconds.

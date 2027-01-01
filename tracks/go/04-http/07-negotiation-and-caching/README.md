@@ -2,6 +2,25 @@
 
 Clients can ask "send the body only if it changed". The server labels each version with an **ETag**. The client repeats it in `If-None-Match`, and a match gets `304 Not Modified` with no body, saving bandwidth. `If-Modified-Since` does the same with a date.
 
+<!-- diagram:04-http/07-negotiation-and-caching -->
+*Figure: with an ETag, the second request sends the tag back. If the resource has not changed, the server answers 304 with no body and the client reuses its copy.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: GET /report
+    S-->>C: 200, ETag "a1b2", body (40 KB)
+    Note over C: later
+    C->>S: GET /report, If-None-Match "a1b2"
+    alt unchanged
+        S-->>C: 304 Not Modified, no body
+    else changed
+        S-->>C: 200, ETag "c3d4", new body
+    end
+```
+<!-- /diagram:04-http/07-negotiation-and-caching -->
+
 ## Your task
 
 - `MakeETag(body []byte) string` returns a strong ETag: a double-quoted string of the first 16 hex characters of the SHA-256 of the body, like `"3a7bd3e2360a3d29"`.

@@ -19,6 +19,18 @@ After week 10, continue with [11 Distributed systems](../curriculum/11-distribut
 
 Prefer Python or Go? Follow the same weeks in the [Python](../tracks/python/README.md) or [Go](../tracks/go/README.md) track: module 01 to 03 cover that language, and modules 04 to 13 use the same ids. Doing a module in a second language afterwards is a fast way to see how each language models errors, time and concurrency.
 
+*Figure: ten weeks of lessons in one language, then the extra modules, then projects. A second language is optional and fastest after the first pass.*
+
+```mermaid
+flowchart LR
+    W1["weeks 1-2<br>modules 01-03<br>the language"] --> W3["weeks 3-5<br>HTTP and API design"]
+    W3 --> W6["weeks 6-8<br>databases and security"]
+    W6 --> W9["weeks 9-10<br>testing, reliability, operations"]
+    W9 --> X["modules 11-13<br>distributed, performance, AI"]
+    X --> P["projects track<br>weeks 11+"]
+    W9 -. "optional" .-> L2["same modules in<br>a second language"]
+```
+
 ## Projects track
 
 After the lessons, work through projects at your own pace. [docs/projects.md](projects.md) lists prerequisites and time estimates. A balanced route of about 12 weeks:

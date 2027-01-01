@@ -2,6 +2,25 @@
 
 Web frameworks run a request through a chain of functions (logging, auth, parsing) and then a final handler. Each middleware receives the context and a `next` function. Code before `next()` runs on the way in, code after it runs on the way out. This is the "onion" model of Express, Koa and Go's `func(http.Handler) http.Handler` wrappers.
 
+<!-- diagram:04-http/05-middleware-compose -->
+*Figure: middleware runs like an onion. Each layer runs code before calling `next`, the handler runs in the middle, and the layers finish in reverse order. A layer that does not call `next` short-circuits the rest.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant L as logging
+    participant A as auth
+    participant H as handler
+    C->>L: request
+    L->>A: next()
+    A->>H: next()
+    H-->>A: response
+    A-->>L: returns
+    L-->>C: response (and log line)
+    Note over A: without a valid token,<br>auth returns 401 and never calls next()
+```
+<!-- /diagram:04-http/05-middleware-compose -->
+
 ## Your task
 
 ```go

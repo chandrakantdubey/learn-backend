@@ -41,6 +41,19 @@ World size defaults to 1000 x 1000; positions are clamped to `[0, width] x [0, h
 4. **Bullets** (creation order): move by one tick's travel. A bullet hits the alive player (other than its owner) closest to the bullet's *path segment* from old to new position, if within the player radius: choose the player whose closest-approach parameter `t` along the segment is smallest (ties: earlier joiner). Testing the whole segment, not just the end point, stops fast bullets from tunnelling through players. A hit removes the bullet and deals damage; at 0 HP the player dies (`alive = false`, respawn scheduled) and the owner's score increases by 1.
 5. **Expiry:** bullets that left the world, or have lived 40 ticks, are removed. A bullet's age is the number of ticks it has moved; it is removed once its age reaches 40.
 
+*Figure: each server tick applies the inputs received since the last tick, then runs the steps in a fixed order so every replay of the same inputs produces the same world, and sends each player a snapshot of what is near them.*
+
+```mermaid
+flowchart LR
+    IN["inputs queued<br>since last tick"] --> R["1 respawns"]
+    R --> MV["2 movement"]
+    MV --> SH["3 shooting"]
+    SH --> BU["4 bullets: swept hits"]
+    BU --> EX["5 expiry"]
+    EX --> SNAP["snapshots per player<br>interest radius only"]
+    SNAP --> NEXT["next tick"]
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- multiplayer-game`).

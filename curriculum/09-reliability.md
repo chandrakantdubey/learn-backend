@@ -10,6 +10,20 @@ Dependencies fail, processes restart and messages are delivered twice. This modu
 - On shutdown, stop taking new work, finish in-flight work within a deadline, then exit.
 - Write data and the event announcing it in one transaction (outbox). Receivers deduplicate by message id (inbox).
 
+*Figure: the reliability patterns wrap a flaky dependency from both sides: callers use timeouts, retries and a breaker, background work goes through a durable queue, and events leave through an outbox.*
+
+```mermaid
+flowchart LR
+    REQ["request"] --> CACHE["cache + single-flight"]
+    CACHE -- "miss" --> BR["circuit breaker"]
+    BR --> RET["timeout + retry with backoff"]
+    RET --> DEP[("flaky dependency")]
+    REQ --> TX["transaction writes data<br>and an outbox row"]
+    TX --> RELAY["outbox relay"] --> Q[["job queue<br>retries, dead letters"]]
+    Q --> W["worker with an idempotent inbox"]
+    SIG["SIGTERM"] -. "drain in-flight work" .-> REQ
+```
+
 ## Where languages differ
 
 Concurrency primitives differ: promises and the event loop in Node.js, threads or `asyncio` in Python, goroutines, mutexes and channels in Go. The Go lessons run under the race detector.

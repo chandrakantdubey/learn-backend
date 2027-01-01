@@ -11,6 +11,22 @@ An API is a promise to clients you do not control. This module covers the parts 
 - A token bucket allows bursts and enforces an average rate. Return `429` with `Retry-After`.
 - `PATCH` with JSON Merge Patch changes only what is sent. Pair it with a version check so two editors cannot overwrite each other.
 
+*Figure: a write request passes through the API contract in a fixed order: rate limit, validation, idempotency, then the version check before the change is applied.*
+
+```mermaid
+flowchart LR
+    Q["PATCH /items/7<br>Idempotency-Key, If-Match"] --> RL{"token available?"}
+    RL -- "no" --> E429["429 + Retry-After"]
+    RL -- "yes" --> V{"body valid?"}
+    V -- "no" --> E422["422 with every field error"]
+    V -- "yes" --> I{"key seen before?"}
+    I -- "same body" --> REPLAY["replay stored response"]
+    I -- "other body" --> E409["409 conflict"]
+    I -- "new" --> VER{"version matches?"}
+    VER -- "no" --> E412["412 version conflict"]
+    VER -- "yes" --> OK["apply merge patch<br>200, version + 1"]
+```
+
 ## Where languages differ
 
 The contracts are the same. What changes is how types are checked: Python needs explicit `isinstance` checks (and `True` is an `int`), Go's static types catch some errors at compile time but JSON decoding still needs validation, and JavaScript has no integers distinct from floats.

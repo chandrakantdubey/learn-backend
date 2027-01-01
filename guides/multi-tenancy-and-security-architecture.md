@@ -19,12 +19,40 @@ Controls that make shared models safe:
 - Tests that create two tenants and assert that tenant A cannot read or change tenant B's data on every endpoint.
 - Per-tenant quotas and rate limits so a noisy tenant cannot starve others.
 
+*Figure: three ways to isolate tenants, from cheapest to strongest. Shared tables need the tenant filter on every query, which row-level security can enforce.*
+
+```mermaid
+flowchart LR
+    subgraph Shared["shared tables"]
+        T1[("orders<br>tenant_id = a, b, c")]
+    end
+    subgraph Schema["schema per tenant"]
+        S1[("a.orders")]
+        S2[("b.orders")]
+    end
+    subgraph Database["database per tenant"]
+        D1[("db_a")]
+        D2[("db_b")]
+    end
+    Shared -- "more isolation, more cost" --> Schema --> Database
+```
+
 ## Authorization model
 
 - Authentication proves who. Authorization decides what. Check on every request, at the resource level ([lesson 07](../curriculum/07-security.md)), not only at the route.
 - Start with roles scoped to a tenant. Move to attribute- or relationship-based rules when roles multiply.
 - Deny by default. Log authorization failures.
 - Prefer short-lived access tokens with refresh tokens that can be revoked. Keep an audit log of sensitive actions.
+
+*Figure: the tenant id comes only from the verified token and is applied inside every query, so no request parameter can switch tenants.*
+
+```mermaid
+flowchart LR
+    TOK["verified token<br>tenant = acme"] --> CTX["request context"]
+    BODY["request body<br>tenant = globex"] -. "ignored" .-> X["never used for scoping"]
+    CTX --> REPO["repository adds<br>WHERE tenant_id = acme"]
+    REPO --> RLS[("row-level security<br>as a second guard")]
+```
 
 ## Threat modeling
 
@@ -39,6 +67,18 @@ Typical controls:
 - Signed webhooks with timestamps to block replays ([lesson 07.07](../tracks/node/07-security/07-signed-webhooks)).
 - Dependency scanning and a pinned, minimal base image.
 - CORS, CSRF and security headers where browsers are involved ([lesson 07.06](../tracks/node/07-security/06-cors-csrf-headers)).
+
+*Figure: threat modeling walks each data flow and asks the STRIDE questions, then records the top risks and their controls.*
+
+```mermaid
+flowchart TD
+    DF["each data flow:<br>browser to API, API to DB, webhook in"] --> S["Spoofing: who is calling?"]
+    DF --> T["Tampering: can data change on the way?"]
+    DF --> R["Repudiation: can we prove who did it?"]
+    DF --> I["Information disclosure: what can leak?"]
+    DF --> D["Denial of service: what can be exhausted?"]
+    DF --> E["Elevation of privilege: how could a user act as admin?"]
+```
 
 ## Secrets, keys and data
 

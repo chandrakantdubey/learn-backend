@@ -42,6 +42,21 @@ state-of-the-art     a chunk that tokenizes to several terms is treated as a phr
 - A phrase clause is scored like a single term whose `tf` is the number of phrase occurrences in the document and whose `n` is the number of documents containing the phrase.
 - A document must match every `+` clause, no `-` clause, and, if there are no `+` clauses, at least one optional clause. Its score sums BM25 over its matching `+` and optional clauses.
 
+*Figure: documents are tokenized into an inverted index of postings. A query is parsed, its terms are looked up, candidates are scored with BM25, and snippets show the matching text.*
+
+```mermaid
+flowchart LR
+    subgraph Indexing
+        direction TB
+        D["document"] --> TOK["tokenize, lowercase"] --> POST[("inverted index<br>term -> doc ids + positions")]
+    end
+    subgraph Query
+        direction TB
+        Q["query string"] --> PQ["parse: terms, phrases,<br>AND, OR, NOT"] --> LOOK["look up postings"] --> SC["BM25 score, rank"] --> SN["snippets"]
+    end
+    POST --> LOOK
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- search-engine`).

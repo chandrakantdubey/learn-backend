@@ -24,6 +24,18 @@ A market order behaves like `IOC` with no price limit.
 
 **Funds.** To place a buy limit order of `qty` at `price`, the exchange locks `price * qty` of the quote asset (money). To place a sell order it locks `qty` of the base asset (shares). Trades move locked funds to the counterparty. If a buy trades at a better price than its limit, the difference is refunded. Cancelling or finishing an order unlocks what remains. Total money and total shares in the system never change except through deposits.
 
+*Figure: an incoming order matches against the best price on the other side first, oldest order first at each price, and whatever is left rests in the book.*
+
+```mermaid
+flowchart TD
+    O["buy 100 @ 10.05"] --> M{"best ask <= 10.05?"}
+    M -- "yes" --> F["fill against the oldest order<br>at the best ask"]
+    F --> LEFT{"quantity left?"}
+    LEFT -- "yes" --> M
+    LEFT -- "no" --> DONE["fully filled"]
+    M -- "no" --> REST["rest the remainder<br>on the bid side at 10.05"]
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- order-book`).

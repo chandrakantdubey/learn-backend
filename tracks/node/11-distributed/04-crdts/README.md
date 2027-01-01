@@ -2,6 +2,23 @@
 
 A conflict-free replicated data type (CRDT) lets replicas accept writes independently and still converge, with no coordination. The trick is a `merge` function that is **commutative, associative and idempotent**, so merge order, grouping and repeats do not matter.
 
+<!-- diagram:11-distributed/04-crdts -->
+*Figure: in an OR-Set every add creates a unique tag and a remove deletes only the tags it has seen. A concurrent add on another replica carries a new tag, so after merging the item is still present.*
+
+```mermaid
+sequenceDiagram
+    participant A as Replica A
+    participant B as Replica B
+    A->>A: add(x) tag a:1
+    A->>B: merge: B now has x {a:1}
+    B->>B: remove(x) removes tag a:1
+    A->>A: add(x) again, tag a:2 (concurrent with the remove)
+    A->>B: merge both ways
+    B->>A: merge both ways
+    Note over A,B: x has tag a:2, which no remove has seen: both replicas keep x
+```
+<!-- /diagram:11-distributed/04-crdts -->
+
 ## Concepts
 
 - **G-Counter** (grow-only): one counter per replica; value is the sum; merge is the per-replica max.

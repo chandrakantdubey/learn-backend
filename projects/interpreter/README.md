@@ -48,6 +48,17 @@ for (var i = 0; i < len(xs); i = i + 1) { print xs[i]; }
 
 **Indexing**: lists and strings take integer indexes from 0; anything else, or out of range, is a runtime error. Lists support `xs[i] = v`.
 
+*Figure: source code flows through three stages. Errors report the line where they happened, and limits on steps and call depth stop runaway scripts.*
+
+```mermaid
+flowchart LR
+    SRC["source text"] --> SCAN["scanner<br>tokens with line numbers"]
+    SCAN --> PARSE["parser<br>recursive descent to an AST"]
+    PARSE --> EVAL["evaluator<br>environments and closures"]
+    EVAL --> OUT["result + printed output"]
+    LIMITS["step and depth limits"] -.-> EVAL
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- interpreter`).

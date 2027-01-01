@@ -23,6 +23,21 @@ Treat every client-controlled value as untrusted: path and query parameters, hea
 
 Validation answers “is this input well-formed and allowed by the contract?” Domain rules answer “is this operation valid in the current state?” For example, a quantity may be a positive integer but an order may still be unfulfillable. Keep these outcomes distinguishable to clients without exposing internal details.
 
+*Figure: a request passes the boundary checks before any business logic runs, and each check has its own status code.*
+
+```mermaid
+flowchart LR
+    R["request"] --> SZ{"size and content type ok?"}
+    SZ -- "no" --> E1["413 / 415"]
+    SZ -- "yes" --> AU{"authenticated?"}
+    AU -- "no" --> E2["401"]
+    AU -- "yes" --> VA{"valid input?"}
+    VA -- "no" --> E3["400 / 422"]
+    VA -- "yes" --> AZ{"allowed?"}
+    AZ -- "no" --> E4["403 / 404"]
+    AZ -- "yes" --> BL["business logic"]
+```
+
 ## Method semantics and retries
 
 HTTP defines method semantics, but method choice does not replace application-level reasoning about side effects.
@@ -38,6 +53,18 @@ HTTP defines method semantics, but method choice does not replace application-le
 Idempotence means repeated identical requests have the same intended effect as one request. It does not mean responses are identical or that the server records no audit events. A client may retry an idempotent request after an ambiguous connection failure; a `POST` that charges a card or creates an order needs an explicit deduplication contract before automatic retry. Use an idempotency key scoped to the caller and operation, bind it to a request fingerprint, and define key expiry and replayed-response behavior.
 
 Use conditional requests when a write depends on a version the client previously read. Return an `ETag`, accept `If-Match`, and reject a stale precondition (commonly `412 Precondition Failed`) rather than silently overwriting newer state. A patch format and its business operation determine whether repeating that patch is safe; do not infer that from the word “partial.”
+
+*Figure: safe methods can be retried freely, idempotent methods can be repeated with the same effect, and POST needs an idempotency key to be retried safely.*
+
+```mermaid
+flowchart TD
+    M["method"] --> SAFE["GET, HEAD, OPTIONS<br>safe: no state change"]
+    M --> IDEM["PUT, DELETE<br>idempotent: same effect twice"]
+    M --> POST["POST, PATCH<br>not idempotent"]
+    SAFE --> R1["retry freely"]
+    IDEM --> R2["retry freely"]
+    POST --> R3["retry only with an<br>Idempotency-Key"]
+```
 
 ## Status and error contract
 

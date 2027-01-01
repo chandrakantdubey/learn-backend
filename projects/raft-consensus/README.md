@@ -30,6 +30,18 @@ Every node is in one of three states.
 
 Log indexes start at 1. Index 0 means "before the first entry" with term 0.
 
+*Figure: every node is a follower, a candidate or the leader. Terms only go up, and seeing a higher term always turns a node back into a follower.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Follower
+    Follower --> Candidate: election timeout
+    Candidate --> Candidate: split vote, new timeout
+    Candidate --> Leader: votes from a majority
+    Candidate --> Follower: higher term or a leader's heartbeat
+    Leader --> Follower: higher term seen
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- raft-consensus`) and export:
@@ -62,6 +74,25 @@ The returned node has:
 **Persisted shape.** `storage.save` receives `{ currentTerm, votedFor, log }`, where `log` is the same array as above. The tests read it back and check that what you saved matches what the node reports at the moment each message is sent.
 
 **Ticks and delivery.** Several messages can be sent from inside `tick`, `receive` or `propose`. Do not rely on `send` being asynchronous or synchronous. A one-node cluster must elect itself on timeout and commit without any messages.
+
+*Figure: the leader appends a command to its log and replicates it. Once a majority stores it, the entry is committed and every node applies it in log order.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant L as Leader (term 4)
+    participant F1 as Follower 1
+    participant F2 as Follower 2
+    C->>L: propose set x=1
+    L->>L: append at index 7, term 4
+    L->>F1: appendEntries(prev 6, entries [7])
+    L->>F2: appendEntries(prev 6, entries [7])
+    F1-->>L: success, matchIndex 7
+    Note over L: 2 of 3 store index 7: commit
+    L->>L: commitIndex = 7, apply x=1
+    L->>F1: heartbeat, leaderCommit 7
+    L->>F2: heartbeat, leaderCommit 7
+```
 
 ## Tips
 

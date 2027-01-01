@@ -181,6 +181,11 @@ export function renderBlocks(lines, ctx, collect) {
       while (i < lines.length && !(lines[i].trim().startsWith(fence[0].repeat(fence.length)) && /^\s*[`~]+\s*$/.test(lines[i]))) body.push(lines[i++]);
       i++;
       const code = body.join('\n');
+      if (lang === 'mermaid') {
+        // Drawn in the browser by the vendored Mermaid (tools/site/vendor). The source stays readable without JavaScript.
+        html += `<figure class="diagram"><pre class="mermaid">${escapeHtml(code)}</pre></figure>\n`;
+        continue;
+      }
       html += `<pre><code${lang ? ` class="language-${escapeHtml(lang)}"` : ''}>${highlight(code, lang)}</code></pre>\n`;
       continue;
     }

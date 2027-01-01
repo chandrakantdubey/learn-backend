@@ -11,6 +11,21 @@ Security is mostly a set of specific, testable rules applied every time. This mo
 - Cookies carrying sessions need `HttpOnly`, `Secure` and `SameSite`. Cookie-authenticated writes need a CSRF check.
 - Webhooks are signed with a timestamp to block replays.
 
+*Figure: every request passes identity checks first and then an authorization decision for the specific resource. Input that leaves the service (paths, URLs) is checked before use.*
+
+```mermaid
+flowchart LR
+    REQ["request"] --> ORIG{"cross-site write?<br>CSRF check"}
+    ORIG -- "rejected" --> E403a["403"]
+    ORIG -- "ok" --> ID{"who is it?<br>session cookie or signed token"}
+    ID -- "unknown" --> E401["401"]
+    ID -- "user" --> AZ{"may this user do this<br>to this resource?"}
+    AZ -- "other tenant" --> E404["404"]
+    AZ -- "no" --> E403b["403"]
+    AZ -- "yes" --> IN["validate paths and URLs<br>before touching files or the network"]
+    IN --> OK["handler"]
+```
+
 ## Where languages differ
 
 Every standard library has HMAC and SHA-256. Python has `hashlib.pbkdf2_hmac` and `scrypt` built in, Node.js has `crypto.scrypt`, and Go keeps scrypt and argon2 in `golang.org/x/crypto`, so the Go and Python lessons build PBKDF2 from HMAC to show the mechanism.

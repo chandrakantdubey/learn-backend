@@ -42,6 +42,16 @@ All bodies are JSON. Errors have the shape `{ "error": { "code": "...", "message
 - Cancelling an already-cancelled reservation returns `200` with the cancelled reservation and does not release stock a second time.
 - Request bodies are limited to 16 KiB.
 
+*Figure: a reservation takes stock atomically with its creation, and cancelling returns the stock exactly once. A repeated request with the same idempotency key replays the original response and takes no stock.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active: POST /v1/reservations (stock -= quantity)
+    Active --> Cancelled: POST /cancel (stock += quantity, once)
+    Cancelled --> Cancelled: cancel again (200, no stock change)
+    Cancelled --> [*]
+```
+
 ## Invariant
 
 For every item, at all times:

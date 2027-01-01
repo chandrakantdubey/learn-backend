@@ -29,6 +29,23 @@ For every route, ask separately: may this principal call this function? May they
 
 Select the smallest approach that fits clients and revocation needs. Avoid rolling your own password reset, token signing, OAuth or session cryptography. Store passwords only as salted, deliberately expensive password hashes using a maintained library and current guidance; never encrypt a password for later recovery or log credentials.
 
+*Figure: a browser sign-in with the authorization code flow and PKCE: the code is useless without the verifier that only the client holds.*
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant App as Your app
+    participant IdP as Identity provider
+    App->>App: make verifier, challenge = SHA256(verifier)
+    U->>IdP: authorize?client_id, redirect_uri, state, code_challenge
+    IdP->>U: login and consent
+    IdP-->>U: redirect with code and state
+    U->>App: code, state
+    App->>IdP: token request: code + code_verifier
+    IdP-->>App: ID token, access token, refresh token
+    App->>App: verify ID token, create session
+```
+
 ## OAuth and OIDC flow decisions
 
 Use a maintained protocol library and identity provider rather than implementing OAuth or token verification yourself. For the authorization-code flow, public clients must use PKCE; confidential clients should use it as well. Require exact registered redirect-URI matching and bind each authorization response to its initiating transaction with PKCE or a unique `state` value. For OIDC, validate the issuer and nonce as required by the selected flow. Avoid the Implicit grant and the Resource Owner Password Credentials grant.
@@ -43,6 +60,19 @@ Use an allow-list of writable properties. Separate input and output schemas from
 
 Prefer least privilege: narrow database roles, scopes and service credentials; separate administrative actions; and avoid broad wildcard permissions. Fail closed when identity or policy evaluation is unavailable unless a specifically designed, safe degraded mode exists.
 
+*Figure: authentication happens once at the edge, authorization happens near the data on every access, with the tenant taken from the verified identity.*
+
+```mermaid
+flowchart LR
+    R["request"] --> AN["authenticate<br>session or token"]
+    AN --> CTX["principal: user, tenant, roles"]
+    CTX --> H["handler"]
+    H --> REPO["repository<br>WHERE tenant_id = principal.tenant"]
+    REPO --> POL{"policy: may this principal<br>act on this row?"}
+    POL -- "no" --> DENY["403 or 404"]
+    POL -- "yes" --> OK["proceed"]
+```
+
 ## Security tests
 
 Create an access matrix with rows for principal/resource/action and expected outcome. Include:
@@ -56,6 +86,23 @@ Create an access matrix with rows for principal/resource/action and expected out
 - tenant boundary crossing and background execution identity.
 
 Check response bodies and side effects too: a denied request must not mutate state or leak protected fields through error text, list counts, export jobs or logs.
+
+*Figure: refresh-token rotation: every refresh returns a new token and invalidates the old one. Presenting an old token again means it was stolen, so the whole family is revoked.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Auth server
+    participant X as Attacker
+    C->>A: refresh with R1
+    A-->>C: access token, R2 (R1 now used)
+    X->>A: refresh with stolen R1
+    A->>A: R1 already used: reuse detected
+    A-->>X: 401
+    A->>A: revoke R2 and the whole family
+    C->>A: refresh with R2
+    A-->>C: 401, sign in again
+```
 
 ## Practice lab: multi-tenant notes
 

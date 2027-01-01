@@ -26,6 +26,22 @@
 3. Build the prompt: instructions, retrieved chunks in delimited blocks with ids, the question. Ask for an answer using only the sources and for citation ids.
 4. Stream the answer. Resolve citation ids to document links. Log the trace.
 
+*Figure: ingestion runs asynchronously from document changes to versioned chunk rows. Queries embed the question, search with the ACL filter inside the database query, rerank and generate.*
+
+```mermaid
+flowchart LR
+    subgraph Ingestion
+        direction TB
+        SRC["document changed"] --> OB["outbox event"] --> W["worker: extract,<br>chunk, embed"] --> UP["upsert chunks<br>doc_id, version, acl"]
+    end
+    subgraph Query
+        direction TB
+        Q["question + user groups"] --> E["embed"] --> S["vector + keyword search<br>WHERE acl && user_groups"] --> RR["rerank to 6"] --> GEN["generate with citations"]
+    end
+    UP --> DB[("chunks + vectors")]
+    DB --> S
+```
+
 ## Data model
 
 `chunks(id, doc_id, chunk_index, version, text, embedding vector(1024), acl text[], tenant_id)` with an HNSW index on `embedding` and a GIN index on `acl`. `documents(id, source_url, title, version, updated_at, status)`. `queries(id, user_id, prompt_version, model, latency_ms, tokens_in, tokens_out, cost, retrieved_chunk_ids, feedback)`.
@@ -47,6 +63,17 @@
 | ACL filter bug | data leak | filter in the database query, tests with two tenants and two groups, audit log |
 | Prompt injection inside a document | model follows attacker text | delimit sources, no side-effecting tools, output checks |
 | Nothing relevant retrieved | confident wrong answer | similarity threshold, "I could not find this" response |
+
+*Figure: when nothing relevant is retrieved, the system says so instead of letting the model guess. A similarity threshold decides.*
+
+```mermaid
+flowchart TD
+    Q["question"] --> S["search top 30"]
+    S --> T{"best score above<br>the threshold?"}
+    T -- "no" --> NF["I could not find this<br>in your documents"]
+    T -- "yes" --> RR["rerank, generate,<br>cite sources"]
+    GEN_DOWN["generation provider down"] -. "breaker open" .-> SRC["show the sources only"]
+```
 
 ## Evaluation
 

@@ -19,6 +19,17 @@ A **trie** where each node stores the top K completions for its prefix:
 
 For one machine, keep the trie in memory. For scale, shard by prefix range (for example, the first two characters), with replicas for read traffic. Skewed prefixes (`s`, `th`) need splitting by a longer prefix.
 
+*Figure: each trie node stores the top suggestions for its prefix, so a lookup walks only the prefix characters and never scans a subtree.*
+
+```mermaid
+flowchart TD
+    ROOT["(root)"] --> T["t<br>top: the, twitter, tesla"]
+    T --> TE["te<br>top: tesla, tennis, test"]
+    TE --> TES["tes<br>top: tesla, test, testing"]
+    TE --> TEN["ten<br>top: tennis, tent"]
+    T --> TW["tw<br>top: twitter, twitch"]
+```
+
 ## Building the data
 
 1. Log completed searches with timestamps.
@@ -28,11 +39,41 @@ For one machine, keep the trie in memory. For scale, shard by prefix range (for 
 
 Real-time trending is a second small structure updated from a stream, merged at read time.
 
+*Figure: a batch job aggregates search logs into counts, builds a new trie snapshot, validates it, and servers swap to it atomically while keeping the previous one for rollback.*
+
+```mermaid
+flowchart LR
+    LOGS[("search logs")] --> AGG["daily aggregation<br>counts with decay"]
+    AGG --> BUILD["build trie snapshot v42"]
+    BUILD --> VAL{"valid? size, blocklist,<br>sample queries"}
+    VAL -- "no" --> KEEP["keep v41"]
+    VAL -- "yes" --> SRV["servers load v42<br>and swap atomically"]
+    TREND["streaming trending counts"] --> SRV
+```
+
 ## Serving
 
 - Cache responses by prefix at the CDN and in the application. Most requests hit popular prefixes.
 - The client debounces keystrokes (wait 100 to 150 ms), cancels outdated requests, and caches earlier results locally.
 - Filter unsafe or removed suggestions with a blocklist at build time and serving time.
+
+*Figure: most keystrokes are answered by the browser or the CDN. Only uncached prefixes reach the suggestion servers.*
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant CDN
+    participant S as Suggest server
+    U->>U: debounce 120 ms, cancel older request
+    U->>CDN: GET /suggest?q=tes
+    alt cached prefix
+        CDN-->>U: top 8
+    else miss
+        CDN->>S: q=tes
+        S-->>CDN: top 8, Cache-Control: max-age=300
+        CDN-->>U: top 8
+    end
+```
 
 ## Failure modes and trade-offs
 

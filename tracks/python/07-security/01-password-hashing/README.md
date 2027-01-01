@@ -2,6 +2,27 @@
 
 Never store passwords, and never store a fast hash of them. A password hash must be **salted** (so identical passwords differ and rainbow tables fail) and **slow** (so guessing is expensive). PBKDF2 repeats HMAC thousands of times. In production prefer scrypt or argon2 where available; PBKDF2 is simple enough to build from the HMAC primitive, which is the point of this lesson.
 
+<!-- diagram:07-security/01-password-hashing -->
+*Figure: registration stores a random salt, the iteration count and a slow hash, never the password. Login repeats the same derivation and compares in constant time.*
+
+```mermaid
+flowchart LR
+    subgraph Register
+        direction TB
+        P1["password"] --> K1["PBKDF2(password, random salt,<br>600000 iterations)"]
+        K1 --> S1[("store: algorithm, iterations,<br>salt, hash")]
+    end
+    subgraph Login
+        direction TB
+        P2["password attempt"] --> K2["PBKDF2 with the stored<br>salt and iterations"]
+        S1 --> K2
+        K2 --> C{"constant-time<br>compare with stored hash"}
+        C -- "equal" --> OK["signed in<br>(rehash if iterations are old)"]
+        C -- "different" --> NO["rejected"]
+    end
+```
+<!-- /diagram:07-security/01-password-hashing -->
+
 ## PBKDF2-HMAC-SHA256
 
 For output block `i` (starting at 1):

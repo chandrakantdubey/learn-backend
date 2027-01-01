@@ -15,6 +15,19 @@ Worked system designs. Each follows the same structure so you can compare them, 
 
 Use the [design doc](../templates/design-doc.md) and [ADR](../templates/adr.md) templates for real work.
 
+*Figure: the method is a loop: clarify, estimate, sketch the API and data, draw the flow, then deepen the hard part and its failure modes until the trade-offs are explicit.*
+
+```mermaid
+flowchart LR
+    R["requirements<br>and non-goals"] --> E["estimates<br>rps, storage, bandwidth"]
+    E --> API["API and<br>data model"]
+    API --> F["high-level flow"]
+    F --> D["deepen the hard part"]
+    D --> FM["failure modes"]
+    FM --> T["trade-offs"]
+    T -. "new constraint found" .-> R
+```
+
 ## Designs
 
 | Design | Core ideas |

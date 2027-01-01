@@ -18,6 +18,22 @@ A client sends each command as an array of bulk strings. For humans, a server al
 
 Clients may **pipeline**: send many commands without waiting. TCP may split or merge them arbitrarily, so one `data` event can hold half a command or five commands. Replies must come back in order.
 
+*Figure: the server reads bytes into a buffer, parses as many complete RESP values as it can, runs each command against the keyspace, and writes replies in order. Expired keys are removed when they are touched.*
+
+```mermaid
+flowchart LR
+    SOCK["socket bytes"] --> BUF["buffer"]
+    BUF --> PARSE{"complete RESP<br>array?"}
+    PARSE -- "no" --> WAIT["wait for more bytes"]
+    PARSE -- "yes" --> CMD["command + args"]
+    CMD --> EXP{"key expired?"}
+    EXP -- "yes" --> DEL["delete, treat as missing"]
+    EXP -- "no" --> RUN["run on the keyspace<br>strings, lists, hashes"]
+    DEL --> RUN
+    RUN --> REPLY["RESP reply, in order"]
+    REPLY --> BUF
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- redis-server`).

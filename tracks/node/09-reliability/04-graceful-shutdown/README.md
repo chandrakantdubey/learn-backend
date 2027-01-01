@@ -2,6 +2,27 @@
 
 Deploys, autoscaling and `kubectl delete pod` all send your process `SIGTERM`. If the process exits immediately, every in-flight request fails (clients see resets and 502s). Graceful shutdown means: stop taking new work, finish the work in progress, release resources, then exit, with a deadline.
 
+<!-- diagram:09-reliability/04-graceful-shutdown -->
+*Figure: on SIGTERM the server stops accepting new work, lets in-flight requests finish within a deadline, and then exits. New requests during the drain get 503 so the load balancer retries elsewhere.*
+
+```mermaid
+sequenceDiagram
+    participant O as Orchestrator
+    participant S as Server
+    participant W as In-flight requests
+    O->>S: SIGTERM
+    S->>S: draining = true, readiness fails
+    Note over S: new requests get 503
+    S->>W: wait for in-flight count to reach 0
+    alt all finish before the deadline
+        W-->>S: drained
+        S->>O: exit 0
+    else deadline passes
+        S->>O: exit (remaining requests cut off)
+    end
+```
+<!-- /diagram:09-reliability/04-graceful-shutdown -->
+
 ## Sequence
 
 1. Mark the instance as shutting down. Readiness probes now fail so the load balancer stops routing here.

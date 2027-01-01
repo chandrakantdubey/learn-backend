@@ -4,6 +4,17 @@
 
 Without an index, the database reads every row (a scan). With a B-tree index it jumps to the matching rows (a search). The plan tells you which one happened: `EXPLAIN QUERY PLAN SELECT ...` prints lines like `SEARCH orders USING INDEX idx_x (user_id=?)` or `SCAN orders`. Column **order** in a composite index matters: `(user_id, created_at)` serves `WHERE user_id = ? ORDER BY created_at DESC` with no separate sort.
 
+<!-- diagram:06-databases/07-indexes-and-explain -->
+*Figure: without an index the database reads every row and sorts them. A composite index on `(user_id, created_at)` jumps to one user's rows, already in date order, so no sort is needed.*
+
+```mermaid
+flowchart LR
+    Q["WHERE user_id = 3<br>ORDER BY created_at DESC<br>LIMIT 10"] --> P{"Index on<br>(user_id, created_at)?"}
+    P -- "no" --> S["SCAN orders (all rows)<br>then TEMP B-TREE for ORDER BY"]
+    P -- "yes" --> I["SEARCH orders USING INDEX<br>read 10 entries backwards<br>no sort step"]
+```
+<!-- /diagram:06-databases/07-indexes-and-explain -->
+
 ## Schema (provided)
 
 ```sql

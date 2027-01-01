@@ -1,6 +1,13 @@
 # Plan: diagrams across the course
 
-Status: **proposed, not started**. This plan is for maintainers and contributors. Work items are grouped into phases, and each phase can be merged on its own.
+Status: **done**. The plan below is kept as the record of what was built and why.
+
+## Outcome
+
+- Format: `mermaid` code blocks. GitHub renders them natively. The site loads a vendored, pinned copy of Mermaid 11.17.2 from `tools/site/vendor/mermaid/` (MIT license, integrity hash checked against npm) only on pages that contain a diagram, and re-renders them when the reader switches between the light and dark themes.
+- Byte layouts (DNS header, WebSocket frame, RESP, record formats) stay as `text` blocks.
+- 285 diagrams in total. 39 of them are shared lesson diagrams in `curriculum/diagrams/`, each synced into the Node.js, Python and Go lessons that cover the topic.
+- Checks: `node tools/diagrams.mjs --check` (part of `npm run verify`) fails on a stale synced copy, a marker with no source, a missing caption or a `;` in a sequence diagram. `node tools/check-diagrams.mjs` renders every built page in headless Chrome and fails on any Mermaid error. CI runs it in both themes.
 
 ## Goal
 
@@ -155,8 +162,8 @@ Language-specific modules 01 to 03 get diagrams per language where useful: Node.
 
 About 170 diagrams in total. A practical order is 0, 1, 2, then 5 (lessons are where learners spend their time), then 3, 4 and 6. Phases 2 to 6 split cleanly into pull requests per page or per module, which makes them good contributor tasks.
 
-## Open decisions
+## Decisions taken
 
-1. Vendor Mermaid in the repository (recommended) or load it from a pinned CDN URL.
-2. Whether a later phase adds a CI job that renders every diagram in a headless browser (using a pinned Mermaid CLI in that job only) to catch syntax errors that `--check` cannot see. Recommended once phase 2 is done.
-3. Whether `text` byte-layout diagrams stay as they are (recommended) or move to Mermaid `packet-beta`, which is still experimental.
+1. Mermaid is vendored in the repository, not loaded from a CDN.
+2. CI renders every diagram in headless Chrome with `tools/check-diagrams.mjs`, which uses the same vendored Mermaid as the site. No Mermaid CLI or Puppeteer is needed.
+3. Byte layouts stay as `text` blocks.

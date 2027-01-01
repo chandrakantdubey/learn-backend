@@ -27,6 +27,21 @@ Record:     NAME   TYPE(2)   CLASS(2)  TTL(4)  RDLENGTH(2)  RDATA
 
 UDP DNS messages are limited to 512 bytes unless EDNS0 is used. If a response would be larger, set the `TC` (truncated) flag and send only the header and question; the client retries over TCP.
 
+*Figure: a query is one UDP datagram. The server decodes the header and question, looks the name up in its zone, and answers with the same id and the matching records, or NXDOMAIN.*
+
+```mermaid
+sequenceDiagram
+    participant R as Resolver
+    participant S as DNS server (UDP)
+    R->>S: id 0x1a2b, QR=0, question: api.example.test A
+    S->>S: decode header + question, look up the zone
+    alt name exists
+        S-->>R: id 0x1a2b, QR=1, AA=1, answer: A 192.0.2.10, TTL 300
+    else unknown name in our zone
+        S-->>R: id 0x1a2b, RCODE=3 NXDOMAIN
+    end
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- dns-server`).
@@ -43,6 +58,14 @@ Edit `starter/index.mjs` (`npm run project -- dns-server`).
    - Name does not exist in the zone: `NXDOMAIN`. Name exists but has no record of the type (and no CNAME): `NOERROR` with zero answers.
    - If the name has a `CNAME` and the query is not for `CNAME`: answer with the CNAME record, then follow the target while it exists in the zone (at most 8 hops), adding records of the queried type. Query type `ANY` (255) returns every record at the name.
    - If the encoded response exceeds 512 bytes: set `TC` and send only header and question.
+
+*Figure: name compression: a name that already appeared in the message is replaced by a 2-byte pointer to its first occurrence, which keeps answers small.*
+
+```mermaid
+flowchart LR
+    Q["question at offset 12:<br>3 api 7 example 4 test 0"] --> A1["answer 1 name:<br>pointer 0xC00C (offset 12)"]
+    Q --> A2["answer 2 name:<br>3 www + pointer to 'example.test'"]
+```
 
 ## Check it with a real resolver
 

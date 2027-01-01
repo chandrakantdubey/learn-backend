@@ -10,6 +10,24 @@ A request often fans out: load the user, their orders and their settings at the 
 - Functions you start must watch `ctx.Done()`, otherwise cancelling does nothing.
 - An optional limit on concurrency keeps a big fan-out from overwhelming a dependency. A buffered channel used as a semaphore does this.
 
+*Figure: the first function to fail records its error and cancels the shared context. The others see `ctx.Done()` and stop, and `Wait` returns only after every goroutine has finished, with the first error.*
+
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant G as Group
+    participant U as load user
+    participant O as load orders
+    C->>G: Go(load user), Go(load orders)
+    G->>U: run
+    G->>O: run
+    O-->>G: error: db timeout
+    G->>G: first error wins, cancel(ctx)
+    U-->>G: sees ctx.Done(), returns
+    C->>G: Wait()
+    G-->>C: db timeout (after both returned)
+```
+
 ## Your task
 
 - `WithContext(ctx context.Context) (*Group, context.Context)` returns a group and a derived context that is cancelled when any function fails or `Wait` returns.

@@ -32,7 +32,7 @@ function walk(dir, files = []) {
 }
 
 const INCLUDED = (f) => f === 'README.md' || f === 'CONTRIBUTING.md' || f === 'ROADMAP.md' || f.startsWith('docs/') || f.startsWith('guides/')
-  || f.startsWith('curriculum/') || (f.startsWith('projects/') && f.endsWith('/README.md'))
+  || (f.startsWith('curriculum/') && !f.startsWith('curriculum/diagrams/')) || (f.startsWith('projects/') && f.endsWith('/README.md'))
   || (f.startsWith('tracks/') && f.endsWith('/README.md') && !f.startsWith('tracks/_template/'));
 
 function outPathFor(src) {
@@ -217,7 +217,7 @@ ${extraMain || tocHtml(page)}
 </main>
 </div>
 <footer class="site">Learn Backend · MIT License · <a href="${GH}">Source on GitHub</a> · <a href="${GH}/edit/main/${page.src ?? ''}">Edit this page</a></footer>
-<script src="${baseSlash}assets/app.js"></script>
+${/class="mermaid"/.test(body) ? `<script src="${baseSlash}assets/mermaid.min.js"></script>\n` : ''}<script src="${baseSlash}assets/app.js"></script>
 </body>
 </html>
 `;
@@ -269,6 +269,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 emit('assets/style.css', CSS);
 emit('assets/app.js', JS);
+emit('assets/mermaid.min.js', readFileSync(join(ROOT, 'tools/site/vendor/mermaid/mermaid.min.js')));
 emit('.nojekyll', '');
 
 const stats = { lessons: lessons.length, projects: projects.length, guides: pages.filter((p) => p.section === 'Guides' && !p.src.endsWith('README.md')).length };

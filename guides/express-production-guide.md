@@ -223,6 +223,21 @@ app.get('/users/:id', specialHandler);
 
 Use this sparingly. Explicit route composition is usually easier to understand.
 
+*Figure: Express runs middleware in registration order. Each one calls `next()` to continue, sends a response to stop, or calls `next(err)` to jump to the error handlers.*
+
+```mermaid
+flowchart LR
+    R["request"] --> M1["helmet / cors"]
+    M1 -- "next()" --> M2["express.json()"]
+    M2 -- "next()" --> M3["auth"]
+    M3 -- "next()" --> RT["route handler"]
+    M3 -- "res.status(401)" --> OUT["response"]
+    RT --> OUT
+    M2 -- "next(err)" --> EH["error handler<br>(err, req, res, next)"]
+    RT -- "next(err)" --> EH
+    EH --> OUT
+```
+
 ## 5. Routing
 
 Express supports common HTTP methods:
@@ -647,6 +662,16 @@ async function createUser(input) {
 ```
 
 This makes the same business operation usable from another interface later.
+
+*Figure: a layered Express app keeps HTTP concerns in routers, rules in services and SQL in repositories, so each layer can be tested on its own.*
+
+```mermaid
+flowchart LR
+    R["router<br>parse, validate, map errors"] --> S["service<br>business rules"]
+    S --> REPO["repository<br>parameterized SQL"]
+    REPO --> DB[("database")]
+    S --> EXT["clients for<br>external APIs"]
+```
 
 ## 14. Dependency Injection
 

@@ -19,6 +19,23 @@ await fh.close();
 await rename(tmp, target);
 ```
 
+*Figure: the new content goes to a temp file in the same directory, is flushed to disk, and replaces the target with one atomic rename. A crash at any step leaves either the old file or the new one, never a mix.*
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant FS as Filesystem
+    App->>FS: create .tmp-x123.json in the same directory
+    App->>FS: write the JSON
+    App->>FS: fsync (data is on disk)
+    App->>FS: close
+    App->>FS: rename .tmp-x123.json over config.json (atomic)
+    Note over FS: readers see the old or the new file
+    alt any step fails
+        App->>FS: delete the temp file, original untouched
+    end
+```
+
 ## Your task
 
 - `readJson(path, fallback)` returns the parsed JSON. If the file does not exist return `fallback`. Any other error (including invalid JSON) is rethrown.

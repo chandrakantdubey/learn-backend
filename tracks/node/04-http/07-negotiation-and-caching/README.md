@@ -2,6 +2,25 @@
 
 HTTP lets a client say what it can accept and what it already has. Honoring that saves bandwidth (304 Not Modified), prevents lost updates (412 Precondition Failed) and lets CDNs cache correctly.
 
+<!-- diagram:04-http/07-negotiation-and-caching -->
+*Figure: with an ETag, the second request sends the tag back. If the resource has not changed, the server answers 304 with no body and the client reuses its copy.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: GET /report
+    S-->>C: 200, ETag "a1b2", body (40 KB)
+    Note over C: later
+    C->>S: GET /report, If-None-Match "a1b2"
+    alt unchanged
+        S-->>C: 304 Not Modified, no body
+    else changed
+        S-->>C: 200, ETag "c3d4", new body
+    end
+```
+<!-- /diagram:04-http/07-negotiation-and-caching -->
+
 ## Concepts
 
 **Accept** lists media types with quality values: `application/json;q=0.9, text/html, */*;q=0.1`. The default `q` is 1. `q=0` means "not acceptable". Specificity matters: `text/html` beats `text/*` beats `*/*` when matching the same type. If nothing available is acceptable, answer `406`.

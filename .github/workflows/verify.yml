@@ -18,3 +18,5 @@ jobs:
         with:
           go-version: '1.22'
       - run: npm run verify
+      - name: Render every diagram in headless Chrome
+        run: node tools/check-diagrams.mjs && node tools/check-diagrams.mjs --theme dark

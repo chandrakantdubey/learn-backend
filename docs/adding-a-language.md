@@ -4,6 +4,19 @@ The repository is built so that a new language or framework can be added without
 
 Node.js, Python and Go are tracks like any other. Read one of them (start with [tracks/python](../tracks/python/README.md)) before writing your own.
 
+*Figure: a new track is a folder with a `track.json` and lessons. Every tool reads the same config, so nothing in `tools/` changes.*
+
+```mermaid
+flowchart LR
+    T["tracks/rust/track.json"] --> R["tools/track.mjs<br>list, check, progress, verify"]
+    T --> C["tools/coverage.mjs<br>coverage and lesson tables"]
+    T --> S["tools/build-site.mjs<br>website pages and navigation"]
+    L["tracks/rust/NN-module/NN-topic/<br>README, starter, solution, tests"] --> R
+    L --> C
+    L --> S
+    R --> V["npm run verify in CI"]
+```
+
 ## 1. Create the track
 
 ```bash

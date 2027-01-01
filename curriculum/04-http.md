@@ -10,6 +10,21 @@ Every backend speaks HTTP, and frameworks hide most of it. This module builds th
 - Middleware is an onion: each layer runs code before and after the next. Order matters for authentication, logging and error handling.
 - Untrusted input has limits: maximum body size, maximum header size, timeouts.
 
+*Figure: one request travels through the layers this module builds: parsing the bytes, routing, the middleware chain, the handler, and a response with the right status and headers.*
+
+```mermaid
+flowchart LR
+    B["bytes from the socket"] --> P["parse request<br>line, headers, body"]
+    P --> R{"route<br>path and method"}
+    R -- "no path" --> E404["404"]
+    R -- "wrong method" --> E405["405 + Allow"]
+    R -- "match" --> MW["middleware<br>logging, auth, body limits"]
+    MW --> H["handler"]
+    H --> C{"If-None-Match<br>matches ETag?"}
+    C -- "yes" --> N304["304, no body"]
+    C -- "no" --> OK["200 + body<br>Content-Type, Content-Length"]
+```
+
 ## Where languages differ
 
 Node.js exposes `node:http` with streams. Python's standard interface is WSGI (synchronous) or ASGI (async), and `http.server` for small servers. Go's `net/http` is production-grade without a framework and uses the `http.Handler` interface. The lessons use each language's standard library.

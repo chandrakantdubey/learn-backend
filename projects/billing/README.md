@@ -6,20 +6,23 @@ Build the money logic of a SaaS product: subscriptions with free trials, recurri
 
 **Money is integers.** Amounts are whole cents. Never use floating point for currency (`0.1 + 0.2 !== 0.3`). Where a division is unavoidable (proration), round **once**, at a defined place, with `Math.round`.
 
-**The subscription state machine.**
+*Figure: the subscription state machine. A failed renewal starts dunning: the customer stays `past_due` while the invoice is retried 1, 3 and 5 days later, and is canceled after the fourth failed attempt.*
 
-```text
-            subscribe(trialDays > 0)
- (none) ─────────────────────────────► trialing ──trial ends, charge ok──► active ◄──────────────┐
-   │                                      │                                  │  │                 │
-   │ subscribe (charge ok)                │ trial ends, charge fails         │  │ period ends,    │
-   └──────────────────────────────────────┼──────────────────────────────────┘  │ charge ok       │
-                                          ▼                                     │ (renewed)       │
-                                      past_due ──retry ok (recovered)───────────┘─────────────────┘
-                                          │
-                                          │ every retry failed
-                                          ▼
-                                       canceled (terminal)       cancel(), or cancelAtPeriodEnd reached
+```mermaid
+stateDiagram-v2
+    [*] --> Trialing: subscribe with trial
+    [*] --> Active: subscribe, first charge ok
+    Trialing --> Active: trial ends, charge ok
+    Trialing --> PastDue: trial ends, charge fails
+    Active --> Active: period ends, renewal ok
+    Active --> PastDue: renewal charge fails
+    PastDue --> Active: retry ok (recovered)
+    PastDue --> Canceled: fourth failure (dunning exhausted)
+    Trialing --> Canceled: cancel
+    Active --> Canceled: cancel, or period end with cancelAtPeriodEnd
+    PastDue --> Canceled: cancel
+    Canceled --> [*]
+    state "past_due" as PastDue
 ```
 
 **Billing anchor.** A subscription's periods are back to back: if a period ends on the 14th, the next invoice covers the 14th to the 14th of the following period no matter when the payment finally succeeds. A late payment does not shift the schedule.
@@ -70,6 +73,18 @@ Edit `starter/index.mjs` (`npm run project -- billing`).
 **Reads.**
 - `getSubscription(customerId)` returns `undefined` or `{ customerId, planId, status, periodStart, periodEnd, trialEnd, cancelAtPeriodEnd, creditCents, failedAttempts, nextRetryAt, canceledAt, cancelReason }` (times in milliseconds or `null`).
 - `invoices(customerId)` returns invoices in creation order: `{ id, customerId, status, lines, totalCents, attempts, periodStart, periodEnd, createdAt, paidAt }` with ids `inv_1`, `inv_2`, ... (global counter) and status `paid`, `open`, `void` or `uncollectible`. `attempts` counts charge attempts made (a zero-total invoice has 0).
+
+*Figure: a plan change in the middle of a period creates one proration invoice: a credit for the unused time on the old plan and a charge for the remaining time on the new one.*
+
+```mermaid
+flowchart LR
+    CH["change plan on day 10 of 30"] --> CR["line 1: unused time on old plan<br>- old price x 20/30"]
+    CH --> DB["line 2: remaining time on new plan<br>+ new price x 20/30"]
+    CR --> T{"total"}
+    DB --> T
+    T -- "> 0" --> PAY["charge now"]
+    T -- "<= 0" --> CRED["invoice paid,<br>negative total becomes account credit"]
+```
 
 ## Tips
 

@@ -35,6 +35,19 @@ All times in this project are **UTC**. (Time zones and daylight saving make sche
 - *Failures are isolated.* A job that throws is recorded and keeps its schedule. It never takes the scheduler down or blocks other jobs.
 - *Idempotent ticking.* Calling `tick()` repeatedly within the same minute must not run a job twice.
 
+*Figure: each tick starts every job that is due, skips a job that is still running, and computes the next run from the later of now and the scheduled time, so missed runs collapse into one.*
+
+```mermaid
+flowchart TD
+    T["tick()"] --> DUE{"next run <= now?"}
+    DUE -- "no" --> WAIT["nothing to do"]
+    DUE -- "yes" --> RUN{"already running<br>and overlap off?"}
+    RUN -- "yes" --> SKIP["skip, count it"]
+    RUN -- "no" --> START["start fn, record errors"]
+    SKIP --> NEXT["next = nextRun(expr, max(now, scheduledFor))"]
+    START --> NEXT
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- cron-scheduler`).

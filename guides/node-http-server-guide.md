@@ -673,6 +673,21 @@ await pipeline(
 
 A production stream pipeline must define what happens on errors and cancellation.
 
+*Figure: backpressure: when the consumer is slower than the producer, `write` returns false and the producer pauses until `drain`. `pipeline` does this for you.*
+
+```mermaid
+sequenceDiagram
+    participant R as Readable (file)
+    participant W as Writable (slow socket)
+    R->>W: write(chunk)
+    W-->>R: true
+    R->>W: write(chunk)
+    W-->>R: false (buffer above highWaterMark)
+    R->>R: pause()
+    W-->>R: 'drain'
+    R->>R: resume()
+```
+
 ## 26. Filesystem and File Descriptors
 
 Node exposes filesystem APIs:
@@ -865,6 +880,22 @@ server.listen(3000, '0.0.0.0');
 ```
 
 This is the foundation on which higher-level HTTP frameworks build routing and middleware abstractions.
+
+*Figure: a request through `node:http`: the server parses the head, gives your handler a readable request and a writable response, and the body streams in after the handler starts.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as http.Server
+    participant H as Your handler
+    C->>S: TCP connect, request head
+    S->>H: 'request' (req: IncomingMessage, res: ServerResponse)
+    C->>S: body chunks
+    S->>H: req 'data' events, then 'end'
+    H->>S: res.writeHead(201, headers)
+    H->>S: res.end(body)
+    S-->>C: response, keep-alive
+```
 
 ## 34. `IncomingMessage`
 

@@ -20,6 +20,21 @@
 
 Use the hybrid. Mark accounts above a follower threshold as "pull".
 
+*Figure: the hybrid strategy pushes post ids into followers' feeds for normal accounts and merges posts from very large accounts at read time.*
+
+```mermaid
+flowchart LR
+    P["new post"] --> Q[["fan-out queue"]]
+    Q --> FO{"author has over<br>the follower threshold?"}
+    FO -- "no" --> PUSH["write post id into each<br>follower's feed list"]
+    FO -- "yes" --> SKIP["store once, pull at read time"]
+    PUSH --> FEED[("feed lists<br>capped per user")]
+    R["GET /feed"] --> FEED
+    R --> CEL[("recent posts of followed<br>large accounts")]
+    FEED --> MERGE["merge, hydrate, rank"]
+    CEL --> MERGE
+```
+
 ## Data model
 
 - `posts(id, author_id, body, created_at)` partitioned by `author_id` or by post id.
@@ -33,9 +48,34 @@ Use the hybrid. Mark accounts above a follower threshold as "pull".
 3. Hydrate post bodies and author info from caches in one batch.
 4. Optionally rank by a score from a model, using cached features.
 
+*Figure: a feed read is a few fast reads: the precomputed list, recent posts from large accounts, and a batched lookup of post bodies from cache.*
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Feed service
+    participant L as Feed list store
+    participant C as Post cache
+    U->>F: GET /feed?cursor=...
+    F->>L: ids after cursor (limit 50)
+    F->>L: recent posts of followed large accounts
+    F->>C: multi-get post bodies
+    C-->>F: posts (misses loaded from the DB)
+    F-->>U: ranked page + next cursor
+```
+
 ## Write path
 
 Post is stored, then an event goes through a queue to fan-out workers that update followers' lists in batches. This makes posting fast and the feed eventually consistent.
+
+*Figure: when fan-out workers fall behind, new posts show up late. The service watches queue age and falls back to pulling recent posts for affected users.*
+
+```mermaid
+flowchart LR
+    LAG["fan-out queue age > 5 min"] --> ALERT["alert"]
+    LAG --> FB["read path: also pull recent posts<br>from all followed accounts"]
+    FB --> OK["feed is current,<br>reads are slower until caught up"]
+```
 
 ## Failure modes and trade-offs
 

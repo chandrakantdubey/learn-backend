@@ -2,6 +2,24 @@
 
 A list endpoint that returns every row works in development and takes the service down in production. Every collection endpoint needs a bounded page.
 
+<!-- diagram:05-api-design/02-pagination -->
+*Figure: an offset page shifts when a row is inserted before it, so the client sees an item twice. A cursor page continues after the last id seen and is unaffected.*
+
+```mermaid
+flowchart LR
+    subgraph Offset["OFFSET 3 LIMIT 3"]
+        direction TB
+        O1["page 1: ids 1, 2, 3"] --> O2["row 0 inserted"]
+        O2 --> O3["page 2 starts at row 4:<br>ids 3, 4, 5 (3 repeats)"]
+    end
+    subgraph Cursor["after id 3, LIMIT 3"]
+        direction TB
+        K1["page 1: ids 1, 2, 3<br>cursor = 3"] --> K2["row 0 inserted"]
+        K2 --> K3["page 2: WHERE id > 3:<br>ids 4, 5, 6"]
+    end
+```
+<!-- /diagram:05-api-design/02-pagination -->
+
 ## Offset pagination
 
 `?page=3&pageSize=20` maps to `LIMIT 20 OFFSET 40`. Simple, supports "jump to page N" and a total count. Two weaknesses: the database still scans and discards `OFFSET` rows (cost grows with the page number), and rows inserted or deleted between requests shift the window so items repeat or vanish.

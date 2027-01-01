@@ -2,6 +2,22 @@
 
 HTTP is stateless. After login the server hands the browser an unguessable session id in a cookie; the browser returns it on every request and the server looks up who it belongs to.
 
+<!-- diagram:07-security/02-cookies-and-sessions -->
+*Figure: the server sets a session cookie with restrictive attributes. The browser sends it back only over HTTPS, hides it from scripts, and leaves it off most cross-site requests.*
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B->>S: POST /login (credentials)
+    S-->>B: Set-Cookie: sid=..., HttpOnly, Secure, SameSite=Lax, Path=/, Max-Age=3600
+    Note over B: HttpOnly: not readable by JavaScript<br>Secure: only sent over HTTPS
+    B->>S: GET /account, Cookie: sid=...
+    S-->>B: 200 (session found)
+    Note over B: SameSite=Lax: not sent on cross-site<br>POST, fetch or iframe requests
+```
+<!-- /diagram:07-security/02-cookies-and-sessions -->
+
 ## Cookie attributes that matter
 
 | Attribute | Effect |

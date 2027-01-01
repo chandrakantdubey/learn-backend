@@ -2,6 +2,23 @@
 
 Background work must survive crashes and bad jobs. A queue hands out a job under a **visibility timeout**: if the worker neither acknowledges nor reports failure in time, the job becomes available again. Failures retry with exponential backoff. After too many attempts the job goes to a **dead-letter** list for a human to inspect, instead of retrying forever.
 
+<!-- diagram:09-reliability/01-job-queue -->
+*Figure: a job is hidden while a worker holds it. An ack removes it, a nack or an expired visibility timeout makes it ready again after a backoff, and after the last attempt it moves to the dead-letter list.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Ready: enqueue
+    Ready --> Reserved: reserve (attempts + 1)
+    Reserved --> Done: ack
+    Reserved --> Backoff: nack, attempts left
+    Reserved --> Ready: visibility timeout, attempts left
+    Backoff --> Ready: base x 2^(attempts - 1) elapsed
+    Reserved --> Dead: nack or timeout on the last attempt
+    Done --> [*]
+    Dead --> [*]
+```
+<!-- /diagram:09-reliability/01-job-queue -->
+
 ## Your task
 
 `JobQueue(max_attempts, base_delay, visibility, now)` where `now()` returns seconds.

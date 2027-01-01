@@ -2,6 +2,17 @@
 
 Without an index the database reads every row to answer a `WHERE` (a table scan). With a B-tree index on the filtered column it jumps to the matching rows. The cost: every `INSERT`/`UPDATE`/`DELETE` also maintains each index, and indexes use disk and memory. Add the indexes your queries need, no more.
 
+<!-- diagram:06-databases/07-indexes-and-explain -->
+*Figure: without an index the database reads every row and sorts them. A composite index on `(user_id, created_at)` jumps to one user's rows, already in date order, so no sort is needed.*
+
+```mermaid
+flowchart LR
+    Q["WHERE user_id = 3<br>ORDER BY created_at DESC<br>LIMIT 10"] --> P{"Index on<br>(user_id, created_at)?"}
+    P -- "no" --> S["SCAN orders (all rows)<br>then TEMP B-TREE for ORDER BY"]
+    P -- "yes" --> I["SEARCH orders USING INDEX<br>read 10 entries backwards<br>no sort step"]
+```
+<!-- /diagram:06-databases/07-indexes-and-explain -->
+
 ## Reading a plan
 
 ```sql

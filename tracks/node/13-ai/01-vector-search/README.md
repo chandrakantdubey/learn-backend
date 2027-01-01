@@ -2,6 +2,19 @@
 
 Embedding models turn text (or images) into vectors so that similar meaning means nearby vectors. Retrieval-augmented generation (RAG), semantic search and recommendations all start with the same step: find the `k` stored vectors closest to a query vector. Production systems use an approximate index (HNSW, IVF) in `pgvector` or a vector database. Underneath is the exact search you build here.
 
+<!-- diagram:13-ai/01-vector-search -->
+*Figure: the query is embedded into the same vector space as the stored chunks. The metadata filter runs before ranking, so a tenant only ever ranks its own rows and still gets k results.*
+
+```mermaid
+flowchart LR
+    Q["question"] --> E["embed: vector q"]
+    E --> F{"filter by metadata<br>tenant = acme, lang = en"}
+    DB[("index: id, vector, metadata")] --> F
+    F --> S["score = cosine(q, v)<br>for each remaining row"]
+    S --> K["sort by score, ties by id<br>return top k"]
+```
+<!-- /diagram:13-ai/01-vector-search -->
+
 ## Concepts
 
 - **Cosine similarity** of `a` and `b` is `dot(a, b) / (|a| * |b|)`, in the range -1 to 1. It ignores vector length and compares direction. If either vector is all zeros the similarity is `0`.

@@ -2,6 +2,25 @@
 
 Middleware is a function that runs before and after the rest of the pipeline: logging, auth, body parsing, error handling, timing. Express and Koa both reduce a list of such functions into one. Koa's form is the clearest: `async (ctx, next) => { ...before; await next(); ...after }`.
 
+<!-- diagram:04-http/05-middleware-compose -->
+*Figure: middleware runs like an onion. Each layer runs code before calling `next`, the handler runs in the middle, and the layers finish in reverse order. A layer that does not call `next` short-circuits the rest.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant L as logging
+    participant A as auth
+    participant H as handler
+    C->>L: request
+    L->>A: next()
+    A->>H: next()
+    H-->>A: response
+    A-->>L: returns
+    L-->>C: response (and log line)
+    Note over A: without a valid token,<br>auth returns 401 and never calls next()
+```
+<!-- /diagram:04-http/05-middleware-compose -->
+
 ## Concepts
 
 - `next()` runs the rest of the chain and returns a promise. Code after `await next()` runs on the way back out, in reverse order ("onion" model).

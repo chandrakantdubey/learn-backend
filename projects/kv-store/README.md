@@ -25,6 +25,18 @@ All integers are big-endian.
 - `valueLen = -1` marks a tombstone (no value bytes follow). `0` is a valid empty value.
 - The data file is `<dir>/data.log`.
 
+*Figure: every write is appended to the log with a checksum. An in-memory index maps each key to its latest record, and compaction rewrites only live records into a new file.*
+
+```mermaid
+flowchart LR
+    W["set(k, v) / delete(k)"] --> LOG[("append-only log<br>records with CRC")]
+    W --> IDX["in-memory index<br>key -> offset"]
+    R["get(k)"] --> IDX
+    IDX --> LOG
+    START["startup"] --> REPLAY["replay log, stop at the<br>first bad checksum"] --> IDX
+    COMPACT["compaction"] --> NEW[("new log: live records only")] --> SWAP["atomic rename"]
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- kv-store`).

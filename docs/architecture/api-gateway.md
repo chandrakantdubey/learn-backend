@@ -28,12 +28,38 @@
 
 Build the core yourself in the [reverse-proxy project](../../projects/reverse-proxy/README.md): routing, connection reuse, hop-by-hop header handling, timeouts and health checks.
 
+*Figure: the gateway is a stateless pipeline in front of the services. Configuration is loaded from a store and validated before it is used.*
+
+```mermaid
+flowchart LR
+    C["clients"] --> LB["L4 load balancer"]
+    LB --> PIPE
+    subgraph PIPE["gateway instances: one pipeline per request"]
+        direction LR
+        TLS["TLS"] --> AUTH["auth"] --> RL["rate limit"] --> ROUTE["route"] --> RES["timeouts, retries, breaker"]
+    end
+    RES --> S1["orders service"]
+    RES --> S2["users service"]
+    CFG[("routes, keys, limits<br>versioned config")] -. "validated hot reload" .-> PIPE
+```
+
 ## Failure modes
 
 - Gateway overload: shed load early, per-client limits, and separate pools per backend (bulkheads).
 - Slow backend: per-route timeouts shorter than the client's, so threads and sockets are released.
 - Bad config push: validate, roll out gradually, keep last known good.
 - Retry amplification: retry only idempotent requests, with a budget.
+
+*Figure: a slow backend must not consume every gateway connection. Per-route timeouts, a breaker and a separate connection pool per backend keep other routes healthy.*
+
+```mermaid
+flowchart LR
+    REQ["requests"] --> GW["gateway"]
+    GW --> P1["pool: orders<br>max 100"] --> ORD["orders: slow"]
+    GW --> P2["pool: users<br>max 100"] --> USR["users: healthy"]
+    P1 --> BR{"breaker open?"}
+    BR -- "yes" --> FAST["503 at once<br>users route unaffected"]
+```
 
 ## Trade-offs
 

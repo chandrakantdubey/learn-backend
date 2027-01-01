@@ -2,6 +2,20 @@
 
 Production logs are machine-read: one JSON object per line, with a stable set of fields. They must never contain secrets. Passwords, tokens and session cookies end up in logs because someone logged a whole request, so redact by key name before writing.
 
+<!-- diagram:10-operations/01-structured-logging -->
+*Figure: a log call becomes one JSON line. Base fields from the request context are merged with the event's fields, secrets are redacted by key name, and reserved fields cannot be overwritten.*
+
+```mermaid
+flowchart LR
+    A["log.info('login', user, password, headers)"] --> B{"level >= logger level?"}
+    B -- "no" --> D["dropped"]
+    B -- "yes" --> C["merge base fields<br>(service, request_id)"]
+    C --> R["redact: password, token,<br>authorization, cookie ... -> [REDACTED]<br>Bearer xyz -> Bearer [REDACTED]"]
+    R --> F["set ts, level, msg last"]
+    F --> J["one JSON line to stdout"]
+```
+<!-- /diagram:10-operations/01-structured-logging -->
+
 ## Your task
 
 - `redact(value)` returns a deep copy with the value of every sensitive key replaced by `"[REDACTED]"`. Keys match case-insensitively after removing `-` and `_`: `password`, `passwd`, `secret`, `token`, `accesstoken`, `refreshtoken`, `apikey`, `authorization`, `cookie`, `setcookie`, `creditcard`. Walk nested dicts and lists. Do not change the input. Also, in any string value, replace a bearer token (`Bearer ` followed by non-space characters) with `Bearer [REDACTED]`.

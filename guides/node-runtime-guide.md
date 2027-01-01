@@ -208,6 +208,19 @@ That is much more useful than memorizing internals without connecting them to pr
 
 ---
 
+*Figure: Node.js runs JavaScript on one thread in V8. Slow work such as file and DNS calls goes to libuv's thread pool or the operating system, and results come back as callbacks on the event loop.*
+
+```mermaid
+flowchart LR
+    JS["your JavaScript<br>(one thread, V8)"] --> B["Node.js bindings<br>fs, net, crypto"]
+    B --> UV["libuv event loop"]
+    UV --> OS["OS async I/O<br>sockets (epoll, kqueue)"]
+    UV --> TP["thread pool (4)<br>fs, dns.lookup, crypto, zlib"]
+    OS -- "ready" --> UV
+    TP -- "done" --> UV
+    UV -- "callback" --> JS
+```
+
 ## 5. One Process, One JavaScript Execution Context
 
 A normal Node application starts as an operating-system process.
@@ -362,6 +375,20 @@ queueMicrotask(() => console.log('microtask'));
 Run small experiments instead of relying on a simplistic rule such as "setImmediate always comes before setTimeout".
 
 ---
+
+*Figure: each turn of the event loop visits its phases in order, and after every callback Node.js drains the `process.nextTick` queue and then the promise microtask queue.*
+
+```mermaid
+flowchart TD
+    T["timers<br>setTimeout, setInterval"] --> PC["pending callbacks"]
+    PC --> POLL["poll<br>I/O callbacks, wait for I/O"]
+    POLL --> CHK["check<br>setImmediate"]
+    CHK --> CL["close callbacks"]
+    CL --> T
+    MQ["after each callback:<br>nextTick queue, then promise microtasks"] -.-> T
+    MQ -.-> POLL
+    MQ -.-> CHK
+```
 
 ## 9. Microtasks and Promise Continuations
 
@@ -994,6 +1021,22 @@ stop new work
 ```
 
 ---
+
+*Figure: on SIGTERM a server stops accepting connections, finishes in-flight requests, closes pools, and exits. A timer forces the exit if draining takes too long.*
+
+```mermaid
+sequenceDiagram
+    participant K as Orchestrator
+    participant P as Node.js process
+    participant S as http.Server
+    participant DB as DB pool
+    K->>P: SIGTERM
+    P->>S: server.close() (stop accepting)
+    P->>P: start 10 s force-exit timer
+    S-->>P: last in-flight request finished
+    P->>DB: pool.end()
+    P->>K: process.exit(0)
+```
 
 ## 27. Child Processes
 

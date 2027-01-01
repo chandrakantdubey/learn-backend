@@ -22,6 +22,20 @@ Code length: base62 with 7 characters gives `62^7`, about 3.5 trillion codes.
 
 `urls(code PRIMARY KEY, long_url, created_at, expires_at, owner_id)`. Access is by `code` only, so a key-value store also works.
 
+*Figure: creation goes to the primary database. Redirects, which are about 99 percent of traffic, are served from caches in front of read replicas.*
+
+```mermaid
+flowchart LR
+    C["client"] --> LB["load balancer"]
+    LB --> APP["app servers<br>(stateless)"]
+    APP -- "POST /urls" --> PRI[("primary DB<br>code, long_url")]
+    APP -- "GET /code" --> LC["in-process LRU"]
+    LC -- "miss" --> SC[("shared cache")]
+    SC -- "miss" --> REP[("read replicas")]
+    PRI -. "replication" .-> REP
+    APP -. "click events" .-> Q[["queue"]] --> AGG["analytics aggregation"]
+```
+
 ## Generating codes
 
 | Approach | Pros | Cons |
@@ -40,6 +54,32 @@ A good default is random codes with a unique constraint and a retry on conflict.
 - Cache negative results briefly so scanners cannot hammer the database.
 - A Bloom filter ([lesson 11.02](../../tracks/node/11-distributed/02-bloom-filter)) of all codes rejects unknown codes without a lookup.
 
+*Figure: a redirect checks the Bloom filter and the caches first, so an unknown code never reaches the database and a popular code rarely does.*
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant A as App
+    participant B as Bloom filter
+    participant C as Cache
+    participant D as Database
+    U->>A: GET /aZ3k9Q1
+    A->>B: might exist?
+    alt definitely not
+        A-->>U: 404
+    else maybe
+        A->>C: get(aZ3k9Q1)
+        alt hit
+            C-->>A: long URL
+        else miss
+            A->>D: SELECT long_url
+            D-->>A: long URL
+            A->>C: set with TTL
+        end
+        A-->>U: 302 Location: long URL
+    end
+```
+
 ## Scaling
 
 Partition by `code` hash with consistent hashing ([lesson 11.01](../../tracks/node/11-distributed/01-consistent-hashing)) when one primary is not enough. Read replicas serve redirects.
@@ -49,6 +89,18 @@ Partition by `code` hash with consistent hashing ([lesson 11.01](../../tracks/no
 - Cache down: the database must survive a cold cache. Use single-flight and limits.
 - Malicious targets: check against a blocklist, validate the scheme (`http`, `https`), and rate limit creation ([lesson 05.05](../../tracks/node/05-api-design/05-rate-limiting)).
 - Open redirect abuse: show an interstitial for flagged domains.
+
+*Figure: if the cache tier fails, every redirect falls through to the database. Single-flight and a concurrency limit keep the database alive while the cache warms up again.*
+
+```mermaid
+flowchart LR
+    X["cache cluster down"] --> M["every request misses"]
+    M --> SF["single-flight per code<br>one query per hot code"]
+    SF --> LIM{"DB concurrency<br>below the limit?"}
+    LIM -- "yes" --> DB[("database")]
+    LIM -- "no" --> SHED["503 with Retry-After<br>for the overflow"]
+    DB --> WARM["local LRU refills,<br>load drops"]
+```
 
 ## Trade-offs
 

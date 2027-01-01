@@ -52,12 +52,42 @@ SSE rules (WHATWG HTML spec, "Server-sent events"):
 - A UTF-8 character may be split across two network chunks; decode with a streaming `TextDecoder`.
 - Tool calls are streamed as fragments identified by `index`: the `id` and `name` arrive first, `arguments` arrives in pieces you concatenate.
 
+*Figure: a streamed response is a series of server-sent events. The parser joins chunks that split an event, yields each `data:` payload, and stops at `[DONE]`.*
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant P as SSE parser
+    participant A as Model API
+    C->>A: POST /chat, stream: true
+    A-->>P: data: {"delta":"Hel
+    Note over P: incomplete line: buffer it
+    A-->>P: lo"}, blank line, data: {"delta":" world"}, blank line
+    P-->>C: delta "Hello"
+    P-->>C: delta " world"
+    A-->>P: data: [DONE]
+    P-->>C: end of stream
+```
+
 ### Reliability
 
 - **429 / 5xx** are transient: retry with exponential backoff, and honor `Retry-After`. **4xx** other than 429 are your bug: fail fast with the server's message.
 - Every call needs a **timeout**; the caller needs an `AbortSignal` to cancel.
 - Models drift from the format you asked for. Validate structured output and ask the model to repair it, a bounded number of times.
 - Context windows are finite: trim old messages but never separate a tool call from its results.
+
+*Figure: the agent loop sends the conversation, runs the tool the model asks for, appends the result, and asks again until the model answers or the step limit is reached.*
+
+```mermaid
+flowchart TD
+    S["messages"] --> CALL["chat request"]
+    CALL --> R{"response has<br>tool calls?"}
+    R -- "no" --> OUT["final answer"]
+    R -- "yes" --> RUN["run each tool<br>append results as tool messages"]
+    RUN --> LIM{"under max steps?"}
+    LIM -- "yes" --> CALL
+    LIM -- "no" --> STOP["stop: step limit"]
+```
 
 ## What to build
 

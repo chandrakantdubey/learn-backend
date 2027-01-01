@@ -21,6 +21,21 @@ What makes a correct proxy hard:
 - **Retries are only safe for requests that can be repeated.** Retry `GET`, `HEAD` and `OPTIONS` (no body, idempotent) on another backend; never replay a `POST`, its body was already consumed and the first attempt may have succeeded.
 - **Client disconnects.** If the client goes away, stop the upstream work too, or slow backends accumulate abandoned requests.
 
+*Figure: the proxy picks a healthy upstream, streams the request through, and retries an idempotent request on the next upstream when a connection fails. Upstreams that fail health checks are ejected until they recover.*
+
+```mermaid
+flowchart LR
+    C["client"] --> PX["reverse proxy"]
+    PX --> LB{"next healthy upstream<br>(round robin)"}
+    LB --> U1["upstream 1"]
+    LB --> U2["upstream 2"]
+    LB -.-> U3["upstream 3: ejected"]
+    U1 -- "connection refused" --> RETRY{"idempotent and<br>retries left?"}
+    RETRY -- "yes" --> U2
+    RETRY -- "no" --> E502["502 Bad Gateway"]
+    HC["health checker"] -. "probe, eject, readmit" .-> U3
+```
+
 ## What to build
 
 Edit `starter/index.mjs` (`npm run project -- reverse-proxy`).

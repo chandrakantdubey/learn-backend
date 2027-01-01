@@ -2,6 +2,26 @@
 
 Two clients load a record, both edit, both save. Without protection the second save silently erases the first client's change (the "lost update"). Two standard tools fix this: send only what changed (`PATCH`), and make the write conditional on the version the client last saw.
 
+<!-- diagram:05-api-design/06-merge-patch-and-versions -->
+*Figure: two clients read version 3. The first PATCH wins and bumps the version to 4. The second PATCH still sends `If-Match: 3`, so it is rejected instead of silently overwriting the first change.*
+
+```mermaid
+sequenceDiagram
+    participant A as Client A
+    participant S as Server
+    participant B as Client B
+    A->>S: GET /doc
+    S-->>A: version 3
+    B->>S: GET /doc
+    S-->>B: version 3
+    A->>S: PATCH {"title": "New"}, If-Match 3
+    S-->>A: 200, version 4
+    B->>S: PATCH {"tags": null}, If-Match 3
+    S-->>B: 412 or 409 version conflict
+    Note over B: re-read version 4, merge, retry
+```
+<!-- /diagram:05-api-design/06-merge-patch-and-versions -->
+
 ## JSON Merge Patch (RFC 7396)
 
 A merge patch is a JSON document shaped like the target:

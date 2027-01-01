@@ -2,6 +2,27 @@
 
 On deploy, an orchestrator sends `SIGTERM`. A server that exits immediately drops every in-flight request. A graceful server stops accepting new work, lets current work finish within a deadline, then exits. Go's `http.Server.Shutdown(ctx)` does this for HTTP. The part you build here is the bookkeeping that any worker, queue consumer or custom server needs.
 
+<!-- diagram:09-reliability/04-graceful-shutdown -->
+*Figure: on SIGTERM the server stops accepting new work, lets in-flight requests finish within a deadline, and then exits. New requests during the drain get 503 so the load balancer retries elsewhere.*
+
+```mermaid
+sequenceDiagram
+    participant O as Orchestrator
+    participant S as Server
+    participant W as In-flight requests
+    O->>S: SIGTERM
+    S->>S: draining = true, readiness fails
+    Note over S: new requests get 503
+    S->>W: wait for in-flight count to reach 0
+    alt all finish before the deadline
+        W-->>S: drained
+        S->>O: exit 0
+    else deadline passes
+        S->>O: exit (remaining requests cut off)
+    end
+```
+<!-- /diagram:09-reliability/04-graceful-shutdown -->
+
 ## Your task
 
 `Tracker` (zero value ready to use, safe for concurrent use):

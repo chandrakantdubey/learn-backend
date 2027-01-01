@@ -2,6 +2,21 @@
 
 Authentication answers "who are you?". Authorization answers "may you do this to *that* resource?". Most real-world breaches (OWASP API Security #1, Broken Object Level Authorization, also called IDOR) are authorization bugs: the service checked that you were logged in but not that the record is yours.
 
+<!-- diagram:07-security/04-authorization -->
+*Figure: checks run in a fixed order. Another tenant's resource is reported as not found so its existence does not leak, and the role table is only consulted inside the right organization.*
+
+```mermaid
+flowchart TD
+    A["user, action, resource"] --> B{"Authenticated?"}
+    B -- "no" --> U["401 unauthenticated"]
+    B -- "yes" --> C{"Same organization<br>as the resource?"}
+    C -- "no" --> NF["404 not_found"]
+    C -- "yes" --> D{"Role allows the action?<br>admin: all<br>member: read, create, own update and delete<br>viewer: read"}
+    D -- "no" --> F["403 forbidden"]
+    D -- "yes" --> OK["allow"]
+```
+<!-- /diagram:07-security/04-authorization -->
+
 ## Concepts
 
 - **Default deny.** Unknown roles, unknown actions and missing users are denied. Write allows, never rely on a forgotten deny.

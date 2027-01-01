@@ -2,6 +2,22 @@
 
 A JWT is `base64url(header).base64url(payload).base64url(signature)`. The signature is an HMAC over the first two parts, so anyone holding the secret can verify the token without a database lookup. The payload is **encoded, not encrypted**: anyone can read it. Put no secrets in it.
 
+<!-- diagram:07-security/03-jwt-hs256 -->
+*Figure: the server signs header and payload with a secret. On each request it recomputes the signature and compares in constant time before it reads any claim, then checks expiry.*
+
+```mermaid
+flowchart TD
+    A["header.payload.signature"] --> B{"Three parts,<br>valid base64url and JSON,<br>alg is HS256?"}
+    B -- "no" --> M["malformed"]
+    B -- "yes" --> C["HMAC-SHA256(secret, header.payload)"]
+    C --> D{"constant-time equal<br>to signature?"}
+    D -- "no" --> BS["bad_signature"]
+    D -- "yes" --> E{"now < exp?"}
+    E -- "no" --> EX["expired"]
+    E -- "yes" --> OK["trust the claims"]
+```
+<!-- /diagram:07-security/03-jwt-hs256 -->
+
 ## The mistakes that matter
 
 1. **Trusting the header's `alg`.** The attacker controls the header. `{"alg":"none"}` historically meant "no signature". Verify with the algorithm *you* chose and reject anything else.

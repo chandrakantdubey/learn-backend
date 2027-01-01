@@ -63,7 +63,17 @@ npm run coverage   # regenerate the coverage and lesson tables
 npm run verify     # everything below
 ```
 
-`verify` runs every lesson in every installed language twice (the solution must pass, the starter must fail), runs every project against its reference and its starter, checks that the generated tables are current and that every relative Markdown link resolves, and builds the website. A track whose toolchain is not installed is skipped with a notice. CI installs Node.js, Python and Go and runs the same command.
+`verify` runs every lesson in every installed language twice (the solution must pass, the starter must fail), runs every project against its reference and its starter, checks that the generated tables and synced diagrams are current and that every relative Markdown link resolves, and builds the website. A track whose toolchain is not installed is skipped with a notice. CI installs Node.js, Python and Go and runs the same command.
+
+## Diagrams
+
+Diagrams are `mermaid` code blocks. GitHub renders them, and the website renders them with a vendored copy of Mermaid in both themes. Keep byte layouts as `text` blocks.
+
+- Put a caption line directly above the block that states the diagram's point: `*Figure: the breaker opens after 3 failures and probes once after the timeout.*`
+- One idea per diagram, at most about 12 nodes. Label arrows with what travels on them, and use the same names as the text and the code.
+- Do not set colors. Do not use `;` inside a `sequenceDiagram` message: Mermaid treats it as a line break. Use a comma.
+- A diagram for a shared topic (modules 04 to 13) is written once in `curriculum/diagrams/<module>/<topic>.md` and copied into each lesson between `<!-- diagram:<module>/<topic> -->` and `<!-- /diagram:<module>/<topic> -->` markers. Run `npm run diagrams` after editing a source.
+- `npm run verify` checks captions and synced copies. `node tools/check-diagrams.mjs` (after `npm run verify` has built `_site/`) renders every page in headless Chrome or Chromium and reports syntax errors. Add `--theme dark` to check the dark theme.
 
 ## Style
 

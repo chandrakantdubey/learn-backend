@@ -38,6 +38,21 @@ Common concurrency tools:
 
 Do not assume a sequence of separate reads and writes is atomic. Do not hold a lock while calling an external service. A timeout can leave the caller unsure whether a commit happened; design commands so the caller can query the outcome or safely deduplicate a retry.
 
+*Figure: a lost update: two requests read the same stock and both write back their own result. A conditional update or a row lock makes the second one see the first.*
+
+```mermaid
+sequenceDiagram
+    participant A as Request A
+    participant DB as Database
+    participant B as Request B
+    A->>DB: SELECT stock (5)
+    B->>DB: SELECT stock (5)
+    A->>DB: UPDATE stock = 4
+    B->>DB: UPDATE stock = 4
+    Note over DB: two sold, stock shows 4: one sale lost
+    Note over A,B: fix: UPDATE stock = stock - 1 WHERE stock > 0<br>and check the affected row count
+```
+
 ## Migrations and data evolution
 
 Treat schema changes as deployed software. A safer expand/backfill/contract sequence is:
@@ -50,6 +65,16 @@ Treat schema changes as deployed software. A safer expand/backfill/contract sequ
 
 Consider table locks, index build behavior, default values on large tables, replication lag, data volume and rollback. A down migration is not always safe after new data has been written; document forward recovery when reversing would lose information.
 
+*Figure: expand and contract changes a schema without downtime: add the new shape, write both, backfill, switch reads, and only then remove the old shape.*
+
+```mermaid
+flowchart LR
+    E["expand:<br>add new column"] --> DW["deploy:<br>write old + new"]
+    DW --> BF["backfill in batches"]
+    BF --> RN["deploy:<br>read new"]
+    RN --> C["contract:<br>stop writing old, drop it later"]
+```
+
 ## ORM and query discipline
 
 An ORM can map objects, compose queries and manage unit-of-work state. It does not remove the need to understand generated SQL, query count, transaction scope, locking, null behavior or migration output. Watch for N+1 queries and accidental unbounded result sets. Use explicit projections and pagination for user-facing collections; inspect a query plan before adding an index. Indexes consume disk and make writes more expensive.
@@ -57,6 +82,14 @@ An ORM can map objects, compose queries and manage unit-of-work state. It does n
 ## External effects and the outbox pattern
 
 If a database change must result in a message, writing the row and publishing directly creates a dual-write gap: either can succeed while the other fails. The transactional outbox stores the domain change and an event record in the same database transaction. A publisher later sends unpublished records and marks them delivered. Since delivery can repeat, consumers must be idempotent. The outbox gives durable intent and recoverability; it does not create a global transaction or guarantee exactly-once delivery.
+
+*Figure: never call an external service inside a database transaction. Record the intent in the transaction and let a worker perform the side effect afterwards.*
+
+```mermaid
+flowchart LR
+    BAD["BEGIN, update order,<br>call payment API (2 s),<br>COMMIT"] -. "locks held for seconds,<br>charge without a commit on crash" .-> X["avoid"]
+    GOOD["BEGIN, update order,<br>insert outbox row, COMMIT"] --> W["worker calls the payment API<br>with an idempotency key"]
+```
 
 ## Practice lab: limited inventory
 

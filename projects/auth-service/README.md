@@ -24,6 +24,24 @@ Emails carry the raw token in a link: `<baseUrl>/verify-email?token=<token>` and
 
 An access token is only valid while its session (`sid`) is not revoked: check the session on every request so logout and reuse detection take effect immediately.
 
+*Figure: sign-up, verification and login. Only hashes of tokens are stored, and an access token is checked against its session on every request so logout takes effect at once.*
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Auth service
+    participant M as Mailer
+    U->>A: POST /signup email, password
+    A->>A: hash password, store SHA-256 of the verify token
+    A->>M: link with the raw verify token
+    U->>A: POST /verify-email token
+    A->>A: hash, match, mark verified
+    U->>A: POST /login
+    A-->>U: access JWT (15 min, sid) + refresh token (30 days)
+    U->>A: GET /me with the access token
+    A->>A: verify JWT, check session sid not revoked
+```
+
 ### Endpoints
 
 | Request | Success | Failures |
@@ -51,6 +69,19 @@ An access token is only valid while its session (`sid`) is not revoked: check th
 
 "Access token" endpoints (`/logout`, `/2fa/*`, `/api-keys*`) reject API keys with `401`. Every other authenticated endpoint accepts either. A missing, malformed, tampered, expired or revoked credential is `401 unauthenticated`. An API key acts with its owner's permissions.
 
+*Figure: refresh tokens rotate on every use. Reusing an old refresh token is treated as theft and revokes the whole session.*
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active: login issues R1
+    Active --> Active: refresh with current token, rotate
+    Active --> Revoked: old token reused
+    Active --> Revoked: logout
+    Active --> Expired: 30 days unused
+    Revoked --> [*]
+    Expired --> [*]
+```
+
 ### Lockout
 
 After 5 consecutive failed password or TOTP checks for an account, lock it for 15 minutes: the response is `429 account_locked` with a `Retry-After` header (seconds) and **even the correct password is refused** until the lock expires. A successful login resets the counter. Requests for unknown emails never lock anything.
@@ -58,6 +89,21 @@ After 5 consecutive failed password or TOTP checks for an account, lock it for 1
 ### TOTP (RFC 6238)
 
 HMAC-SHA1 over an 8-byte big-endian counter `floor(unixSeconds / 30)`, dynamic truncation (RFC 4226), 6 digits. Accept the current step and one step either side. A step already used for a successful login cannot be used again (reject codes whose step is not greater than the last accepted step).
+
+*Figure: lockout counts failed logins per account and locks it for a while after too many, without revealing to the caller whether the email exists.*
+
+```mermaid
+flowchart TD
+    L["POST /login"] --> LK{"account locked?"}
+    LK -- "yes" --> E429["423 or 429, locked until T"]
+    LK -- "no" --> PW{"password correct?"}
+    PW -- "no" --> CNT["failed + 1"]
+    CNT --> MAX{"failed >= limit?"}
+    MAX -- "yes" --> LOCK["lock for the lockout period"]
+    MAX -- "no" --> E401["401 invalid credentials"]
+    LOCK --> E401
+    PW -- "yes" --> RESET["failed = 0, issue tokens"]
+```
 
 ## Cryptographic helpers
 

@@ -29,6 +29,17 @@ A typical single database server handles on the order of thousands to tens of th
 6. Bandwidth = requests per second times payload size.
 7. Concurrency = requests per second times latency in seconds (Little's law, [lesson 12.02](../../tracks/node/12-performance/02-queueing-math)).
 
+*Figure: estimation turns users into requests per second, concurrency and storage. Each step is one multiplication, so every assumption stays visible.*
+
+```mermaid
+flowchart LR
+    DAU["daily active users"] --> RPS["average rps =<br>DAU x actions / 86400"]
+    RPS --> PEAK["peak rps =<br>average x 2 to 5"]
+    PEAK --> CONC["in flight =<br>peak rps x latency"]
+    DAU --> STO["storage per year =<br>writes/day x size x 365 x replicas"]
+    PEAK --> BW["bandwidth =<br>peak rps x payload"]
+```
+
 ## Example
 
 A service with 10 million DAU, each performing 20 reads and 2 writes per day:

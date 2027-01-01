@@ -2,6 +2,23 @@
 
 When a dependency is down, calling it anyway makes everything worse: every request waits for a timeout, threads and connections pile up, retries add load, and your service fails too (a cascading failure). A circuit breaker notices repeated failures and fails fast for a while, giving the dependency room to recover.
 
+<!-- diagram:09-reliability/02-circuit-breaker -->
+*Figure: the breaker opens after `threshold` consecutive failures, rejects calls while open, and lets one probe through after the reset timeout.*
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Closed
+    Closed --> Open: threshold failures
+    Open --> HalfOpen: timeout elapsed
+    HalfOpen --> Closed: probe succeeds
+    HalfOpen --> Open: probe fails
+    state "Half open" as HalfOpen
+    note right of Closed: calls pass through, a success resets the count
+    note right of Open: calls fail fast, no request reaches the dependency
+```
+<!-- /diagram:09-reliability/02-circuit-breaker -->
+
 ## States
 
 ```text

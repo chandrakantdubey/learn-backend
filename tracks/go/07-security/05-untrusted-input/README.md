@@ -5,6 +5,25 @@ Two classic bugs come from trusting a client-supplied string:
 - **Path traversal**: `GET /files?name=../../etc/passwd` escapes the upload directory.
 - **Server-side request forgery (SSRF)**: `POST /fetch {"url": "http://169.254.169.254/..."}` makes your server call internal services, including cloud metadata endpoints.
 
+<!-- diagram:07-security/05-untrusted-input -->
+*Figure: an outbound URL from a user is checked in order, and only a URL that passes every check is fetched. The classic SSRF target, the cloud metadata address, fails the last check.*
+
+```mermaid
+flowchart TD
+    A["URL from the client"] --> B{"Parses, has a host,<br>valid port?"}
+    B -- "no" --> E1["malformed"]
+    B -- "yes" --> C{"Scheme http or https?"}
+    C -- "no" --> E2["scheme"]
+    C -- "yes" --> D{"No user:pass@<br>credentials?"}
+    D -- "no" --> E3["userinfo"]
+    D -- "yes" --> F{"Host on the allowlist<br>(when one is set)?"}
+    F -- "no" --> E4["host_not_allowed"]
+    F -- "yes" --> G{"Not localhost, private,<br>loopback or link-local<br>(169.254.169.254)?"}
+    G -- "no" --> E5["private_address"]
+    G -- "yes" --> OK["safe to fetch"]
+```
+<!-- /diagram:07-security/05-untrusted-input -->
+
 ## Your task
 
 - `SafeJoin(base, userPath string) (string, error)` returns `base + "/" + cleaned` as a normalized slash path, or the cleaned `base` when `cleaned` is empty or `.`. Treat `\` as `/`. Return `ErrUnsafePath` when `userPath` is absolute (starts with `/`), contains a NUL byte, or after `path.Clean` equals `..` or starts with `../`. Paths like `a/../b` are fine and become `b`. This works on strings only: it does not touch the filesystem. (A real server must also resolve symlinks.)

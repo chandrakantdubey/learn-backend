@@ -2,6 +2,40 @@
 
 Application code has bugs and runs in many processes. A constraint in the database is enforced for every writer, every time. Design the schema so invalid states cannot be stored.
 
+<!-- diagram:06-databases/04-schema-constraints -->
+*Figure: the schema for this lesson. Deleting a user cascades to their posts, and deleting a post cascades to its tag links. `post_tags` is the join table of a many-to-many relation.*
+
+```mermaid
+erDiagram
+    users ||--o{ posts : writes
+    posts ||--o{ post_tags : has
+    tags ||--o{ post_tags : labels
+    users {
+        int id PK
+        text email UK "unique, case-insensitive"
+        text name "not blank"
+        text role "member or admin"
+        text created_at
+    }
+    posts {
+        int id PK
+        int user_id FK "on delete cascade"
+        text title "1 to 200 chars"
+        text body
+        text status "draft or published"
+        text published_at "required when published"
+    }
+    tags {
+        int id PK
+        text name UK
+    }
+    post_tags {
+        int post_id PK, FK
+        int tag_id PK, FK
+    }
+```
+<!-- /diagram:06-databases/04-schema-constraints -->
+
 ## Concepts
 
 - `PRIMARY KEY` identifies a row. `UNIQUE` forbids duplicates (create it for natural keys like email).

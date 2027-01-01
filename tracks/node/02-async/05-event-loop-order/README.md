@@ -18,6 +18,19 @@ Rules of thumb:
 - An `async` function runs synchronously until its first `await`.
 - A long synchronous loop blocks every queue, including timers: a 10ms timer fires after the loop, not during it.
 
+*Figure: after the current synchronous code, Node.js drains `process.nextTick` callbacks, then promise microtasks, then moves to the next event loop phase (timers, I/O callbacks, `setImmediate`).*
+
+```mermaid
+flowchart TD
+    S["synchronous code runs to the end"] --> N["process.nextTick queue"]
+    N --> P["promise microtasks<br>(then, await continuations)"]
+    P --> T["timers phase<br>setTimeout, setInterval"]
+    T --> IO["poll phase<br>I/O callbacks"]
+    IO --> CH["check phase<br>setImmediate"]
+    CH --> N2["after every callback:<br>nextTick, then microtasks again"]
+    N2 --> T
+```
+
 ## Your task
 
 `snippets.mjs` (provided) exports four functions that log into an array. In `exercise.mjs`, fill each `expected*` array with the exact log order. Read `snippets.mjs`, reason it through, then run the test. The failing diff after a wrong guess is the lesson.

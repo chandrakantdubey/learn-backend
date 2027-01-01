@@ -2,6 +2,29 @@
 
 An LLM agent is a loop. The model reads the conversation and either answers or asks to call a tool (`search_orders`, `send_email`). Your code runs the tool and appends the result, and the model continues. **The model's output is untrusted input.** It can name a tool that does not exist, send arguments of the wrong type, or be steered by text it read from a web page (prompt injection). So the loop must validate every call against a schema, run only registered tools, limit the number of steps, and treat tool results as data, never as instructions.
 
+<!-- diagram:13-ai/03-tool-call-loop -->
+*Figure: the model's tool call is untrusted input. It is validated before anything runs, errors go back to the model as data, and the loop stops after `max_steps` model calls.*
+
+```mermaid
+flowchart TD
+    S["messages = [user input]"] --> M["call model with a copy"]
+    M --> R{"reply type"}
+    R -- "final" --> DONE["done: return output"]
+    R -- "other" --> ERR["error: bad_model_reply"]
+    R -- "tool_call" --> V{"known tool, arguments<br>match the schema?"}
+    V -- "no" --> FE["append error for the model<br>handler not called"]
+    V -- "yes" --> H["run handler with validated args"]
+    H --> HR{"handler raised?"}
+    HR -- "yes" --> HE["append handler: failed<br>(no exception text)"]
+    HR -- "no" --> OK["append result"]
+    FE --> L{"steps < max_steps?"}
+    HE --> L
+    OK --> L
+    L -- "yes" --> M
+    L -- "no" --> MAX["stop: max_steps"]
+```
+<!-- /diagram:13-ai/03-tool-call-loop -->
+
 ## Types (given)
 
 ```go

@@ -78,13 +78,17 @@ if (cmd === 'verify') {
   const cov = spawnSync(process.execPath, [join(root, 'tools/coverage.mjs'), '--check'], { encoding: 'utf8' });
   if (cov.status !== 0) problems.push((cov.stderr || cov.stdout).trim());
 
+  // Diagrams: shared sources must be in sync and every mermaid block must follow the style rules.
+  const dia = spawnSync(process.execPath, [join(root, 'tools/diagrams.mjs'), '--check'], { encoding: 'utf8' });
+  if (dia.status !== 0) problems.push((dia.stderr || dia.stdout).trim());
+
   // Site: the documentation site must build and every link must resolve.
   const site = spawnSync(process.execPath, [join(root, 'tools/build-site.mjs'), '--out', '_site'], { encoding: 'utf8' });
   if (site.status !== 0) problems.push(`site build failed:\n${(site.stderr || site.stdout).trim()}`);
 
   if (problems.length) { console.error(problems.sort().join('\n\n')); console.error(`\n${problems.length} problem(s)`); process.exit(1); }
   const counts = loadTracks().map((t) => `${lessonsOf(t).length} ${t.title}`).join(', ');
-  console.log(`OK: lessons (${counts}), ${projects.length} projects, coverage table and all Markdown links verified`);
+  console.log(`OK: lessons (${counts}), ${projects.length} projects, coverage table, diagrams and all Markdown links verified`);
 } else if (cmd === 'projects') {
   for (const p of discoverProjects()) console.log(`  ${p.name.padEnd(24)} ${p.title}`);
   console.log('\nStart one with: npm run project -- <name>   (reference solution: npm run project -- <name> --reference)');

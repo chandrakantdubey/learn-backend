@@ -2,6 +2,24 @@
 
 A schema migration is a numbered change script. Every environment applies the same scripts in the same order, exactly once. The runner decides **which** scripts to apply and refuses states that would corrupt history. It does not need a database to test: SQL execution and the bookkeeping table are passed in as functions. (Go's standard library has no SQL driver, so this lesson is written against `execute` and `record` callbacks, which is also how you would wrap `database/sql`.)
 
+<!-- diagram:06-databases/08-migrations -->
+*Figure: the runner validates everything before it touches the database, then applies pending migrations in version order and records each one. A failure stops the run and leaves later migrations pending.*
+
+```mermaid
+flowchart TD
+    A["Migrations in code + versions recorded in the database"] --> B{"Duplicate versions,<br>unknown applied version,<br>or pending older than applied?"}
+    B -- "yes" --> X["Refuse to run: nothing executed"]
+    B -- "no" --> C["Next pending migration<br>in version order"]
+    C --> D["execute(sql)"]
+    D --> E{"Succeeded?"}
+    E -- "no" --> F["Stop. Not recorded.<br>Later ones stay pending"]
+    E -- "yes" --> G["record(version)"]
+    G --> H{"More pending?"}
+    H -- "yes" --> C
+    H -- "no" --> I["Done: return versions applied"]
+```
+<!-- /diagram:06-databases/08-migrations -->
+
 ## Your task
 
 ```go

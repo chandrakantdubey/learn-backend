@@ -22,14 +22,48 @@ Practice: lessons [09](../curriculum/09-reliability.md). Further reading: [Relia
 | Graceful shutdown ([09.04](../tracks/node/09-reliability/04-graceful-shutdown)) | deploys | stop accepting, finish in-flight work, then exit |
 | Fallback / degradation | non-critical features | return cached or partial data, hide the feature |
 
+*Figure: a call to a dependency passes through the resilience layers from the outside in. Each one has a bound, so a failure is contained instead of spreading.*
+
+```mermaid
+flowchart LR
+    C["caller"] --> BH["bulkhead<br>own pool per dependency"]
+    BH --> BR{"breaker open?"}
+    BR -- "yes" --> FB["fallback or fast 503"]
+    BR -- "no" --> TO["timeout from the caller's deadline"]
+    TO --> RT["retry with backoff + jitter<br>idempotent calls only, budgeted"]
+    RT --> D[("dependency")]
+```
+
 ## Retry storms
 
 Retries multiply load exactly when a dependency is weak. With three layers each retrying three times, one failure becomes 27 calls. Use a **retry budget** (for example, retries may add at most 10 percent to traffic) and exponential backoff with full jitter: `sleep = random(0, min(cap, base * 2^attempt))`.
+
+*Figure: three layers that each retry three times turn one failing call into 27 calls. Retry at one layer only, with a budget.*
+
+```mermaid
+flowchart LR
+    U["1 user request"] --> A["service A<br>3 attempts"]
+    A --> B1["service B<br>3 attempts each"]
+    B1 --> C1["service C<br>3 attempts each"]
+    C1 --> X["27 calls hit C<br>while it is already failing"]
+```
 
 ## Health and dependencies
 
 - Liveness says "restart me". Readiness says "send me traffic". Keep them separate and keep dependency checks out of liveness ([lesson 10.03](../tracks/node/10-operations/03-health-checks)).
 - A readiness check that fails when the database is down can take every instance out at once. Prefer degraded service where possible.
+
+*Figure: exponential backoff with full jitter spreads retries out, so clients that failed together do not retry together.*
+
+```mermaid
+flowchart LR
+    F1["attempt 1 fails"] --> W1["sleep random(0, 100 ms)"]
+    W1 --> F2["attempt 2 fails"]
+    F2 --> W2["sleep random(0, 200 ms)"]
+    W2 --> F3["attempt 3 fails"]
+    F3 --> W3["sleep random(0, 400 ms)"]
+    W3 --> F4["attempt 4: succeed<br>or give up at the cap"]
+```
 
 ## Testing failure
 

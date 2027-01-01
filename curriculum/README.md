@@ -13,6 +13,22 @@ The course is organized around **backend concepts**, not languages. Each concept
 | Projects | [`projects/`](../projects/) | larger systems with language-neutral specifications |
 | Guides and design | [`guides/`](../guides/README.md), [`docs/architecture/`](../docs/architecture/README.md) | the mental models and trade-offs behind the lessons |
 
+*Figure: modules 01 to 03 teach each language in its own idiom. Modules 04 to 13 are shared: the same topics and lesson ids in every track, described once on a concept page.*
+
+```mermaid
+flowchart TD
+    subgraph PerLanguage["per language"]
+        M1["01 language fundamentals"] --> M2["02 async or concurrency"] --> M3["03 runtime, files and I/O"]
+    end
+    subgraph Shared["shared, same ids everywhere"]
+        M4["04 HTTP"] --> M5["05 API design"] --> M6["06 databases"] --> M7["07 security"]
+        M7 --> M8["08 testing"] --> M9["09 reliability"] --> M10["10 operations"]
+        M10 --> M11["11 distributed"] --> M12["12 performance"] --> M13["13 AI backends"]
+    end
+    M3 --> M4
+    M13 --> P["projects"]
+```
+
 ## Modules
 
 | # | Module | Shared |

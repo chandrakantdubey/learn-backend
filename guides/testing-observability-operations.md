@@ -25,6 +25,14 @@ Test what matters to the risk. Keep fast, deterministic unit tests; use the real
 
 For a state-changing feature, include success, invalid request, missing resource, permission denial, domain conflict, dependency timeout and retry/duplicate behavior as applicable. Make time, randomness and external dependencies controllable. Give concurrency tests explicit synchronization so they test a race rather than relying on timing luck.
 
+*Figure: most tests are fast unit tests, fewer are integration tests against real dependencies, and a handful check whole user journeys.*
+
+```mermaid
+flowchart TD
+    E2E["end-to-end: a few critical journeys"] --- INT["integration: real database, real HTTP,<br>fakes for third parties"]
+    INT --- UNIT["unit: many, fast, pure logic<br>clock and ids injected"]
+```
+
 ## Logs, metrics and traces
 
 - **Logs** explain a particular event. Use structured fields such as timestamp, severity, service, environment, request/trace ID, operation and safe error category. Do not log passwords, tokens, session IDs, secret headers, or unnecessary personal data. Sanitize untrusted text to prevent log injection.
@@ -38,6 +46,20 @@ Use a request/correlation identifier to join relevant events, but do not expose 
 Separate liveness from readiness. Liveness should answer whether the process can continue or needs restart; making it depend on every downstream service can cause restart storms during a dependency outage. Readiness should answer whether this instance should receive new work. A startup probe can allow slow initialization without marking a healthy process dead. Define these checks for the actual runtime and deployment platform.
 
 Set timeouts and resource limits on inbound requests and dependency calls. Bound retries, queues, payloads and concurrency. A graceful shutdown stops accepting work, drains or releases active requests/jobs within a deadline, closes resources and exits with a clear status. A health endpoint alone does not establish safe operation.
+
+*Figure: during a dependency outage the service degrades instead of failing: readiness stays up, optional features turn off, and errors are fast and explicit.*
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant S as Service
+    participant R as Recommendations (down)
+    U->>S: GET /product/7
+    S->>R: recommendations (timeout 200 ms)
+    R--xS: timeout, breaker opens
+    S-->>U: 200 product page without recommendations
+    Note over S: next requests skip the call<br>until the breaker probes again
+```
 
 ## Deployments and recovery
 

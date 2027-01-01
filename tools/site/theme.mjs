@@ -62,6 +62,12 @@ article pre { position: relative; background: var(--code-bg); border: 1px solid 
 article pre code { background: none; padding: 0; font-size: 13.5px; white-space: pre; }
 article pre button.copy { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .15s; border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
 article pre:hover button.copy { opacity: 1; }
+figure.diagram { margin: 18px 0 22px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--soft); overflow-x: auto; }
+article pre.mermaid { background: none; border: 0; padding: 0; margin: 0; text-align: center; font-size: 13px; white-space: pre; color: var(--muted); }
+article pre.mermaid[data-processed] { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+article pre.mermaid[data-processed] { white-space: normal; color: var(--fg); }
+article pre.mermaid svg { max-width: 100%; height: auto; }
+figure.diagram + p > em:only-child, p > em:only-child { color: var(--muted); }
 .tok-k { color: var(--tok-k); } .tok-s { color: var(--tok-s); } .tok-c { color: var(--tok-c); font-style: italic; } .tok-n { color: var(--tok-n); }
 article blockquote { margin: 1em 0; padding: .1em 1em; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius) var(--radius) 0; }
 .table-wrap { overflow-x: auto; margin: 1em 0; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -121,7 +127,7 @@ footer.site { border-top: 1px solid var(--line); padding: 22px; text-align: cent
 export const JS = `
 (function () {
   var root = document.documentElement;
-  var stored = localStorage.getItem('theme');
+  var stored = location.hash === '#theme-dark' ? 'dark' : location.hash === '#theme-light' ? 'light' : localStorage.getItem('theme');
   if (stored) root.setAttribute('data-theme', stored);
   var toggle = document.getElementById('theme-toggle');
   if (toggle) toggle.addEventListener('click', function () {
@@ -129,11 +135,33 @@ export const JS = `
     var next = dark ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     localStorage.setItem('theme', next);
+    renderDiagrams();
   });
+
+  // Diagrams: render with a theme that matches the page, and re-render when the theme changes.
+  function diagramTheme() {
+    var t = root.getAttribute('data-theme');
+    var dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    return dark ? 'dark' : 'default';
+  }
+  function renderDiagrams() {
+    var nodes = document.querySelectorAll('pre.mermaid');
+    if (!nodes.length || !window.mermaid) return;
+    nodes.forEach(function (n) {
+      if (n.dataset.src === undefined) n.dataset.src = n.textContent;
+      else { n.removeAttribute('data-processed'); n.textContent = n.dataset.src; }
+    });
+    window.mermaid.initialize({ startOnLoad: false, theme: diagramTheme(), securityLevel: 'strict', fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', fontSize: 14, flowchart: { htmlLabels: true, curve: 'basis' }, sequence: { mirrorActors: false } });
+    window.mermaid.run({ nodes: nodes }).then(function () {
+      var bad = document.querySelectorAll('pre.mermaid [aria-roledescription="error"], pre.mermaid .error-icon').length;
+      root.setAttribute('data-diagrams', bad ? 'error' : 'ok');
+    }).catch(function (e) { root.setAttribute('data-diagrams', 'error'); console.error(e); });
+  }
+  renderDiagrams();
   var menu = document.getElementById('menu-toggle');
   if (menu) menu.addEventListener('click', function () { document.body.classList.toggle('menu-open'); });
 
-  document.querySelectorAll('article pre').forEach(function (pre) {
+  document.querySelectorAll('article pre:not(.mermaid)').forEach(function (pre) {
     var b = document.createElement('button');
     b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
     b.addEventListener('click', function () {

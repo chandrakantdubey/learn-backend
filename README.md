@@ -23,6 +23,20 @@ Requires Node.js 22.13 or newer for the tooling. Python 3.11+ and Go 1.22+ only 
 
 **Projects** are larger. Each has a language-neutral README with the background (byte layouts, protocol rules, state machines), an exact contract, an acceptance suite, a `starter/` to edit and a `reference/` solution to read after you have tried.
 
+*Figure: concepts are taught once in the curriculum and practiced in every language track with the same lesson ids. Projects and guides build on the lessons.*
+
+```mermaid
+flowchart LR
+    CUR["curriculum/<br>one concept page per module"] --> NODE["tracks/node<br>62 lessons"]
+    CUR --> PY["tracks/python<br>62 lessons"]
+    CUR --> GO["tracks/go<br>55 lessons"]
+    CUR -.-> NEW["tracks/your-language<br>add a track.json"]
+    NODE --> PROJ["projects/<br>17 larger systems"]
+    PY --> PROJ
+    GO --> PROJ
+    GUIDES["guides/ and docs/architecture/<br>mental models and system designs"] -.-> CUR
+```
+
 ## Curriculum
 
 | # | Module | You build | Node.js | Python | Go |
