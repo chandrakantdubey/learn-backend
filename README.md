@@ -108,6 +108,10 @@ docs/         getting started, study plan, project index, cheat sheets,
 tools/        lesson and project runner, maintainer checks
 ```
 
+## Roadmap
+
+What is intentionally left for later, and where to help, is in [ROADMAP.md](ROADMAP.md).
+
 ## Contributing and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). `npm run verify` checks that every lesson solution passes, every starter fails, every project reference passes its suite while its starter fails, and every relative Markdown link resolves. Released under the [MIT License](LICENSE).

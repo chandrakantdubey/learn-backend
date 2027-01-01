@@ -15,11 +15,11 @@ What happens below the query: pages, B-trees, log-structured storage, write-ahea
 
 ## Courses and books
 
-- [CMU 15-445 Database Systems](https://15445.courses.cs.cmu.edu/): lectures, notes and the BusTub projects; videos on the [CMU Database Group channel](https://www.youtube.com/@CMUDatabaseGroup).
+- [CMU 15-445 Database Systems](https://15445.courses.cs.cmu.edu/): lectures, notes and the BusTub projects (the course site is slow to respond at times; [Andy Pavlo's page](https://www.cs.cmu.edu/~pavlo/) links the current offering); videos on the [CMU Database Group channel](https://www.youtube.com/@CMUDatabaseGroup).
 - [BusTub](https://github.com/cmu-db/bustub): the teaching database engine behind the course projects.
 - [Database Internals](https://www.databass.dev/) (Alex Petrov): storage engines and distributed systems in one book.
 - [Designing Data-Intensive Applications](https://dataintensive.net/), chapters 3 (storage and retrieval) and 7 (transactions).
-- [Architecture of a Database System](https://dsf.berkeley.edu/papers/fntdb07-architecture.pdf) (Hellerstein, Stonebraker, Hamilton): the whole stack in one survey paper.
+- [Architecture of a Database System](https://dsf.berkeley.edu/papers/fntdb07-architecture.pdf) (Hellerstein, Stonebraker, Hamilton): the whole stack in one survey paper. If the PDF host is down, use the [publisher page](https://www.emerald.com/ftdbs/article/1/2/141/1331441/Architecture-of-a-Database-System).
 - [The Internals of PostgreSQL](https://www.interdb.jp/pg/): process model, storage, WAL, MVCC and vacuum.
 - [Let's Build a Simple Database](https://cstack.github.io/db_tutorial/): a SQLite clone in C, step by step.
 

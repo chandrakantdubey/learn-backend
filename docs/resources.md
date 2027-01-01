@@ -32,7 +32,7 @@ Primary references only: specifications, official documentation and a few books 
 
 - [SQLite documentation](https://www.sqlite.org/docs.html), including [`EXPLAIN QUERY PLAN`](https://www.sqlite.org/eqp.html), [foreign keys](https://www.sqlite.org/foreignkeys.html) and [transactions](https://www.sqlite.org/lang_transaction.html).
 - [PostgreSQL documentation](https://www.postgresql.org/docs/current/): [explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html), [`UPDATE`](https://www.postgresql.org/docs/current/sql-update.html), [`EXPLAIN`](https://www.postgresql.org/docs/current/using-explain.html), [transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html).
-- [Use The Index, Luke](https://use-the-index-luke.com/): how indexes work, free online.
+- [Use The Index, Luke](https://use-the-index-luke.com/): how indexes work, free online. Also the [publisher page](https://www.cambridge.org/core/books/introduction-to-information-retrieval/669D108D20F556C5C30957D63B5AB65C). The Stanford site was unreachable when links were last checked.
 - [Bitcask design paper](https://riak.com/assets/bitcask-intro.pdf): the append-only log store behind the kv-store project.
 - [Introduction to Information Retrieval](https://nlp.stanford.edu/IR-book/) (Manning, Raghavan, Schütze): inverted indexes and ranking, free online.
 
